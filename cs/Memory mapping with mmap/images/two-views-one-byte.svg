@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc">
+  <title id="title">Two views share one page in memory</title>
+  <desc id="desc">Process A and process B each map a file containing BUY from its first byte. Arrows from view[1] in each process meet the letter U at file offset 1, inside one page in memory that the operating system keeps for the file. Offset 0 holds B and offset 2 holds Y. A dashed arrow from that page to the file on disk shows that changed pages are written back later.</desc>
+
+  <!-- Definitions shared by the process views, the page in memory, and the file on disk. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #172f43; }
+      .title { font-size: 52px; font-weight: bold; }
+      .intro { font-size: 30px; }
+      .label { font-size: 32px; font-weight: bold; }
+      .note { font-size: 27px; fill: #485e6d; }
+      .code { font-family: 'Courier New', monospace; font-size: 40px; font-weight: bold; }
+      .index { font-size: 25px; fill: #485e6d; }
+      .byte { font-family: 'Courier New', monospace; font-size: 58px; font-weight: bold; }
+      .process { fill: #eef4f9; stroke: #aec0ce; stroke-width: 2; }
+      .memory { fill: #f0f8f4; stroke: #a8cfc2; stroke-width: 2; }
+      .ordinary { fill: #ffffff; stroke: #bccbd4; stroke-width: 2; }
+      .selected { fill: #d7eee7; stroke: #227560; stroke-width: 3; }
+      .disk { fill: #f6f8fa; stroke: #bccbd4; stroke-width: 2; }
+      .pointer { fill: none; stroke: #227560; stroke-width: 4; }
+      .writeback { fill: none; stroke: #485e6d; stroke-width: 4; stroke-dasharray: 12 9; }
+    </style>
+  </defs>
+
+  <!-- Heading: read from the two process views, down to the shared page, then to the disk. -->
+  <rect id="background" width="1200" height="1000" fill="#fff"/>
+  <text class="title" x="42" y="78">Two views share one page in memory</text>
+  <text class="intro" x="44" y="134">Both programs map the file from its first byte.</text>
+
+  <!-- Each program uses its own starting address and the same index. -->
+  <g id="process-views" text-anchor="middle">
+    <rect class="process" x="42" y="180" width="520" height="130" rx="14"/>
+    <text class="label" x="302" y="230">Process A</text>
+    <text class="code" x="302" y="287">view[1]</text>
+    <rect class="process" x="638" y="180" width="520" height="130" rx="14"/>
+    <text class="label" x="898" y="230">Process B</text>
+    <text class="code" x="898" y="287">view[1]</text>
+  </g>
+
+  <!-- The page in memory: one copy of the file's bytes that both mappings use. -->
+  <g id="page-in-memory">
+    <rect class="memory" x="42" y="400" width="1116" height="290" rx="20"/>
+    <text class="label" x="72" y="452">One page in memory</text>
+    <text class="note" x="1128" y="452" text-anchor="end">kept by the operating system</text>
+  </g>
+
+  <!-- The highlighted byte aligns with its zero-based offset below. -->
+  <g id="file-bytes" text-anchor="middle">
+    <rect class="ordinary" x="114" y="478" width="300" height="120" rx="10"/>
+    <rect class="selected" x="450" y="478" width="300" height="120" rx="10"/>
+    <rect class="ordinary" x="786" y="478" width="300" height="120" rx="10"/>
+    <text class="byte" x="264" y="557">B</text>
+    <text class="byte" x="600" y="557">U</text>
+    <text class="byte" x="936" y="557">Y</text>
+    <text class="index" x="264" y="648">File offset 0</text>
+    <text class="index" x="600" y="648">File offset 1</text>
+    <text class="index" x="936" y="648">File offset 2</text>
+  </g>
+
+  <!-- The two elbows pass between the panel labels and end on the top edge of the U cell (y=478). -->
+  <g id="byte-pointers">
+    <path class="pointer" data-connector="true" d="M302 311 V350 H566 V462"/>
+    <polygon points="557,460 575,460 566,477" fill="#227560"/>
+    <path class="pointer" data-connector="true" d="M898 311 V350 H634 V462"/>
+    <polygon points="625,460 643,460 634,477" fill="#227560"/>
+  </g>
+
+  <!-- Dashed because write-back happens later, not at the moment of the change. -->
+  <g id="write-back">
+    <path class="writeback" data-connector="true" d="M600 691 V763"/>
+    <polygon points="591,761 609,761 600,778" fill="#485e6d"/>
+    <text class="note" x="628" y="744">Changed pages are written back later</text>
+  </g>
+
+  <!-- The file on persistent storage sits below the page, not between the views and the page. -->
+  <g id="file-on-disk">
+    <rect class="disk" x="42" y="779" width="1116" height="90" rx="14"/>
+    <text class="label" x="72" y="835">File on disk</text>
+    <text class="code" x="1128" y="838" text-anchor="end">BUY</text>
+  </g>
+
+  <!-- The caption connects the zero-based count to the result visible to both readers. -->
+  <path d="M42 905 H1158" stroke="#c1cdd5" stroke-width="2"/>
+  <text class="intro" x="44" y="958">Counting starts at zero, so both read the second byte, U.</text>
+</svg>

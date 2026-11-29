@@ -25,6 +25,7 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
  * [gRPC](./gRPC/Readme.md) - trace a payment call, compare gRPC with a JSON web API, and see where HTTPS and HTTP versions fit
  * [Intrusion detection (IDS) and intrusion prevention (IPS) on AWS](./Intrusion%20detection%20and%20prevention/Readme.md) - follow one suspicious connection through AWS Network Firewall and see how Amazon GuardDuty reports threats
  * [Inversion of Control](./Inversion%20of%20Control/Readme.md) - article covering dependency injection, event callbacks, Template Method, lifecycle hooks, and test runners, with an example and sequence diagram for each
+ * [Memory mapping with mmap](./Memory%20mapping%20with%20mmap/Readme.md) - how two processes share one copy of a file’s bytes, who sees a change, how the System Design stock exchange passes orders and trades through a mapped log, and what survives a crash or a reboot
  * [Multiversion concurrency control](./Multiversion%20concurrency%20control/Readme.md) - how one row becomes a chain of versions, how a snapshot picks the version a reader sees, where engines keep the old ones, and why write skew survives
  * [Non-functional requirements and how to test them](./Non-functional%20requirements%20and%20how%20to%20test%20them/Readme.md) - functional versus quality requirements, measurable targets, testing methods, and production examples
  * [p50 vs p95](./p50%20vs%20p95/Readme.md) - typical and slow-tail request latency, percentile cutoffs, and automatic measurement with k6 and Prometheus

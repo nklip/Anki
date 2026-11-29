@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc">
+  <title id="title">A buy order and its fill share one log</title>
+  <desc id="desc">All components run on one server. The gateway submits a buy order for five ACME shares at 20 dollars. The sequencer writes it as entry 41. The matching engine reads it and matches it with a waiting seller. The engine submits a fill. The sequencer appends it as entry 42. Market data and reporting both read that record.</desc>
+
+  <!-- The middle column is always the mapped log; side columns show event sources and readers. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #172f43; }
+      .title { font-size: 52px; font-weight: bold; }
+      .intro { font-size: 30px; }
+      .column { font-size: 27px; font-weight: bold; }
+      .node { font-size: 32px; font-weight: bold; }
+      .detail { font-size: 27px; }
+      .number { font-size: 31px; font-weight: bold; fill: #165b4c; }
+      .event { font-family: 'Courier New', monospace; font-size: 28px; font-weight: bold; }
+      .side { fill: #eef4f9; stroke: #aec0ce; stroke-width: 2; }
+      .log { fill: #f0f8f4; stroke: #a8cfc2; stroke-width: 2; }
+      .entry { fill: #d7eee7; stroke: #227560; stroke-width: 3; }
+      .arrow { fill: none; stroke: #286755; stroke-width: 4; }
+      .head { fill: #286755; }
+    </style>
+  </defs>
+
+  <!-- Heading gives the scenario and the reading order before the rows. -->
+  <rect id="background" width="1200" height="1000" fill="#fff"/>
+  <text class="title" x="42" y="78">A buy order and its fill share one log</text>
+  <text class="intro" x="44" y="136">One server handles an order to buy 5 ACME shares at $20 each.</text>
+  <text class="intro" x="44" y="180">A sell order is waiting at that price. Read each row from left to right.</text>
+
+  <!-- The continuous center panel groups both records under the same writer. -->
+  <g id="log-column">
+    <rect class="log" x="387" y="229" width="426" height="618" rx="20"/>
+    <text class="column" x="600" y="284" text-anchor="middle">Sequencer writes the log</text>
+  </g>
+  <text class="column" x="42" y="284">Who submits it?</text>
+  <text class="column" x="860" y="284">Who reads it?</text>
+
+  <!-- First row: an order from the gateway reaches the engine through entry 41. -->
+  <g id="new-order">
+    <rect class="side" x="42" y="338" width="306" height="172" rx="14"/>
+    <text class="node" x="65" y="394">Gateway</text>
+    <text class="detail" x="65" y="444">Receives the</text>
+    <text class="detail" x="65" y="479">buyer’s order.</text>
+    <rect class="entry" x="409" y="325" width="382" height="198" rx="14"/>
+    <text class="number" x="430" y="375">Entry 41</text>
+    <text class="event" x="430" y="428">NewOrderEvent</text>
+    <text class="detail" x="430" y="482">Buy 5 ACME at $20.</text>
+    <rect class="side" x="862" y="338" width="296" height="172" rx="14"/>
+    <text class="node" x="884" y="394">Matching engine</text>
+    <text class="detail" x="884" y="444">Finds the waiting</text>
+    <text class="detail" x="884" y="479">sell order.</text>
+  </g>
+
+  <!-- Second row: the resulting fill fans out from one published record. -->
+  <g id="order-filled">
+    <rect class="side" x="42" y="610" width="306" height="172" rx="14"/>
+    <text class="node" x="62" y="666">Matching engine</text>
+    <text class="detail" x="64" y="716">Submits the</text>
+    <text class="detail" x="64" y="751">completed trade.</text>
+    <rect class="entry" x="409" y="597" width="382" height="198" rx="14"/>
+    <text class="number" x="430" y="647">Entry 42</text>
+    <text class="event" x="430" y="700">OrderFilledEvent</text>
+    <text class="detail" x="430" y="754">5 ACME traded at $20.</text>
+    <rect class="side" x="862" y="570" width="296" height="115" rx="14"/>
+    <text class="node" x="884" y="618">Market data</text>
+    <text class="detail" x="884" y="659">Updates the price.</text>
+    <rect class="side" x="862" y="713" width="296" height="115" rx="14"/>
+    <text class="node" x="884" y="761">Reporter</text>
+    <text class="detail" x="884" y="802">Records the trade.</text>
+  </g>
+
+  <!-- The branch starts in the gutter; each triangle ends at its target's left edge. -->
+  <g id="event-routes">
+    <path class="arrow" data-connector="true" d="M349 424 H390"/>
+    <polygon class="head" points="388,414 388,434 408,424"/>
+    <path class="arrow" data-connector="true" d="M792 424 H843"/>
+    <polygon class="head" points="841,414 841,434 861,424"/>
+    <path class="arrow" data-connector="true" d="M349 696 H390"/>
+    <polygon class="head" points="388,686 388,706 408,696"/>
+    <path class="arrow" data-connector="true" d="M792 696 H830 V629 H843"/>
+    <polygon class="head" points="841,619 841,639 861,629"/>
+    <path class="arrow" data-connector="true" d="M830 696 V770 H843"/>
+    <polygon class="head" points="841,760 841,780 861,770"/>
+  </g>
+
+  <!-- Caption explains the persistent-in-the-log read semantics, independent of disk durability. -->
+  <path d="M42 890 H1158" stroke="#c1cdd5" stroke-width="2"/>
+  <text class="intro" x="44" y="949">Reading an entry leaves it available for the next reader.</text>
+</svg>
