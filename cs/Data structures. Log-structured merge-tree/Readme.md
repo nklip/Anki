@@ -2,149 +2,180 @@
 
 <sub>[Back to Computer Science](../Readme.md#content)</sub>
 
-A **log-structured merge-tree (LSM-tree)** is a way to store data that is built for heavy write traffic. It **collects changes in memory, writes them to disk in sorted batches, and merges those batches in the background**. This turns many small, scattered disk writes into a few large, sequential ones.
+A **log-structured merge-tree (LSM-tree)** stores changes in batches. It collects recent writes in memory, writes each batch to a new file sorted by key, and later merges files in the background. Many small updates can share one large sequential write. The tradeoff shows up on a read, when the newest value may be in memory or in one of several files.
 
-The sections below explain why batching helps, name the parts of an LSM engine, show how files are merged into levels, follow a write through a crash, explain versions and reads, and end with uses and costs. Most examples use **LevelDB**, a key-value storage library written at Google. A **storage engine** is the part of a database that saves and finds data, and “disk” also means solid-state drives (SSDs).
+Imagine an app that assigns a color to each label. In `cat = blue`, the **key** is `cat` and the **value** is `blue`. Follow that label through a write, a change to `green`, and a delete. The examples use **LevelDB 1.23**, a storage engine an application can use to save and retrieve key-value pairs.
+
+1. [Why batch writes?](#1-why-batch-writes)
+2. [Where a new write goes](#2-where-a-new-write-goes)
+3. [How a write survives a crash](#3-how-a-write-survives-a-crash)
+4. [What an update or delete leaves behind](#4-what-an-update-or-delete-leaves-behind)
+5. [How a read finds the right value](#5-how-a-read-finds-the-right-value)
+6. [How compaction merges files](#6-how-compaction-merges-files)
+7. [When the tradeoff pays off](#7-when-the-tradeoff-pays-off)
 
 ## 1. Why batch writes?
 
-Every entry has a **key** that identifies it, such as `cat` in `cat = "blue"`. A **B-tree**, the standard disk-based index, keeps keys in disk **pages** (blocks of data). To insert or change a key, it reads the page, edits it, and writes it back. When many unrelated keys change and their pages are not cached in memory, the engine must read and write many small pages that sit far apart on the disk.
+Suppose three labels change. A conventional **B-tree** index groups keys into fixed-size chunks called **pages**. The three labels might live on pages 8, 10, and 13. Even if the database holds the edits in memory for a while, saving them can mean writing to three separate places. On a spinning disk, moving the head between those places takes time.
 
-The top panel of the diagram shows that pattern: separate updates change pages 8, 10, and 13. The bottom panel shows the LSM-tree's alternative: collect the changes in memory, write them out as one new sorted file (a **flush**), and merge files later (**compaction**).
+Compare the highlighted pages at the top with the single sorted file below. An LSM-tree can collect the same three changes and write them together to a fresh part of the disk. This pattern of writing to new locations gives the design its name, *log-structured*. Writing a batch from memory to a sorted file is a **flush**. Combining sorted files later is **compaction**.
 
 ![random-writes.svg](images/random-writes.svg)
 
-On a hard disk, each scattered write makes the head move (a **seek**) and then wait for the platter to rotate into place. A long sequential write pays that cost once for many entries. SSDs have no moving head, but small random writes still hurt them, because of how flash memory erases blocks and cleans up free space.
+## 2. Where a new write goes
 
-There is a catch: compaction rewrites the same data later (section 9). An LSM-tree makes fewer scattered writes, not necessarily fewer bytes written, and every rewrite uses disk bandwidth and wears out an SSD a little.
-
-## 2. The pieces of an LSM engine
-
-These five parts cover a write's whole journey, in order:
-
-| Piece | What it is |
-| --- | --- |
-| **Write-ahead log (WAL)** | A file on disk where changes are appended, so they can be recovered after a crash (section 5). |
-| **Memtable** | A table in memory (**RAM**) that keeps recent changes sorted by key. |
-| **Flush** | Writing a full memtable to disk as a new sorted file. |
-| **SSTable** (*Sorted String Table*) | A sorted file on disk. It is **immutable**: once written, it is never changed. |
-| **Compaction** | Merging SSTables into new ones and dropping old entries once it is safe. |
-
-One naming trap: the “log” in “log-structured” is not the WAL. The name comes from the Log-Structured File System, which inspired the idea of always writing data to new disk locations instead of overwriting old blocks. Compaction works the same way: it writes new SSTables and never edits old ones. The WAL is a separate file, used only for crash recovery.
-
-Because nothing is edited in place, one key can have an old value in one file and a newer value in another. Sections 6 and 7 show how reads pick the right one.
-
-## 3. How merging works
-
-Compaction is built on the merge step of merge sort. Look at the next key in each sorted input, copy the smaller one to the output, and move forward in that input. When one input runs out, copy the rest of the other. In the diagram, A is smaller than B, so A goes first. Then B is smaller than D, and so on, until the output runs from A to M.
-
-![rolling-merge.svg](images/rolling-merge.svg)
-
-The merge only looks at the front of each input, so the inputs do not have to fit in memory. The engine reads each file a piece at a time into a small memory **buffer** and writes the output the same way.
-
-The hard case is two entries with the same key, such as an old and a new value for `cat`. Key order alone cannot say which one to keep. Section 6 gives the rules.
-
-## 4. Why files are grouped into levels
-
-Merging each new file with all the data on disk would rewrite almost the whole database again and again. **Leveled compaction** avoids that: it sorts the disk files into levels and merges only a few files at a time.
-
-Each SSTable covers a **key range**, from its smallest key to its largest. LevelDB calls its first disk level **L0**. Flushes usually add files to L0, so L0 files can overlap: two of them may both hold keys between D and F. In L1 and every deeper level, files never overlap.
-
-Compaction takes a file from one level (from L0, possibly several that overlap), adds every file in the next level whose range overlaps it, and merges them into new files whose ranges do not overlap. In the diagram, the L0 files B…F and D…H overlap each other and the L1 files A…C and D…J. Merging these four gives A…E and F…J. The L1 file K…Z overlaps none of them, so it stays as it is.
-
-![multi-components.svg](images/multi-components.svg)
-
-In LevelDB 1.23, L1 is limited to 10 MB, and each deeper level may hold ten times as much as the level above it. Compaction starts when L0 has four files or when another level passes its limit. A flushed file can also go straight to L1 or L2 if it overlaps nothing there.
-
-The payoff of the no-overlap rule: a lookup for one key checks at most one file in each level below L0, but it may have to check several files in L0.
-
-## 5. How a write survives a crash
-
-Until a flush, the newest changes exist only in the memtable, and **a power failure erases RAM**. Without a second copy, a write that was already reported as successful could disappear. Flushing after every write would fix that, but it would give up the batching. So the engine also writes each change to the WAL on disk. This makes writes **durable**: they can survive a crash.
-
-### Two copies in two orders
-
-The WAL is cheap to write because the engine only **appends**: it adds each record to the end of the file, in arrival order. Sorting is the memtable's job. In the diagram, `dog` arrives before `cat`. The WAL keeps that order, and the memtable puts `cat` first.
+Say the app saves `dog = brown` and then `cat = blue`. LevelDB records each write in two places. Look for which key comes first on each side of the diagram.
 
 ![wal-vs-memtable.svg](images/wal-vs-memtable.svg)
 
-### The write path
+- The **write-ahead log (WAL)** records changes in arrival order. LevelDB can append `cat` just after `dog` at the end of the file. After a crash it can replay the log in that same order.
+- The **memtable** keeps recent changes in the computer’s working memory (RAM), sorted by key. Here `cat` comes before `dog`. Reads can find either value immediately, and a flush can walk the entries in order.
 
-LevelDB handles each write in three steps, shown left to right: append a record to the WAL, update the memtable, and only then **acknowledge** the write, which means report success to the caller.
+For a single write, follow the top row from left to right. LevelDB appends to the log, updates the active memtable, then reports success to the app. The app can now ask for the value of `cat` with `Get(cat)`. It gets `blue` from memory even if no sorted file contains it yet.
 
 ![write-path.svg](images/write-path.svg)
 
-The `sync` option decides how long step 1 waits:
+## 3. How a write survives a crash
 
-- **`sync = true`**: until the record reaches persistent storage. The write then survives even a power failure.
-- **`sync = false`** (the default): only until the operating system has the record. A crash of the database process loses nothing, but a crash of the whole machine may lose the last few writes.
+A power failure erases the memtable. Whether an acknowledged write survives depends on how far its **log record** got. With `sync = true`, LevelDB waits for the log record to reach persistent storage before it reports success. With the default `sync = false`, success means the operating system has accepted the record. A crash of the app alone leaves it available, but a power failure can lose recent writes.
 
-### Recovery
-
-After a crash, the engine **replays** the WAL: it reads the records and rebuilds the memtable from them. Follow the three columns in the diagram: `cat → blue` was synced to the WAL, the power failed before any flush, and the replay brings the write back even though no SSTable ever held it.
+Suppose the app saved `cat = blue` with `sync = true` and power failed before a flush. Follow the log across the top row. On restart, LevelDB **replays** its record, applying the write again to rebuild the missing entry in memory.
 
 ![wal-recovery.svg](images/wal-recovery.svg)
 
-### When an old WAL can be deleted
+### What changes after a flush?
 
-When the memtable is full, LevelDB freezes it (makes it read-only) and starts a fresh memtable and a fresh WAL, so writes can continue while the frozen memtable is flushed in the background. The four numbered steps in the diagram show the order: the old WAL may be deleted only after the new SSTable is synced and registered in the **MANIFEST**, LevelDB's list of its current data files. Until then, the old WAL is the only safe copy of those writes.
+When the memtable fills, LevelDB freezes it so its entries can still be read, and directs new writes to a fresh memtable and log. The flush reads the **frozen memtable** and writes its sorted entries to an **SSTable** (sorted string table). This file is **immutable**. Once complete, its contents stay fixed.
+
+The bottom row shows why LevelDB keeps the old log during the flush. It must finish and sync the SSTable, then record it in the **MANIFEST**, the list of files the database should use on restart. Once that record is durable too, LevelDB can retire the old log.
 
 ![flush-handoff.svg](images/flush-handoff.svg)
 
-Keep the two jobs apart: **syncing the WAL makes a write survive a crash, and flushing the memtable turns it into a sorted file.** A flush reads the frozen memtable, not the WAL. The WAL is read only during recovery.
+## 4. What an update or delete leaves behind
 
-## 6. Updates, deletes, and snapshots
+Suppose `cat = blue` has been flushed. When the app writes `cat = green`, the old file still says `blue`. The memtable now has a newer entry for `cat`, so a read gets `green`. Deleting `cat` adds one more entry, a **tombstone**. A reader that reaches this marker knows the key has been deleted and can stop looking.
 
-SSTables are never edited, so an **update** simply writes a new entry for the same key. A **delete** writes a **tombstone**, a marker that says “this key is deleted” and hides older values. The old entries stay on disk until compaction can safely remove them.
-
-To tell versions apart, LevelDB gives every write an increasing **sequence number** (`seq`). For each key, the entry with the highest sequence number is the newest. A **snapshot** lets an application read the data as it was at one moment: LevelDB saves the current sequence number as the snapshot's cutoff, and reads through the snapshot ignore anything newer.
-
-In the diagram, `cat` gets `blue` at seq 10 and `green` at seq 20. Then a snapshot saves cutoff 20, and then `cat` is deleted at seq 30. Both reads happen after the delete. The snapshot read ignores seq 30 and returns `green`, while a normal read sees the tombstone and returns “not found”.
+LevelDB gives each write an increasing **sequence number**. In the timeline, `blue` is write 10, `green` is write 20, and the deletion is write 30. Between writes 20 and 30, the app takes a **snapshot**, a view of the database that remembers 20 as its cutoff.
 
 ![versions-and-tombstones.svg](images/versions-and-tombstones.svg)
 
-Compaction keeps any old version that an open snapshot can still see. It also keeps a tombstone while an older value of that key might still exist in a deeper level, because dropping the tombstone too early would bring that value back. Everything else can go. That is why an application cannot ask later for “the data as of seq 15”: unless a snapshot protected that version, it may already be gone. Databases use the same version-and-snapshot idea in [multiversion concurrency control](../Multiversion%20concurrency%20control/Readme.md#vocabulary).
+Now run `Get(cat)` twice after the delete. A current read sees write 30 and returns “not found.” A read using the saved snapshot skips anything newer than 20 and returns `green`. Both reads use **the newest entry at or before their cutoff**. To revisit that view later, the app must have taken the snapshot at the time and kept it open. See also [multiversion concurrency control](../Multiversion%20concurrency%20control/Readme.md#vocabulary).
 
-## 7. How reads find a value
+## 5. How a read finds the right value
 
-A **point lookup** asks for one key. For any key, data in memory is newer than data on disk, and data in a shallower level is newer than data in a deeper one. So LevelDB searches from newest to oldest and stops at the first entry that its snapshot can see:
+A **point lookup** asks for one key, such as `Get(cat)`. LevelDB checks the active memtable first, then the frozen memtable if a flush is in progress. If neither has a visible entry for `cat`, it searches the sorted files. A miss in one place means “keep looking.” A visible tombstone means “stop and return not found.”
 
-1. **Memory:** the active memtable, then the frozen one if a flush is running.
-2. **Disk:** the SSTables, level by level from L0 down, skipping files whose key range does not include the key. In L0, newer files are checked first.
-
-If that first entry is a value, the lookup returns it. If it is a tombstone, the answer is “not found” and the search stops. So “this file does not have the key” means keep looking, but “the key is deleted” means stop.
-
-Inside an SSTable, a small **index** points to the **data block**, a chunk of sorted entries, that could hold the key. If the table has a [**Bloom filter**](../Data%20structures.%20Bloom%20filter/Readme.md#how-it-works), LevelDB checks it before reading the block. “Definitely not here” skips the block, and “maybe here” means the block must be read to be sure. The diagram shows these steps in order, from memory down to the answer.
+Follow the downward branch in the diagram for a miss in memory. Each file has a **key range**, from its first key to its last. A file covering `dog` through `owl` can be skipped when looking for `cat`. Inside a candidate file, an **index** points to the data block (a group of entries) that could contain the key.
 
 ![read-path.svg](images/read-path.svg)
 
-A **range scan**, such as all keys from `cat` to `owl`, merges the sorted entries from the memtables and the SSTables, just as compaction does, and applies the same version and delete rules.
+An optional **Bloom filter** can spare a block read. If it says `cat` is definitely absent, LevelDB skips the block. If it says “maybe,” LevelDB checks the entries. See [how a Bloom filter works](../Data%20structures.%20Bloom%20filter/Readme.md#how-it-works).
 
-## 8. Where LSM-trees are used
+A **range scan** asks for several keys in order. Suppose `cat` and `dog` are the only keys in the range from `cat` through `dog`. LevelDB merges the sorted entries from memory and disk as it reads. After the delete, a current scan returns just `dog = brown`. With the snapshot at 20, it returns `cat = green` followed by `dog = brown`.
 
-LSM-trees fit workloads with many small writes that also need lookups by key and scans in key order. Each row of the diagram follows one example from left to right: the incoming changes, the storage that holds them, and what the application reads back.
+## 6. How compaction merges files
 
-- **Embedded storage: LevelDB and RocksDB.** These are libraries that an application uses to keep changing key-value records in files on its local disk.
-- **Stream-processing state: Kafka Streams.** Kafka Streams processes streams of events and keeps running results, such as a count per customer, in local state stores. Its persistent stores use RocksDB, so this state can grow larger than the Java heap.
-- **Large distributed tables: Bigtable.** Google's Bigtable keeps data such as sensor readings in memtables and SSTables. Batching absorbs the steady stream of new writes, and sorted row keys make it efficient to scan related rows.
+Each flush can add another file for a lookup to check. Compaction combines selected files in the background. Because the inputs are already sorted, the engine needs only the next key from each to decide which comes first. Try the first two comparisons below. Between A and B, copy A. That exposes D in the first file, so B comes next. The engine can read and write a block at a time even when the files are larger than RAM.
+
+![rolling-merge.svg](images/rolling-merge.svg)
+
+When both inputs contain `cat`, key order brings its versions together. Suppose the merge sees `blue` at 10 and `green` at 20, and the only open snapshot is at 20. The merge can leave `blue` out of the new file. It must keep `green` for the snapshot. Even after the snapshot is released, the deletion marker must keep hiding any older value that might survive in a deeper file. Otherwise `cat` could reappear after a merge.
+
+### Which files get merged?
+
+LevelDB groups its disk files into **levels**. At the first level, **L0**, each file is sorted internally, but separate flushes can cover the same keys. A lookup checks overlapping L0 files newest first. In each deeper level the files are ordered by range, so a point lookup needs at most one candidate file per level. Reads go from L0 to L1, then to deeper levels as needed.
+
+In the diagram, both L0 files could contain E. Compaction merges them with the L1 files that overlap their combined range. Afterward, only one L1 file covers E. The file covering K through Z sits outside the merge, which saves the work of rewriting it.
+
+![multi-components.svg](images/multi-components.svg)
+
+## 7. When the tradeoff pays off
+
+An LSM-tree suits a stream of small updates when the application also needs to look up keys or scan them in order. Read each row across. An app can embed LevelDB or RocksDB to store profiles. Kafka Streams can use a local RocksDB store to keep a running count per customer. Bigtable uses memtables and SSTables for data such as sensor readings. With rows ordered by sensor and then time, a reader can scan one sensor’s readings together. Bigtable handles distribution and replication separately.
 
 ![storage-use-cases.svg](images/storage-use-cases.svg)
 
-An LSM-tree only organizes storage. On its own, it does not spread data across servers or keep copies on other machines. Bigtable adds both on top.
+The price of batching shows up in three ways. **Amplification** describes how much work or storage the engine needs for the app’s data.
 
-## 9. The tradeoffs
+| Cost | What it looks like |
+| --- | --- |
+| **Write amplification** | The same update reaches the log, a flushed file, and later a merged file. If the app writes 1 MB and storage receives 4 MB in total, write amplification is 4×. These extra writes also contribute to wear on solid-state drives (SSDs). |
+| **Read amplification** | One lookup can require several block reads when more than one file could hold the key. |
+| **Space amplification** | Old versions occupy space, and a merge needs room for its output while its input files still exist. |
 
-Fast writes are not free. LSM-trees pay for them with three kinds of extra work, called **amplification**:
+If writes arrive faster than compaction can merge files, L0 files pile up. Lookups then have more places to check. LevelDB can slow or pause incoming writes to let compaction catch up. This is a **write stall**. It explains why a short burst of fast writes can give a different picture from a sustained workload.
 
-| Cost | What it means | Why it happens |
-| --- | --- | --- |
-| **Write amplification** | The disk may receive several times more bytes than the application wrote. | The WAL, the flush, and each later compaction write the same data again. |
-| **Read amplification** | One lookup may need several disk reads. | The key may be in a memtable, in several L0 files, or in any deeper level. |
-| **Space amplification** | The database files take more space than the live data. | Old versions and tombstones wait for compaction, and a compaction writes its new files before it deletes the old ones. |
+<details>
+<summary>LevelDB 1.23 thresholds</summary>
 
-Compaction must also keep up with incoming writes. If it falls behind, L0 files pile up, and the engine slows down or blocks new writes until compaction catches up. This is called a **write stall**. In LevelDB 1.23, each write is delayed by 1 ms once L0 has 8 files, and new writes stop until compaction catches up once it has 12.
+LevelDB uses file count to decide when L0 needs compaction. Four files trigger a merge. At eight or more, LevelDB can delay a write by one millisecond. At twelve or more, a writer that needs a fresh memtable must wait for room in L0. From L1 onward, size matters instead. L1 has a target of 10 mebibytes (MiB), and each deeper level has ten times the target of the preceding level. A flush can go directly to L1 or L2 when its range meets LevelDB’s overlap checks.
 
-So an LSM-tree is not simply “faster” than a B-tree. To choose between them, test both with your real queries, and count read work, compaction, and temporary disk space, not just write speed.
+</details>
+
+## Check your understanding
+
+1. Three updates would touch three distant pages in a B-tree. How does an LSM-tree change the way those updates reach the sorted data files?
+
+   <details>
+   <summary>Answer</summary>
+
+   It collects the changes in memory and flushes them together into a new sorted file. Compaction can merge that file with older data later.
+
+   </details>
+
+2. The app writes `dog` and then `cat`. Which one comes first in the log? Which one comes first in a flush?
+
+   <details>
+   <summary>Answer</summary>
+
+   The log records `dog` first because it arrived first. A flush writes `cat` first because the memtable is sorted by key.
+
+   </details>
+
+3. A synchronous write succeeds, then power fails before the first flush. Where does the value come from on restart?
+
+   <details>
+   <summary>Answer</summary>
+
+   The log record reached persistent storage before success was reported. LevelDB replays it to rebuild the entry lost from RAM.
+
+   </details>
+
+4. A snapshot was taken after `cat` turned green but before it was deleted. What do a current read and a read using that snapshot return?
+
+   <details>
+   <summary>Answer</summary>
+
+   The current read finds the tombstone and returns “not found.” The snapshot returns `green`, the newest value at its cutoff.
+
+   </details>
+
+5. A file’s Bloom filter says “maybe” for `cat`. What should the reader do if the block has no entry for `cat`? What if it has a visible tombstone?
+
+   <details>
+   <summary>Answer</summary>
+
+   It checks the block. A miss sends the reader on to the next candidate. A visible tombstone ends the lookup because it hides every older value.
+
+   </details>
+
+6. A merge includes the tombstone for `cat`, but a deeper file outside the merge still holds `cat = blue`. Why keep the tombstone?
+
+   <details>
+   <summary>Answer</summary>
+
+   Without the marker, a current lookup could reach `blue` and return a value the app already deleted.
+
+   </details>
+
+7. A store handles a burst of writes quickly, then starts pausing new writes as L0 fills. What work has accumulated?
+
+   <details>
+   <summary>Answer</summary>
+
+   Flushes have produced files faster than compaction can merge them. Pausing buys time for those merges and limits how many files a read may need to check.
+
+   </details>
 
 # Sources
 
@@ -162,5 +193,5 @@ So an LSM-tree is not simply “faster” than a B-tree. To choose between them,
 - [RocksDB: amplification and compaction costs](https://github.com/facebook/rocksdb/wiki/RocksDB-Tuning-Guide)
 - [Kafka Streams 4.4: persistent state stores](https://kafka.apache.org/44/streams/developer-guide/processor-api/)
 - [Bigtable: storage model, use cases, and replication](https://docs.cloud.google.com/bigtable/docs/overview)
-- [Bigtable paper: memtables and SSTables](https://research.google.com/archive/bigtable-osdi06.pdf)
+- [Bigtable paper: memtables and SSTables](https://www.usenix.org/legacy/event/osdi06/tech/chang/chang.pdf)
 - [WiscKey: LSM-trees on SSDs (§2.4, §3.1)](https://www.usenix.org/system/files/conference/fast16/fast16-papers-lu.pdf)
