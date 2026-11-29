@@ -2,154 +2,96 @@
 
 <sub>[Back to Distributed Systems](../Readme.md#content)</sub>
 
-**Fanout (fan-out) is a messaging pattern** in which one incoming event or request leads to messages or calls to multiple destinations. Concurrent dispatch can proceed without waiting for earlier responses; a subsequent **fan-in** phase may wait for the required results.
+**Fanout** happens when one event or request sends work to several destinations. When you place an order, the shop can use that one event to start a shipment, email your receipt, and update its sales figures.
 
-Each extra destination adds work and another opportunity for delay or failure.
+1. [Message fanout](#1-message-fanout)
+2. [Request fanout and fan-in](#2-request-fanout-and-fan-in)
+3. [When to build a feed](#3-when-to-build-a-feed)
+4. [How much work one order creates](#4-how-much-work-one-order-creates)
 
-This article explains message and request fanout, then compares doing feed-generation work when a post is written, when a feed is read, or at both times.
+## 1. Message fanout
 
-## The core model
+<a id="message-fanout-independent-reactions"></a>
 
-A **producer** creates an event or request. A **dispatcher** selects destinations and sends the resulting messages or calls. A **consumer** processes a message; a **downstream service** handles a call. The dispatcher can be application code or messaging infrastructure.
-
-In the example below, one `OrderPlaced` event goes to three separate queues. A queue holds work until a consumer can process it. Shipping, email, and analytics each need the event for a different purpose.
+After checkout, the order service publishes one message named `OrderPlaced`. The dispatcher sends a copy along each of the three arrows below. Each copy goes to a separate **queue**, where it waits until a worker is ready to process it.
 
 ![message-fanout.svg](images/message-fanout.svg)
 
-**Fanout and work distribution solve different problems.** With competing consumers on one queue, workers share deliveries: a delivery goes to one worker. To give each service the event, give each service its own subscription or queue. A service can then run several workers behind that queue. Redelivery after failure can still cause repeated processing.
+This is **publish–subscribe**. Each interested service gets the event and works at its own pace. If email falls behind, shipping can still go ahead. Within the shipping queue, several workers can share the load because only one of them needs to handle each delivery.
 
-The **fanout factor** is the number of destinations reached by one input. It describes a particular stage: three service queues here, potentially many more downstream operations inside those services. It is not necessarily the number of machines in the system.
+## 2. Request fanout and fan-in
 
-## Message fanout: independent reactions
-
-**Publish–subscribe (pub/sub)** separates publishers from interested subscribers. A broker—the messaging intermediary—routes events according to subscriptions. In RabbitMQ, an **exchange** is a routing component: a `fanout` exchange sends a copy to every queue connected to it by a **binding**. Other routing mechanisms can select subscribers by topic or message content.
-
-With asynchronous fanout, the producer can finish publishing before consumers finish their work. Shipping can proceed while analytics catches up. Separate queues help isolate their backlogs and let them scale independently, although shared broker capacity remains a dependency.
-
-**Accepted by the broker does not mean processed by every consumer.** Persistence, acknowledgements, retries, and retention determine what happens during failures. Nor does fanout alone promise ordered delivery, exactly-once effects, or simultaneous updates across services.
-
-## Request fanout: split work and collect results
-
-A page service might call profile, inventory, and recommendations services concurrently. The fan-in phase collects the responses into one result; this combination is often called **scatter–gather**. The calls may differ because each destination supplies different data.
-
-The example shows three calls starting together. If all three results are required, the response must wait for the slowest branch. Times are illustrative and exclude dispatch and merge overhead.
+When a shopper opens a page, the page service asks three other services for the shopper’s profile, available inventory, and recommendations. Sending the calls out is **fanout**. Bringing their answers together to build one page is **fan-in**.
 
 ![request-fanout.svg](images/request-fanout.svg)
 
-For parallel calls that must all finish, elapsed time is approximately the **maximum branch time plus coordination overhead**. Here it is at least 180 milliseconds, compared with 270 milliseconds for the same three calls run sequentially. Parallel execution shortens the wait; it still performs all three calls.
+In the diagram, the calls start together and take 40, 50, and 180 milliseconds. If the page needs all three answers, it waits at least **180 milliseconds** for the slowest. The same calls in sequence would take 270 milliseconds. If recommendations are optional, the page can leave them out when they miss its deadline.
 
-A **tail-latency** problem occurs when occasional slow calls delay the whole response. More required branches create more opportunities to encounter one. Define a deadline and decide whether missing data causes a failed request or an explicitly partial response. Optional recommendations might be omitted; required inventory data needs a different policy.
+## 3. When to build a feed
 
-## Feed generation: choose when to do the work
+Bob follows Alice and Dan. His home feed shows posts from both. When Alice publishes a post, should the system update Bob’s feed right away or assemble it when he opens it?
 
-A social feed combines posts from authors a reader follows. An **author timeline** stores an author's posts. A **home feed** contains posts selected for a particular reader. A **materialized feed** is a stored result prepared before the reader asks for it.
-
-Both strategies branch from one input to many destinations:
-
-- **On write:** one published post produces updates to many followers' home feeds.
-- **On read:** one feed request produces queries for posts from many followed authors' timelines.
-
-In the read path, sending those queries is fanout; combining their results is fan-in.
-
-The following designs use post identifiers (IDs) in feed entries. Each ID points to a post stored separately. Prepared home feeds are shown as caches in these diagrams. This is an illustrative design: copying a reference still requires a write, but avoids duplicating the full post body in every home feed.
-
-## Fanout on write: prepare readers' feeds
+**Fanout on write.** Alice publishes post `P42`. Workers add its identifier to Bob’s and Cara’s feed lists. When Bob opens his feed, the list is ready and the service can load the posts. A million followers would mean a million list updates, even if few of them open their feeds.
 
 ![fanout-on-write.svg](images/fanout-on-write.svg)
 
-When Alice publishes post `P42`, the system stores it and schedules updates to her followers' home feeds. Workers insert its ID into each selected feed. When Bob opens his feed later, the prepared list is already available; the system still needs to load post details and apply any remaining filtering or ranking.
-
-This moves work to publication time and makes retrieval simpler. It costs storage and feed updates, including work for readers who never open the feed. Asynchronous updates also mean a new post may take time to appear.
-
-**The expensive case is a very large audience.** In a simplified example, one post for 1,000 selected followers requires 1,000 feed-entry insertions. A post for 10 million selected followers requires 10 million. Batching reduces round trips, but the logical entries still need updating.
-
-## Fanout on read: assemble the feed on demand
+**Fanout on read.** Alice’s post stays in her timeline, the list of posts she wrote. When Bob opens his feed, the service fetches recent posts from Alice’s and Dan’s timelines and merges them. Publishing takes less work, but Bob waits for that lookup and merge.
 
 ![fanout-on-read.svg](images/fanout-on-read.svg)
 
-Publishing adds a post to its author's timeline. When Bob requests his feed, the system fetches candidate posts from authors he follows, merges them, and selects the result. Queries may be batched by **storage partition**, a portion of the dataset, so following 300 authors does not necessarily mean 300 network calls.
-
-This avoids preparing a separate home feed for every follower, but shifts retrieval and merge work onto reads. Repeated reads may repeat work unless results are cached. The tradeoff depends on audience size, reader activity, and how much filtering or ranking happens at read time.
-
-## Hybrid fanout: combine prepared and on-demand data
+**Hybrid fanout** combines the two. Suppose Dan has millions of followers. Bob’s feed can use prepared entries for Alice and fetch Dan’s posts when Bob opens it. This saves millions of updates each time Dan posts, at the cost of merging the two lists when Bob reads.
 
 ![hybrid-fanout.svg](images/hybrid-fanout.svg)
 
-For our example, combine the two strategies. At publication, prepare home-feed entries for authors with modest audiences; for selected large-audience authors, store posts in their author timelines without preparing per-follower entries. When a reader opens the feed, fetch the prepared entries and recent posts from the selected authors' timelines. Merge both sets before displaying them. In the diagram, both left-hand lanes show publication; the arrows into the right-hand service show retrieval during a feed read.
+## 4. How much work one order creates
 
-This is a design derived from the preceding tradeoff: it limits expensive per-follower writes for large audiences while retaining prepared results for other posts. It introduces two retrieval paths and a merge. Changing an author's strategy also needs a plan for overlapping or missing entries during the transition.
+The **fanout factor** counts how many destinations one input reaches. With 200 orders per second and three queues per order, the shop generates **600 message deliveries per second** before retries. Each queue receives 200. If email can handle only 150 per second, its backlog grows by 50 receipts every second.
 
-There is no universal follower-count cutoff. Choose the policy using measured publishing rates, active readership, storage costs, and acceptable read latency.
-
-| Strategy | Where the repeated work happens | Main benefit | Main cost |
-|---|---|---|---|
-| On write | Update selected readers' stored feeds | Prepared feed retrieval | Writes and storage grow with audience |
-| On read | Fetch and combine authors' posts for each feed read | Avoid unused prepared feeds | Read-time work and latency |
-| Hybrid | Prepare some entries; fetch others during reads | Balance the two costs | More retrieval and transition logic |
-
-## Capacity: count the expanded work
-
-For a simple model, let `R` be incoming events per second and `F` the average number of destinations per event. With one delivery per destination and no retries:
-
-```text
-downstream deliveries per second = R × F
-200 events/second × 50 destinations/event = 10,000 deliveries/second
-```
-
-This counts logical deliveries, not network packets or database round trips. Payload size, batching, retries, and further fanout change the resource cost. Also inspect large individual fanouts: an average can hide a single event that creates millions of tasks.
-
-A queue absorbs bursts but cannot make sustained excess work disappear. If arrivals keep exceeding processing capacity, the backlog and delivery delay grow. Bound concurrent work, use backpressure—slowing admission when downstream capacity is exhausted—or an explicit policy for deferring or rejecting excess work. The appropriate policy depends on whether the work may be delayed or lost.
-
-## Failure handling: each branch needs a policy
-
-**Retry safely.** If shipping finishes but analytics fails, track those outcomes separately. Retrying every branch wastes successful work and may repeat side effects. Limit retries and use backoff with jitter: increasing delays with randomness so retries do not all arrive together.
-
-**Make repeated processing safe.** A consumer is **idempotent** when repeating the same operation has the same intended effect as doing it once. For the illustrative feed design, atomically enforcing uniqueness on `(reader_id, post_id)` can prevent duplicate feed entries. Other effects need their own protection.
-
-**Preserve unfinished work.** Use durability and acknowledgement settings suited to the required failure tolerance. An acknowledgement should follow the processing that must be preserved. A **dead-letter queue** holds messages that could not be delivered or processed under the configured policy; it needs inspection and a recovery procedure.
-
-**Observe completion, not just publication.** Monitor fanout size, per-destination failures, retries, backlog age, and end-to-end completion delay. For request fanout, trace the branches belonging to the same request. A fast publisher can coexist with consumers that are far behind.
+A shipping worker could create a shipment record and then crash before confirming success. The queue may deliver the order again. If the shop enforces one shipment record per order ID, a retry can reuse the existing record. An operation is **idempotent** when repeating it has the same effect as doing it once.
 
 ## Check your understanding
 
-Try answering each question before expanding its answer.
-
-1. Why won't three workers sharing one queue implement three independent subscriptions?
+1. Shipping and email both need every order. What would happen if they shared one queue?
 
    <details>
    <summary>Answer</summary>
 
-   Workers on one queue share its deliveries: each delivery goes to one worker. Each independent subscriber needs its own subscription or queue to receive the event.
+   Each delivery would go to just one worker. Giving shipping and email separate queues lets both act on every order.
 
    </details>
 
-2. Why can running the same calls in parallel reduce response latency without reducing total downstream work?
+2. In the page example, profile and inventory are ready after 50 milliseconds. Why might the page still be waiting?
 
    <details>
    <summary>Answer</summary>
 
-   The calls overlap in time, so the wait is approximately the slowest required branch plus coordination overhead. All calls still execute: three sequential calls and three parallel calls both make three downstream calls.
+   If recommendations are required, the page must wait for their 180-millisecond call too. The calls overlap, but all three still run.
 
    </details>
 
-3. In fanout on write and fanout on read, what is the input and what are the destinations?
+3. A musician posts to a million followers. Which feed strategy avoids a million list updates, and when does the work happen instead?
 
    <details>
    <summary>Answer</summary>
 
-   On write, one published post triggers updates to many followers' home feeds. On read, one feed request triggers queries for many followed authors' timelines; fan-in combines the returned candidates.
+   Fanout on read stores the post in the musician’s timeline. Each reader’s feed fetches and merges it when that reader opens the feed. A hybrid can use this rule just for large accounts.
+
+   </details>
+
+4. The shop adds a fourth queue for fraud checks. At 200 orders per second, how much extra work does that add before retries?
+
+   <details>
+   <summary>Answer</summary>
+
+   One extra delivery per order adds 200 deliveries per second, bringing the total to 800.
 
    </details>
 
 # Sources
 
-- [AWS — Fan-out strategies: separate subscribers, queues, and worker scaling](https://aws.amazon.com/blogs/compute/application-integration-patterns-for-microservices-fan-out-strategies/)
-- [RabbitMQ — Publish/subscribe tutorial and fanout exchanges](https://www.rabbitmq.com/tutorials/tutorial-three-python)
-- [RabbitMQ — Work queues, competing consumers, and redelivery](https://www.rabbitmq.com/tutorials/tutorial-two-python)
-- [AWS — Publish–subscribe: routing, consistency, ordering, duplication, and dead-letter queues](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/publish-subscribe.html)
-- [Microsoft — Gateway aggregation, partial results, deadlines, and tracing](https://learn.microsoft.com/en-us/azure/architecture/patterns/gateway-aggregation)
-- [LinkedIn Engineering — FollowFeed: fanout on write, fanout on read, and query fanout](https://www.linkedin.com/blog/engineering/feed/followfeed-linkedin-s-feed-made-faster-and-smarter)
-- [LinkedIn Engineering — FishDB: scatter–gather, tail latency, and feed retrieval](https://www.linkedin.com/blog/engineering/infrastructure/fishdb-a-generic-retrieval-engine-for-scaling-linkedins-feed)
-- [AWS Builders' Library — Avoiding insurmountable queue backlogs](https://d1.awsstatic.com/builderslibrary/pdfs/avoiding-insurmountable-queue-backlogs.pdf)
-- [AWS Builders' Library — Timeouts, retries, and backoff with jitter](https://d1.awsstatic.com/builderslibrary/pdfs/timeouts-retries-and-backoff-with-jitter.pdf)
-- [RabbitMQ — Reliability, acknowledgements, persistence, and duplicate handling](https://www.rabbitmq.com/docs/reliability)
+- [RabbitMQ — Publish/Subscribe](https://www.rabbitmq.com/tutorials/tutorial-three-python)
+- [RabbitMQ — Reliability Guide](https://www.rabbitmq.com/docs/reliability)
+- [Microsoft Azure Architecture Center — Gateway Aggregation pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/gateway-aggregation)
+- [LinkedIn Engineering — FollowFeed and the choice between fanout on write and on read](https://www.linkedin.com/blog/engineering/feed/followfeed-linkedin-s-feed-made-faster-and-smarter)
+- [Silberstein et al. — Feeding Frenzy: Selectively Materializing Users’ Event Feeds](https://sns.cs.princeton.edu/assets/papers/2010-sigmod-silberstein.pdf)
+- [AWS Builders’ Library — Avoiding insurmountable queue backlogs](https://aws.amazon.com/builders-library/avoiding-insurmountable-queue-backlogs/)
