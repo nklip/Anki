@@ -2,31 +2,45 @@
 
 <sub>[Back to Java](../Readme.md#content)</sub>
 
-JPA maps one entity hierarchy with `@Inheritance` on its **root entity**:
-- `SINGLE_TABLE` uses one table and a discriminator
-- `JOINED` splits one object across related tables
-- `TABLE_PER_CLASS` gives every concrete entity a complete table.
+A card payment and a wire transfer are both payments. With Jakarta Persistence (JPA), you can query both through their common Java type, `Payment`. **The inheritance strategy decides which database rows make up each payment.** `SINGLE_TABLE` stores both kinds in one table. `JOINED` splits each payment across related rows. `TABLE_PER_CLASS` gives each concrete payment type a complete table.
 
-A query of the root entity is polymorphic—it also returns its entity subtypes.
+Follow a card payment of 25.00 through all three layouts. Then consider which layout you would defend if a receipt must be able to reference any payment.
 
-Start with the domain model, then choose the database shape that best matches the important queries and constraints.
+1. [What a query for Payment returns](#1-what-a-query-for-payment-returns)
+2. [SINGLE_TABLE stores the type in the row](#2-single_table-stores-the-type-in-the-row)
+3. [JOINED connects two rows by ID](#3-joined-connects-two-rows-by-id)
+4. [TABLE_PER_CLASS repeats the shared fields](#4-table_per_class-repeats-the-shared-fields)
+5. [When to use a mapped superclass](#5-when-to-use-a-mapped-superclass)
+6. [Choosing a mapping in an interview](#6-choosing-a-mapping-in-an-interview)
 
-## Vocabulary first
+## 1. What a query for Payment returns
 
-- **Root entity:** the first `@Entity` in the hierarchy; it declares `@Inheritance` and owns the identifier mapping.
-- **Concrete entity:** a non-abstract entity that can be instantiated and stored.
-- **Discriminator:** a column value such as `CARD` that identifies which subtype a row represents.
-- **Polymorphic query:** a query of a base entity type that includes instances of its entity subclasses.
+An **entity** is a Java class whose instances JPA can store and retrieve by ID. Our abstract `Payment` is the **root entity**, the first class marked `@Entity` in this hierarchy. It declares the fields that every payment has, `id` and `amount`. The two concrete entities are the classes we can instantiate.
 
-The examples use an abstract `Payment` root with `id` and `amount`, plus two concrete subtypes: `CardPayment` with `cardLast4` and `WirePayment` with `bankCode`.
+| Java object | ID | Amount | Field specific to its type |
+|---|---:|---:|---|
+| `CardPayment` | 41 | 25.00 | `cardLast4 = "4242"` |
+| `WirePayment` | 42 | 80.00 | `bankCode = "BOFAUS3N"` |
 
-The root owns `id`; entity subclasses inherit it. Put `@Inheritance` on `Payment`, not on every subtype. If the annotation or its `strategy` is omitted, JPA defaults to `SINGLE_TABLE`.
+Suppose these are the only two payments. The application asks its `EntityManager` to run a query in the Jakarta Persistence Query Language (JPQL). In `from Payment p`, `Payment` names the entity and `p` stands for each matching payment.
 
-## `SINGLE_TABLE`: one table plus a type marker
+```java
+List<Payment> payments = entityManager.createQuery(
+        "select p from Payment p order by p.id", Payment.class
+).getResultList();
+```
 
-All root and subtype fields become columns of one table. Each object uses exactly one row. The discriminator tells JPA whether that row is a `CardPayment` or `WirePayment`.
+You get two objects in order, a `CardPayment` followed by a `WirePayment`. A query is **polymorphic** when asking for a base type also includes matching instances of its subclasses. That works even though Java cannot instantiate the abstract class. To select only the exact card type, use `where type(p) = CardPayment`.
+
+A **provider** such as Hibernate turns that JPQL into Structured Query Language (SQL) for the database. Put `@Inheritance` on the root entity to choose how it stores these objects. Define the primary key once for the hierarchy, either on the root or on a mapped superclass above it. If you omit `@Inheritance` or its strategy, JPA uses `SINGLE_TABLE`.
+
+## 2. SINGLE_TABLE stores the type in the row
+
+Find payment 41 in the diagram. Its `amount` and `card_last4` sit in the same row. The **discriminator** is the column that tells the provider which Java class to create. Here, `payment_kind = 'CARD'` selects `CardPayment`. Payment 42 uses the same columns, with `WIRE` in the discriminator and `NULL` in `card_last4` because a wire transfer has no card.
 
 ![jpa-inheritance-single-table.svg](images/jpa-inheritance-single-table.svg)
+
+Here is the mapping for those rows. Each public class belongs in its own file. The annotations come from `jakarta.persistence`, and `BigDecimal` comes from `java.math`. The application assigns the example IDs.
 
 ```java
 @Entity
@@ -34,229 +48,192 @@ All root and subtype fields become columns of one table. Each object uses exactl
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
 @DiscriminatorColumn(name = "payment_kind")
 public abstract class Payment {
-    // id and amount
+    @Id
+    protected Long id;
+    protected BigDecimal amount;
 }
 
 @Entity
 @DiscriminatorValue("CARD")
 public class CardPayment extends Payment {
-    // cardLast4
+    @Column(name = "card_last4")
+    protected String cardLast4;
 }
 
 @Entity
 @DiscriminatorValue("WIRE")
 public class WirePayment extends Payment {
-    // bankCode
+    @Column(name = "bank_code")
+    protected String bankCode;
 }
 ```
 
-If a required discriminator column is not configured, its portable defaults are name `DTYPE` and type `STRING`. For a string discriminator, the default value is the entity name, but explicit stable values avoid coupling stored data to a renamed entity.
+If you omit the discriminator annotations, the default column is `DTYPE` and its type is `STRING`. For a string discriminator, the default value is the entity name. Explicit values such as `CARD` let you keep the stored value when an entity is renamed.
 
-Why choose it:
+**The trade-off shows up in a constraint.** A query for all payments can read one table, and inserting either payment takes one row. But `card_last4 NOT NULL` would also apply to wire transfers. To require the field only for cards, the database can use `CHECK (payment_kind <> 'CARD' OR card_last4 IS NOT NULL)`. Each new subtype with its own fields adds columns that the other types leave empty.
 
-- A root query normally reads one table; Hibernate does not need subtype joins.
-- Inserts and subtype loads touch one table.
-- It is required for every compliant JPA provider and is the default strategy.
+## 3. JOINED connects two rows by ID
 
-Costs:
-
-- Subtype-only columns are unused for other types, so they must be nullable at the column level.
-- A large hierarchy can create a wide, sparse table.
-- Subtype-specific invariants often need database `CHECK` constraints, triggers, or application validation instead of a simple `NOT NULL`.
-
-## `JOINED`: normalized tables connected by the same ID
-
-The root table stores inherited fields. Each subtype table stores its own fields, and its primary key is also a foreign key to the corresponding root row. A `CardPayment` therefore occupies one `payment` row **and** one `card_payment` row.
+With `@Inheritance(strategy = InheritanceType.JOINED)` on `Payment`, the shared fields live in `payment`. Follow ID 41 from `payment` to `card_payment` in the diagram. The two rows together describe **one** card payment. ID 42 connects the wire payment to its own details in the same way.
 
 ![jpa-inheritance-joined.svg](images/jpa-inheritance-joined.svg)
 
-```java
-@Entity
-@Table(name = "payment")
-@Inheritance(strategy = InheritanceType.JOINED)
-public abstract class Payment {
-    // id and amount
-}
+In `card_payment`, `payment_id` is both the **primary key** (it identifies the card row) and a **foreign key** (it must reference an existing `payment.id`). Each subtype uses `@Table` to name its table. Put `@PrimaryKeyJoinColumn(name = "payment_id")` on each subtype for the column name shown here. Without that annotation, the default join column has the parent's primary key column name, `id` in this example.
 
-@Entity
-@Table(name = "card_payment")
-@PrimaryKeyJoinColumn(name = "payment_id")
-public class CardPayment extends Payment {
-    // cardLast4
-}
+When the application asks for card payment 41, this SQL reads its shared fields and card details together.
 
-@Entity
-@Table(name = "wire_payment")
-@PrimaryKeyJoinColumn(name = "payment_id")
-public class WirePayment extends Payment {
-    // bankCode
-}
+```sql
+SELECT p.id, p.amount, c.card_last4
+FROM payment p
+JOIN card_payment c ON c.payment_id = p.id
+WHERE p.id = 41;
 ```
 
-`@PrimaryKeyJoinColumn` customizes the subtype join column; it is not required when the default column mapping is suitable. A discriminator is not required for `JOINED`, because matching subtype rows can reveal the concrete type.
+Now `card_payment.card_last4` can be `NOT NULL` because only cards enter that table. A new card payment requires inserts into both tables. For a query that returns **all** payments as entities, Hibernate typically left-joins the subtype tables. A left join keeps a payment row even when it has no match in one of those tables. Hibernate can identify the subtype from the matching key, so this mapping can work without a discriminator column.
 
-Why choose it:
+## 4. TABLE_PER_CLASS repeats the shared fields
 
-- Shared columns exist once, and the schema mirrors the class hierarchy.
-- Subtype columns can use subtype-specific `NOT NULL`, unique, and check constraints.
-- It is required for every compliant JPA provider.
-
-Costs:
-
-- Loading a subtype requires at least one join with its parent table.
-- Inserting or deleting one subtype touches multiple tables.
-- In Hibernate, a root query commonly left-joins the subtype tables; deep or wide hierarchies can produce expensive SQL.
-
-## `TABLE_PER_CLASS`: one complete table per concrete entity
-
-Every concrete subtype has its own table containing both inherited and subtype-specific columns. With an abstract `Payment`, there is no `payment` row shared by the two concrete types.
+With `@Inheritance(strategy = InheritanceType.TABLE_PER_CLASS)` on `Payment`, each concrete entity names its own table with `@Table` and stores all its fields there. Read the left table for card payment 41 and the right table for wire payment 42. The abstract `Payment` has no table in this layout.
 
 ![jpa-inheritance-table-per-class.svg](images/jpa-inheritance-table-per-class.svg)
 
-```java
-@Entity
-@Inheritance(strategy = InheritanceType.TABLE_PER_CLASS)
-public abstract class Payment {
-    // id and amount
-}
+A card-only query can get the amount and the last four digits from `card_payment` alone. For a report of **all** payment IDs and amounts, the following SQL illustrates a **union**. It appends the rows from the second result to the first. The join in the previous section matched columns from two rows describing the same object.
 
-@Entity
-@Table(name = "card_payment")
-public class CardPayment extends Payment {
-    // inherited id and amount, plus cardLast4
-}
-
-@Entity
-@Table(name = "wire_payment")
-public class WirePayment extends Payment {
-    // inherited id and amount, plus bankCode
-}
+```sql
+SELECT id, amount FROM card_payment
+UNION ALL
+SELECT id, amount FROM wire_payment;
 ```
 
-Why choose it:
+Hibernate can use the same idea to return full entities, adding a type marker and `NULL` placeholders so the two sets of columns line up. Those placeholders are in the query result. The `wire_payment` table has no `card_last4` column.
 
-- Reading one known concrete type needs only its table.
-- Each concrete table can enforce constraints appropriate to that type.
-- No irrelevant subtype columns and no parent-row join are needed.
+Adding a shared field such as `currency` means changing both tables. IDs also need to identify payments across the hierarchy. If both tables independently issued ID 41, `find(Payment.class, 41L)` would be ambiguous. A shared database sequence is one way to assign distinct numeric IDs.
 
-Costs:
+**Portability matters here.** Jakarta Persistence 3.2 requires providers to support `SINGLE_TABLE` and `JOINED`. Support for `TABLE_PER_CLASS` and for mixing strategies in one hierarchy is optional. Hibernate supports all three individual strategies.
 
-- Inherited columns and indexes are duplicated; changing a base mapping can require changes to every concrete table.
-- A foreign key to the abstract root is difficult to represent as one ordinary database foreign key.
-- Hibernate implements a root query with a `UNION`-style derived table, which gets more expensive as the hierarchy grows.
-- **Portability warning:** Jakarta Persistence 3.2 makes provider support for this strategy optional.
+## 5. When to use a mapped superclass
 
-Use it only after checking provider support and query plans; it fits small hierarchies queried mainly by concrete type.
-
-## One JPQL query, three SQL shapes
-
-The JPQL stays the same because `Payment` is an entity:
-
-```java
-List<Payment> payments = entityManager.createQuery(
-        "select p from Payment p order by p.id",
-        Payment.class
-).getResultList();
-```
-
-It can return both `CardPayment` and `WirePayment`. The provider translates that semantic query to the chosen mapping:
-
-| Strategy | Rows that represent one subtype object | Typical Hibernate root-query shape |
-|---|---:|---|
-| `SINGLE_TABLE` | One row in one hierarchy table | One table scan; inspect discriminator |
-| `JOINED` | Root row + subtype row | Root table with joins to subtype tables |
-| `TABLE_PER_CLASS` | One row in its concrete table | Union of concrete tables |
-
-SQL shape is provider- and database-dependent; use generated SQL and real execution plans for performance decisions.
-
-## `@MappedSuperclass` is reuse, not entity polymorphism
-
-A mapped superclass contributes mappings to its entity subclasses but is **not** an entity, has no separate table, and cannot be queried or passed to `EntityManager` operations as an entity type.
+Suppose `Customer` and `Product` both need an ID and a creation time. No one needs a query for “all things with a creation time.” Mark their shared base class `@MappedSuperclass`. Each entity inherits its mappings, so the customer and product tables each get their own ID and creation-time columns.
 
 ```java
 @MappedSuperclass
 public abstract class AuditedEntity {
     @Id
-    @GeneratedValue
-    private Long id;
+    protected Long id;
 
-    @Column(nullable = false, updatable = false)
-    private Instant createdAt;
-}
-
-@Entity
-public class Customer extends AuditedEntity {
-}
-
-@Entity
-public class Product extends AuditedEntity {
+    @Column(name = "created_at")
+    protected Instant createdAt;
 }
 ```
 
-`Customer` and `Product` are independent entity roots. This JPQL is invalid because `AuditedEntity` is not an entity:
+Here `Instant` is `java.time.Instant`. Each subclass is a separate `@Entity` root and can override an inherited column name with `@AttributeOverride`, or an inherited association mapping with `@AssociationOverride`.
 
-```java
-// Invalid JPQL
-select a from AuditedEntity a
-```
+The tables might resemble `TABLE_PER_CLASS`, but the distinction is visible in Java. With an abstract `@Entity Payment`, you can query `Payment` and declare a relationship such as `@ManyToOne Payment payment` on a receipt. A mapped superclass has no entity identity or table of its own. You can query `Customer` or call `find(Customer.class, id)`. Using `AuditedEntity` as the query root, the class passed to `find`, or the target of a relationship is invalid.
 
-Use an **abstract entity root** when you need root queries or associations such as `@ManyToOne Payment payment`. Use `@MappedSuperclass` when you only want inherited fields/mappings. A subclass may override an inherited mapping with `@AttributeOverride` or `@AssociationOverride`.
+## 6. Choosing a mapping in an interview
 
-## Selection guide
+Start with two questions. **Which objects must the application retrieve together? Which rules must the database enforce?** If the Java classes only share fields, a mapped superclass may already solve the problem. If a receipt *has a* payment, model that link as an association. The *is-a* relationship is between a card payment and its `Payment` parent.
 
-| Need | Usually start with |
-|---|---|
-| Frequent polymorphic reads; small, stable hierarchy | `SINGLE_TABLE` |
-| Strong subtype constraints; normalized schema | `JOINED` |
-| Mostly concrete-type reads; small hierarchy; verified provider support | `TABLE_PER_CLASS` |
-| Field/mapping reuse without root queries or root associations | `@MappedSuperclass` |
+| Requirement | Starting point | Cost to mention |
+|---|---|---|
+| A timeline lists every payment, and each subtype adds few fields | `SINGLE_TABLE` reads one table | Subtype-only columns allow nulls. Conditional checks can enforce rules for each type. |
+| Each card must have its last four digits, and every receipt must reference an existing payment | `JOINED` puts the card rule on `card_payment` and gives the receipt one `payment` table to reference | Writing a card touches two tables. Loading all payment entities can join every subtype. |
+| Reports usually read one concrete type, and the provider supports the mapping | `TABLE_PER_CLASS` reads one complete table for that type | Root queries combine tables. A single ordinary foreign key cannot reference either of two concrete tables. |
 
-### Popularity: what the evidence supports
+**A possible spoken answer.** “For the receipt system, I’d choose `JOINED`. A receipt can point to `payment.id` regardless of how the customer paid. The card table can require `card_last4` on every row. I’d expect joins on the payment timeline. If that timeline dominated the workload, I’d compare its execution plan with a single-table design using a conditional check.”
 
-**There is no verified industry-wide winner between `SINGLE_TABLE` and `JOINED` in the evidence reviewed.** `SINGLE_TABLE` is the JPA default, which does not establish that it is the most used. Hibernate's 7.4 Short Guide describes `TABLE_PER_CLASS` as "not very popular"; this is a qualitative assessment, without adoption percentages.
+JPA defines the objects a query returns. Hibernate chooses the SQL, and the database chooses how to execute it. For a performance decision, compare the generated SQL and execution plans using representative data.
 
-### Production examples, ranked by project popularity
+<details>
+<summary>How six real applications map inheritance</summary>
 
-The following open-source Java systems use Hibernate. Rank is by **GitHub stars retrieved on 2026-09-08**, among the examples below. Stars measure project interest, not installations or the frequency of a mapping strategy. The examples are released applications with mapped hierarchies and Hibernate integration; tutorials and provider tests are excluded. Source links pin the revisions, and Hibernate versions vary by project.
+| Project | Mapping | What to look for |
+|---|---|---|
+| OpenRemote | `SINGLE_TABLE` | `ThingAsset` shares the `ASSET` table with other asset types. The `TYPE` column distinguishes them. |
+| Broadleaf Commerce | `JOINED` | A discrete order item occupies a `BLC_ORDER_ITEM` row and a `BLC_DISCRETE_ORDER_ITEM` row. Its subtype table requires a product variant in `SKU_ID`. |
+| OpenMRS | `JOINED` | Hibernate XML uses `<joined-subclass>` to connect `drug_order` to `orders` by `order_id`. Only the drug-order table needs a dose column. |
+| Axelor Open Suite | `TABLE_PER_CLASS` | The bank-statement model declares `strategy="CLASS"`. Axelor generates `TABLE_PER_CLASS` for the root. AFB120 and CAMT53 statement lines each have a complete table. |
+| Apollo | `@MappedSuperclass` | `App` inherits its ID and audit fields from `BaseEntity`. The `@Inheritance` annotation also present on that base does not make it an entity root. |
+| ThingsBoard | `@MappedSuperclass` | `DeviceEntity` inherits its device name and tenant ID mappings from `AbstractDeviceEntity`. |
 
-| Rank | System and purpose | GitHub stars | Mapping | Concrete example and database shape |
-|---|---|---:|---|---|
-| 1 | Apollo 2.5.2 — configuration management | 29,802 | `@MappedSuperclass` | `BaseEntity` → `App`: shared ID and audit mappings become columns in `App`'s table; `BaseEntity` is not an entity root. |
-| 2 | ThingsBoard 4.3.1.4 — Internet of Things platform | 22,383 | `@MappedSuperclass` | `AbstractDeviceEntity` → `DeviceEntity`: the device table receives inherited device fields without a parent-entity table. |
-| 3 | Broadleaf Commerce 7.0.7-GA — e-commerce | 1,920 | `JOINED` | `OrderItemImpl` → `DiscreteOrderItemImpl`: a product line item uses a `BLC_ORDER_ITEM` row plus a `BLC_DISCRETE_ORDER_ITEM` row containing prices and the required product-variant reference (`SKU_ID`). |
-| 4 | OpenMRS 2.7.6 — medical records | 1,909 | `JOINED` | `Order` → `DrugOrder`: common order data lives in `orders`; medication-specific data lives in `drug_order`, linked by `order_id`. This release declares the hierarchy with Hibernate XML `<joined-subclass>`. |
-| 5 | OpenRemote 1.30.0 — Internet of Things platform | 1,894 | `SINGLE_TABLE` | `Asset` → `ThingAsset`: asset subtypes share `ASSET`; the `TYPE` discriminator selects the Java subtype. |
-| 6 | Axelor Open Suite 9.1.7 — business management | 970 | `TABLE_PER_CLASS` | `BankStatementLine` → `BankStatementLineAFB120` / `BankStatementLineCAMT53`: statement-format subtypes have their own complete tables. Axelor's domain-model setting `strategy="CLASS"` generates `@Inheritance(strategy = InheritanceType.TABLE_PER_CLASS)`. |
+</details>
 
-Apollo also places `@Inheritance(TABLE_PER_CLASS)` on its non-entity `BaseEntity`; this does not turn the mapped superclass into a `TABLE_PER_CLASS` entity hierarchy. Inspect the entity root, not just a matching annotation.
+## Check your understanding
 
-Among these examples, use **OpenRemote** as the `SINGLE_TABLE` reference, **Broadleaf** as the highest-ranked `JOINED` reference, **Axelor** for `TABLE_PER_CLASS`, and **Apollo** for mapping reuse. These examples show how the strategies appear in real application domains; the ranking is not an exhaustive census of Java systems.
+1. The database holds card payment 41 and wire payment 42. What does `select p from Payment p order by p.id` return when `Payment` is abstract?
 
-Before choosing:
+   <details>
+   <summary>Answer</summary>
 
-1. Confirm the relationship is truly **is-a**; otherwise prefer composition or associations.
-2. List the important queries: root-polymorphic or concrete-type?
-3. Decide where subtype constraints must be enforced.
-4. Inspect generated DDL and SQL against the production database.
-5. Do not mix strategies inside one hierarchy in portable code; support for that combination is not required.
+   A `CardPayment` followed by a `WirePayment`. The query names their common entity type and includes its concrete subtypes. The ID determines the order.
 
-## Remember
+   </details>
 
-> `SINGLE_TABLE` trades nullable columns for simple reads; `JOINED` trades joins for normalization; `TABLE_PER_CLASS` trades duplicated schema and unions for independent concrete tables; `@MappedSuperclass` provides mapping reuse without an entity hierarchy.
+2. A team omits `@Inheritance` and the discriminator annotations. Which table layout and discriminator does JPA use, and what value identifies a card?
+
+   <details>
+   <summary>Answer</summary>
+
+   The hierarchy shares one table. With the defaults, the string column `DTYPE` holds the entity name, here `CardPayment`.
+
+   </details>
+
+3. A wire transfer fails to insert after someone adds `NOT NULL` to `payment.card_last4`. How could you keep the shared table and still require the last four digits for cards?
+
+   <details>
+   <summary>Answer</summary>
+
+   Allow nulls in the column. Add a check that requires a value whenever `payment_kind = 'CARD'`. A wire row then satisfies the check without inventing card digits.
+
+   </details>
+
+4. Under `JOINED`, should saving one new card payment allocate a second ID for the card row? How many payments do the two rows represent?
+
+   <details>
+   <summary>Answer</summary>
+
+   Both rows use the same ID and represent one payment. The subtype key is also a foreign key to the root. Matching the keys brings the amount and card details back together.
+
+   </details>
+
+5. Under `TABLE_PER_CLASS`, what changes when you add a shared `currency` field, and how would a report read currencies for all payments?
+
+   <details>
+   <summary>Answer</summary>
+
+   Add the column to both concrete tables. The report can use `UNION ALL` to collect the rows from both tables. A card-only report needs just `card_payment`.
+
+   </details>
+
+6. A developer replaces `@Entity` on the abstract `Payment` root with `@MappedSuperclass` to share the same fields. Which part of the receipt model breaks?
+
+   <details>
+   <summary>Answer</summary>
+
+   The receipt’s `@ManyToOne Payment` loses its entity target, and `from Payment` loses its queryable root. The concrete entities can still inherit the fields. Keep an abstract entity root when the application needs those operations.
+
+   </details>
+
+7. A receipt needs one database foreign key to any payment. Which layouts can provide it, and what further question would help you choose?
+
+   <details>
+   <summary>Answer</summary>
+
+   Both `SINGLE_TABLE` and `JOINED` give every payment a row in a common table. Ask how often the application reads all payment types and which subtype rules need database enforcement. `SINGLE_TABLE` simplifies that read. `JOINED` makes a rule such as a required card field a simple column constraint.
+
+   </details>
 
 # Sources
 
-- [Jakarta Persistence 3.2 specification — inheritance and mapping strategies](https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2#inheritance)
-- [Jakarta Persistence 3.2 API — `InheritanceType`](https://jakarta.ee/specifications/persistence/3.2/apidocs/jakarta.persistence/jakarta/persistence/inheritancetype)
-- [Jakarta Persistence 3.2 API — `DiscriminatorColumn`](https://jakarta.ee/specifications/persistence/3.2/apidocs/jakarta.persistence/jakarta/persistence/discriminatorcolumn)
-- [Jakarta Persistence 3.2 API — `MappedSuperclass`](https://jakarta.ee/specifications/persistence/3.2/apidocs/jakarta.persistence/jakarta/persistence/mappedsuperclass)
-- [Hibernate ORM 7.4 User Guide — inheritance](https://docs.hibernate.org/orm/7.4/userguide/html_single/#entity-inheritance)
-- [Hibernate ORM 7.4 Short Guide — strategy selection and qualitative popularity assessment](https://docs.hibernate.org/orm/7.4/introduction/html_single/#mapping-inheritance)
-- Apollo 2.5.2: [mapped superclass](https://github.com/apolloconfig/apollo/blob/ed9785c87b390c22efece9ea7ec7eeab2d20a042/apollo-common/src/main/java/com/ctrip/framework/apollo/common/entity/BaseEntity.java#L39-L61), [App entity](https://github.com/apolloconfig/apollo/blob/ed9785c87b390c22efece9ea7ec7eeab2d20a042/apollo-common/src/main/java/com/ctrip/framework/apollo/common/entity/App.java#L31-L37), [Hibernate configuration](https://github.com/apolloconfig/apollo/blob/ed9785c87b390c22efece9ea7ec7eeab2d20a042/apollo-portal/src/main/resources/application.yml#L19-L24), [Hibernate metadata integration](https://github.com/apolloconfig/apollo/blob/ed9785c87b390c22efece9ea7ec7eeab2d20a042/apollo-common/src/main/java/com/ctrip/framework/apollo/common/jpa/SqlFunctionsMetadataBuilderContributor.java#L19-L32).
-- ThingsBoard 4.3.1.4: [mapped superclass](https://github.com/thingsboard/thingsboard/blob/a488a4c138971c0264bf7fdc879871f68eead1e4/dao/src/main/java/org/thingsboard/server/dao/model/sql/AbstractDeviceEntity.java#L43-L56), [DeviceEntity](https://github.com/thingsboard/thingsboard/blob/a488a4c138971c0264bf7fdc879871f68eead1e4/dao/src/main/java/org/thingsboard/server/dao/model/sql/DeviceEntity.java#L27-L29), [Hibernate Session usage](https://github.com/thingsboard/thingsboard/blob/a488a4c138971c0264bf7fdc879871f68eead1e4/dao/src/main/java/org/thingsboard/server/dao/sql/JpaAbstractDao.java#L128-L132).
-- Broadleaf Commerce 7.0.7-GA: [OrderItemImpl root](https://github.com/BroadleafCommerce/BroadleafCommerce/blob/179117fddfb05a9bb302dc63cda07291f4fed781/core/broadleaf-framework/src/main/java/org/broadleafcommerce/core/order/domain/OrderItemImpl.java#L94-L104), [DiscreteOrderItemImpl subtype](https://github.com/BroadleafCommerce/BroadleafCommerce/blob/179117fddfb05a9bb302dc63cda07291f4fed781/core/broadleaf-framework/src/main/java/org/broadleafcommerce/core/order/domain/DiscreteOrderItemImpl.java#L67-L89), [Hibernate configuration](https://github.com/BroadleafCommerce/BroadleafCommerce/blob/179117fddfb05a9bb302dc63cda07291f4fed781/common/src/main/java/org/broadleafcommerce/common/config/BroadleafCommonConfig.java#L59-L66).
-- OpenMRS 2.7.6: [Order root mapping](https://github.com/openmrs/openmrs-core/blob/d8057a05f2796c8286bbba914350cce45793736c/api/src/main/resources/org/openmrs/api/db/hibernate/Order.hbm.xml#L19-L24), [DrugOrder joined-subclass mapping](https://github.com/openmrs/openmrs-core/blob/d8057a05f2796c8286bbba914350cce45793736c/api/src/main/resources/org/openmrs/api/db/hibernate/Order.hbm.xml#L103-L110), [mapping registration](https://github.com/openmrs/openmrs-core/blob/d8057a05f2796c8286bbba914350cce45793736c/api/src/main/resources/hibernate.cfg.xml#L66), [Hibernate session-factory configuration](https://github.com/openmrs/openmrs-core/blob/d8057a05f2796c8286bbba914350cce45793736c/api/src/main/resources/applicationContext-service.xml#L572-L575).
-- OpenRemote 1.30.0: [Asset root and discriminator](https://github.com/openremote/openremote/blob/bf6ea01acd63552bfc9eaae07d44d10dd4000424/model/src/main/java/org/openremote/model/asset/Asset.java#L245-L248), [ThingAsset subtype](https://github.com/openremote/openremote/blob/bf6ea01acd63552bfc9eaae07d44d10dd4000424/model/src/main/java/org/openremote/model/asset/impl/ThingAsset.java#L25-L30), [Hibernate provider](https://github.com/openremote/openremote/blob/bf6ea01acd63552bfc9eaae07d44d10dd4000424/container/src/main/java/org/openremote/container/persistence/PersistenceService.java#L119-L121), [entity registration](https://github.com/openremote/openremote/blob/bf6ea01acd63552bfc9eaae07d44d10dd4000424/container/src/main/java/org/openremote/container/persistence/PersistenceService.java#L374-L408).
-- Axelor Open Suite 9.1.7: [BankStatementLine root](https://github.com/axelor/axelor-open-suite/blob/d83c5402faf5abf801a9299e000e16441035ee36/axelor-bank-payment/src/main/resources/domains/BankStatementLine.xml#L8-L15), [AFB120 subtype](https://github.com/axelor/axelor-open-suite/blob/d83c5402faf5abf801a9299e000e16441035ee36/axelor-bank-payment/src/main/resources/domains/BankStatementLineAFB120.xml#L8-L13), [CAMT53 subtype](https://github.com/axelor/axelor-open-suite/blob/d83c5402faf5abf801a9299e000e16441035ee36/axelor-bank-payment/src/main/resources/domains/BankStatementLineCAMT53.xml#L8-L12), [Open Platform integration](https://github.com/axelor/axelor-open-suite/blob/d83c5402faf5abf801a9299e000e16441035ee36/README.md#L17).
-- Axelor Open Platform 8.2.3: [generator translates CLASS to TABLE_PER_CLASS](https://github.com/axelor/axelor-open-platform/blob/1c4f31a16f876d2ce3e1a0bb26dc0e8f445eaebd/axelor-tools/src/main/java/com/axelor/tools/code/entity/model/Entity.java#L616-L624), [Hibernate dependency](https://github.com/axelor/axelor-open-platform/blob/1c4f31a16f876d2ce3e1a0bb26dc0e8f445eaebd/gradle/libs.gradle#L115-L120), [Hibernate JPA setup](https://github.com/axelor/axelor-open-platform/blob/1c4f31a16f876d2ce3e1a0bb26dc0e8f445eaebd/axelor-core/src/main/java/com/axelor/db/JpaModule.java#L29-L45).
-- GitHub repository API — star-count snapshot retrieved 2026-09-08: [Apollo](https://api.github.com/repos/apolloconfig/apollo), [ThingsBoard](https://api.github.com/repos/thingsboard/thingsboard), [Broadleaf](https://api.github.com/repos/BroadleafCommerce/BroadleafCommerce), [OpenMRS](https://api.github.com/repos/openmrs/openmrs-core), [OpenRemote](https://api.github.com/repos/openremote/openremote), [Axelor Open Suite](https://api.github.com/repos/axelor/axelor-open-suite).
+- Jakarta Persistence 3.2 specification. [Entity identity](https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2#a132), [entity inheritance and mapped superclasses](https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2#a765), [mapping strategies and required provider support](https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2#a966).
+- Jakarta Persistence 3.2 query language. [Polymorphic queries](https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2#polymorphism), [exact entity types and the TYPE operator](https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2#a5381).
+- Jakarta Persistence 3.2 mapping annotations. [Inheritance](https://jakarta.ee/specifications/persistence/3.2/apidocs/jakarta.persistence/jakarta/persistence/Inheritance.html), [DiscriminatorColumn](https://jakarta.ee/specifications/persistence/3.2/apidocs/jakarta.persistence/jakarta/persistence/DiscriminatorColumn.html), [DiscriminatorValue](https://jakarta.ee/specifications/persistence/3.2/apidocs/jakarta.persistence/jakarta/persistence/DiscriminatorValue.html), [PrimaryKeyJoinColumn](https://jakarta.ee/specifications/persistence/3.2/apidocs/jakarta.persistence/jakarta/persistence/PrimaryKeyJoinColumn.html).
+- Hibernate ORM. [7.4 User Guide, inheritance mappings and generated SQL](https://docs.hibernate.org/orm/7.4/userguide/html_single/#entity-inheritance), [7.4 Short Guide, choosing a mapping](https://docs.hibernate.org/orm/7.4/introduction/html_single/#mapping-inheritance), [5.0 manual, shared identifiers with table per concrete class](https://docs.hibernate.org/orm/5.0/manual/en-US/html/ch10.html#inheritance-tableperconcrete).
+- [PostgreSQL documentation on check constraints and foreign keys](https://www.postgresql.org/docs/current/ddl-constraints.html)
+- OpenRemote 1.30.0. [Asset root and discriminator](https://github.com/openremote/openremote/blob/bf6ea01acd63552bfc9eaae07d44d10dd4000424/model/src/main/java/org/openremote/model/asset/Asset.java#L245-L248), [ThingAsset subtype](https://github.com/openremote/openremote/blob/bf6ea01acd63552bfc9eaae07d44d10dd4000424/model/src/main/java/org/openremote/model/asset/impl/ThingAsset.java#L25-L30).
+- Broadleaf Commerce 7.0.7-GA. [OrderItemImpl root](https://github.com/BroadleafCommerce/BroadleafCommerce/blob/179117fddfb05a9bb302dc63cda07291f4fed781/core/broadleaf-framework/src/main/java/org/broadleafcommerce/core/order/domain/OrderItemImpl.java#L94-L104), [DiscreteOrderItemImpl subtype](https://github.com/BroadleafCommerce/BroadleafCommerce/blob/179117fddfb05a9bb302dc63cda07291f4fed781/core/broadleaf-framework/src/main/java/org/broadleafcommerce/core/order/domain/DiscreteOrderItemImpl.java#L67-L89).
+- OpenMRS 2.7.6. [Order root mapping](https://github.com/openmrs/openmrs-core/blob/d8057a05f2796c8286bbba914350cce45793736c/api/src/main/resources/org/openmrs/api/db/hibernate/Order.hbm.xml#L19-L24), [DrugOrder joined-subclass mapping](https://github.com/openmrs/openmrs-core/blob/d8057a05f2796c8286bbba914350cce45793736c/api/src/main/resources/org/openmrs/api/db/hibernate/Order.hbm.xml#L103-L110).
+- Axelor Open Suite 9.1.7. [BankStatementLine root](https://github.com/axelor/axelor-open-suite/blob/d83c5402faf5abf801a9299e000e16441035ee36/axelor-bank-payment/src/main/resources/domains/BankStatementLine.xml#L8-L15), [AFB120 subtype](https://github.com/axelor/axelor-open-suite/blob/d83c5402faf5abf801a9299e000e16441035ee36/axelor-bank-payment/src/main/resources/domains/BankStatementLineAFB120.xml#L8-L13), [CAMT53 subtype](https://github.com/axelor/axelor-open-suite/blob/d83c5402faf5abf801a9299e000e16441035ee36/axelor-bank-payment/src/main/resources/domains/BankStatementLineCAMT53.xml#L8-L12).
+- Axelor Open Platform 8.2.3. [generator translates CLASS to TABLE_PER_CLASS](https://github.com/axelor/axelor-open-platform/blob/1c4f31a16f876d2ce3e1a0bb26dc0e8f445eaebd/axelor-tools/src/main/java/com/axelor/tools/code/entity/model/Entity.java#L616-L624).
+- Apollo 2.5.2. [mapped superclass](https://github.com/apolloconfig/apollo/blob/ed9785c87b390c22efece9ea7ec7eeab2d20a042/apollo-common/src/main/java/com/ctrip/framework/apollo/common/entity/BaseEntity.java#L39-L61), [App entity](https://github.com/apolloconfig/apollo/blob/ed9785c87b390c22efece9ea7ec7eeab2d20a042/apollo-common/src/main/java/com/ctrip/framework/apollo/common/entity/App.java#L31-L37).
+- ThingsBoard 4.3.1.4. [mapped superclass](https://github.com/thingsboard/thingsboard/blob/a488a4c138971c0264bf7fdc879871f68eead1e4/dao/src/main/java/org/thingsboard/server/dao/model/sql/AbstractDeviceEntity.java#L43-L56), [DeviceEntity](https://github.com/thingsboard/thingsboard/blob/a488a4c138971c0264bf7fdc879871f68eead1e4/dao/src/main/java/org/thingsboard/server/dao/model/sql/DeviceEntity.java#L27-L29).
