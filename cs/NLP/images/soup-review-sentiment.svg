@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="667" viewBox="0 0 800 667" role="img" aria-labelledby="title desc">
+  <title id="title">Did the diner like the soup?</title>
+  <desc id="desc">Sentiment analysis predicts the opinion in a review. “The soup was good” points to Positive. “The soup was not good” points to Negative. Adding “not” reverses the opinion.</desc>
+
+  <!-- Shared type and arrow geometry for the two review-to-label rows. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #1b3339; text-anchor: start; }
+      .title { font-size: 46px; font-weight: 700; }
+      .intro { font-size: 28px; }
+      .heading { font-size: 26px; font-weight: 700; }
+      .quote { font-family: Georgia, serif; font-size: 39px; }
+      .negation { fill: #8b381d; font-weight: 700; }
+      .result { font-size: 34px; font-weight: 700; text-anchor: middle; }
+      .arrow { fill: none; stroke: #456164; stroke-width: 4; marker-end: url(#arrowhead); }
+    </style>
+    <marker id="arrowhead" markerWidth="18" markerHeight="16" viewBox="0 0 18 16" refX="14" refY="8" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 L18 8 L0 16 Z" fill="#456164"/>
+    </marker>
+  </defs>
+
+  <!-- The column headings establish a common reading direction for both reviews. -->
+  <rect width="800" height="667" fill="#fcfbf6"/>
+  <g id="reading-guide">
+    <text x="40" y="78" class="title">Did the diner like the soup?</text>
+    <text x="40" y="128" class="intro">Sentiment analysis predicts the opinion in a review.</text>
+    <text x="40" y="205" class="heading">Review</text>
+    <text x="645" y="205" class="heading" style="text-anchor: middle">Predicted label</text>
+  </g>
+
+  <!-- Arrow tips meet the left edges of the result boxes at x=530. -->
+  <g id="positive-review">
+    <rect x="40" y="222" width="420" height="142" rx="16" fill="#ffffff" stroke="#c9d3d0" stroke-width="2"/>
+    <text x="64" y="281" class="quote">“The soup was</text>
+    <text x="64" y="330" class="quote">good.”</text>
+    <path d="M462 293 H526" class="arrow"/>
+    <rect x="530" y="246" width="230" height="94" rx="16" fill="#dceee4"/>
+    <text x="645" y="305" class="result" style="fill: #23553d">Positive</text>
+  </g>
+
+  <!-- Keep the changed word bold so the distinction survives monochrome display. -->
+  <g id="negative-review">
+    <rect x="40" y="381" width="420" height="142" rx="16" fill="#ffffff" stroke="#c9d3d0" stroke-width="2"/>
+    <text x="64" y="440" class="quote">“The soup was</text>
+    <text x="64" y="489" class="quote"><tspan class="negation">not</tspan> good.”</text>
+    <path d="M462 452 H526" class="arrow"/>
+    <rect x="530" y="405" width="230" height="94" rx="16" fill="#f7e4d8"/>
+    <text x="645" y="464" class="result" style="fill: #843e24">Negative</text>
+  </g>
+
+  <!-- The final line identifies which part of the review explains the label change. -->
+  <g id="context">
+    <path d="M40 559 H760" fill="none" stroke="#c9d3d0" stroke-width="2"/>
+    <text x="40" y="612" class="intro">Here, one word reverses the diner’s opinion.</text>
+  </g>
+</svg>

@@ -27,6 +27,7 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
  * [Inversion of Control](./Inversion%20of%20Control/Readme.md) - article covering dependency injection, event callbacks, Template Method, lifecycle hooks, and test runners, with an example and sequence diagram for each
  * [Memory mapping with mmap](./Memory%20mapping%20with%20mmap/Readme.md) - how two processes share one copy of a file’s bytes, who sees a change, how the System Design stock exchange passes orders and trades through a mapped log, and what survives a crash or a reboot
  * [Multiversion concurrency control](./Multiversion%20concurrency%20control/Readme.md) - how one row becomes a chain of versions, how a snapshot picks the version a reader sees, where engines keep the old ones, and why write skew survives
+ * [NLP](./NLP/Readme.md) - how computers interpret a restaurant review and where large language models fit into NLP today
  * [Non-functional requirements and how to test them](./Non-functional%20requirements%20and%20how%20to%20test%20them/Readme.md) - functional versus quality requirements, measurable targets, testing methods, and production examples
  * [p50 vs p95](./p50%20vs%20p95/Readme.md) - typical and slow-tail request latency, percentile cutoffs, and automatic measurement with k6 and Prometheus
  * [Primary Key vs Candidate Key](./Primary%20Key%20vs%20Candidate%20Key/Readme.md) - unique and minimal column sets, superkeys and alternate keys, and how PostgreSQL declares each key
