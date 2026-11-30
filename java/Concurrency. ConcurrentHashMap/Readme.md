@@ -1,30 +1,29 @@
-# ConcurrentHashMap
+# Concurrency. ConcurrentHashMap
 
 <sub>[Back to Java](../Readme.md#content)</sub>
 
-**`ConcurrentHashMap` was introduced in Java 5 (JDK 1.5) as a thread-safe hash table for concurrent retrievals and updates.**
+**`ConcurrentHashMap` was introduced in Java 5 (JDK 1.5) as a thread-safe hash table.**
 
-`ConcurrentHashMap<K,V>` lets multiple threads safely look up and update shared key-value pairs. **Its atomic methods protect one mapping operation; several calls do not automatically become one atomic action.** For example, reading a count and then writing an incremented count can still lose another thread's increment.
+Two threads can safely share a `ConcurrentHashMap`. Suppose both are counting the word `"apple"`. Each can look up its count with `get`. To **add one**, use `merge`, which reads and updates the count in one atomic operation. If each thread reads the count and writes back its own answer in separate calls, one increment can disappear.
 
-Start with atomic updates, then learn what the map guarantees about visibility and iteration. The later implementation sections explain bins, locking, and resizing using OpenJDK 26. You can use the public API correctly without memorizing those internals.
+1. [What the map stores](#1-what-the-map-stores)
+2. [How to update one key atomically](#2-how-to-update-one-key-atomically)
+3. [How a key reaches its bin](#3-how-a-key-reaches-its-bin)
+4. [Time complexity of the main methods](#4-time-complexity-of-the-main-methods)
+5. [What another thread can see](#5-what-another-thread-can-see)
+6. [Counting frequent events with LongAdder](#6-counting-frequent-events-with-longadder)
+7. [Choosing a map in an interview](#7-choosing-a-map-in-an-interview)
 
-## Core vocabulary and first example
+## 1. What the map stores
 
-- A **mapping** is one association, such as `"apple" → 1`. `K` is the key type and `V` is the value type.
-- **Thread-safe** means the map supports concurrent calls without requiring the caller to protect its internal structure with a lock.
-- An **atomic mapping operation** takes effect as one indivisible change for that key. A competing update cannot slip between its check and its change.
-- A **snapshot** represents the entire map at one instant. Concurrent traversal does not promise such a view.
-
-This complete example shows the basic API; the frequency-map example below adds multiple threads.
+In `ConcurrentHashMap<String, Integer>`, the **key** is a string and the **value** is an integer. One key and its current value form a **mapping**, such as `"apple" → 1`. Each key has at most one value. Several keys may have the same value.
 
 ```java
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class ConcurrentHashMapBasics {
     public static void main(String[] args) {
-        ConcurrentHashMap<String, Integer> counts =
-                new ConcurrentHashMap<>();
-
+        ConcurrentHashMap<String, Integer> counts = new ConcurrentHashMap<>();
         counts.put("apple", 1);
         counts.merge("apple", 1, Integer::sum);
 
@@ -34,178 +33,148 @@ public final class ConcurrentHashMapBasics {
 }
 ```
 
-`merge("apple", 1, Integer::sum)` inserts `1` if the key is absent. Otherwise it adds `1` to the existing value atomically. `Integer::sum` is a method reference equivalent here to `(oldValue, addedValue) -> oldValue + addedValue`.
+`put` sets the value. `merge("apple", 1, Integer::sum)` inserts `1` if the key is absent. If it is present, `Integer::sum` adds the old value and the supplied `1`.
 
-Important properties:
+Passing a `null` key or value to `put` throws `NullPointerException`. That makes a `null` result from `get("pear")` unambiguous. This lookup found no mapping, though another thread can insert one immediately afterward. If a cache needs to remember that a search found no result, a `ConcurrentHashMap<String, Optional<Result>>` can store `Optional.empty()` for that key.
 
-| Property | Guarantee |
-|---|---|
-| Thread-safe methods | Yes |
-| `null` keys | Not allowed |
-| `null` values | Not allowed |
-| Ordering | No guaranteed encounter order |
-| Retrieval locking | `get()` generally does not lock |
-| Iterators | May reflect some concurrent changes; no `ConcurrentModificationException` |
-| Atomic compound methods | `putIfAbsent`, conditional `remove`/`replace`, `compute*`, `merge` |
-| Whole-map snapshot | Not provided |
+## 2. How to update one key atomically
 
-## Atomic operations
+**Atomic** means a change takes effect as one indivisible operation. Suppose the count is already `0`. The expression `counts.put("apple", counts.get("apple") + 1)` fits on one line, but it makes two map calls. Follow the two threads across the top of the diagram. On the left, both read `0` before either writes. Both then store `1`. On the right, the second `merge` adds to the first one's result, so the count reaches `2`.
 
-The diagram has four panels. Across the top, the count starts at `0`: separate `get` and `put` calls on the left produce `1` after two increments; two atomic `merge` calls on the right correctly produce `2`.
-
-The lower-left chooser matches each rule to an atomic method: insert if absent, replace or remove an expected value, compute a value, or combine values. The examples below explain those choices.
-
-The lower-right panel explains **visibility**: which writes another thread is guaranteed to see. **Happens-before** is Java's relationship guaranteeing that earlier actions are visible to, and ordered before, the related later actions. Follow its arrows from initializing a payload (the value object), through `put`, to a `get` that returns that payload: the reader sees the state initialized before insertion. Later changes inside that object need their own synchronization.
+The lower-left panel matches each update rule to an atomic method, and the lower-right **happens-before** arrows show why a reader that retrieves the stored object sees the state written before `put`.
 
 ![concurrenthashmap-atomic-operations.svg](images/concurrenthashmap-atomic-operations.svg)
 
-Thread safety of individual methods does not make an arbitrary sequence of calls atomic.
-
-### Broken check-then-act
+Suppose two threads each call `recordWord(counts, "apple")` once on the same initially empty map.
 
 ```java
-// Conceptual fragment: Value and createValue() are application code.
-if (!map.containsKey(key)) {
-    map.put(key, createValue());
+static void recordWord(ConcurrentHashMap<String, Integer> counts, String word) {
+    counts.merge(word, 1, (oldCount, added) -> oldCount + added);
 }
 ```
 
-Two threads can both observe that the key is absent, create two values, and overwrite one another.
+Whichever call goes first inserts `1`. The other finds `1` already stored and atomically adds its own `1`, leaving the count at `2`.
 
-Use:
+Choose a method that expresses the whole decision in one call.
 
-```java
-// Conceptual fragment.
-Value existing = map.putIfAbsent(key, candidate);
-```
+| What must happen together? | Method | What the caller gets |
+|---|---|---|
+| Install an already-built value only if the key is absent | `putIfAbsent(k, v)` | The existing value, or `null` if this call inserted `v` |
+| Build a value only when the key is absent | `computeIfAbsent(k, f)` | The existing or computed value |
+| Change or delete a mapping only if its value still matches | `replace(k, old, next)`, `remove(k, old)` | `true` if the change succeeded |
+| Calculate from the current value, including absence | `compute(k, f)` | The new value. The function receives `null` for an absent key |
+| Recalculate only an existing mapping | `computeIfPresent(k, f)` | The new value, or `null` if absent or removed |
+| Insert a starting value or combine it with the current one | `merge(k, v, f)` | The resulting value |
 
-The returned value is the previous value, or `null` if this call inserted `candidate`. The candidate already exists before the call, so competing callers may still construct unused candidates.
+A **callback** is a function the map invokes for you, written as `f` in the table. With `computeIfAbsent`, the map calls it once for an invocation that finds the key absent. A `null` result leaves the key absent. An exception propagates and leaves it absent too. A later call can therefore try again, including after a successful mapping is removed. With `compute`, `computeIfPresent`, or the combining function in `merge`, returning `null` removes an existing mapping.
 
-To create the value inside the atomic absence check, use `computeIfAbsent`:
+Keep these callbacks short and let the map install the value they return. Modifying the same map inside the callback violates the contract. A database call inside a callback can make other writers wait. If the map detects a recursive update that would never finish, it throws `IllegalStateException`. An external side effect, such as sending a message, can happen again on a later invocation.
 
-```java
-// Conceptual fragment.
-Value value = map.computeIfAbsent(
-        key,
-        ignored -> createValue()
-);
-```
+**Where does atomicity end?** A transfer that debits one account and credits another needs two keys. Even with two atomic `compute` calls, a reader can see the debit before the credit. To keep the total balance consistent, use a lock that every relevant reader and writer takes, or represent both balances in one immutable value and replace it atomically.
 
-### Lost update with `get()` followed by `put()`
+Wrapping the transfer in `synchronized (map)` coordinates only callers that also take that lock, so ordinary `get` and `put` calls on the `ConcurrentHashMap` can still run between the debit and the credit.
 
-Broken counter, assuming the key is already mapped to `0` and no thread removes it:
+## 3. How a key reaches its bin
 
-```java
-// Conceptual fragment.
-Integer current = counts.get(word);
-counts.put(word, current + 1);
-```
+The Java API guarantees that an update such as `merge` is atomic for its key. The bin layout, locking choices, and time estimates in sections 3 and 4 describe the **OpenJDK 26 implementation**. These details can change across releases.
 
-Two threads can both read `0` and both write `1`; the correct count after two increments is `2`. If the key were absent, `current + 1` would instead throw `NullPointerException` when Java tried to unbox `null`.
+OpenJDK stores entries in an array. Each slot is a **bin** (or **bucket**), and each stored entry is a **node**. The number of slots is the table's **capacity**. A **resize** grows the table and redistributes its entries. The map mixes bits from the key's `hashCode()` and uses the result to pick a bin. Different keys landing in the same bin cause a **collision**. In the diagram, bin 1 holds a linked list of three nodes. A lookup for C checks that bin and follows the links until it finds C.
 
-Atomic alternative:
+![concurrenthashmap-internal-structure.svg](images/concurrenthashmap-internal-structure.svg)
 
-```java
-// Conceptual fragment.
-counts.merge(word, 1, Integer::sum);
-```
+### Why hashes 1 and 17 split when the table doubles
 
-This also handles the first occurrence of a word by inserting `1`. An equivalent counter update uses `compute`:
+The table length is a power of two. To choose a bucket, the map calculates `hash & (capacity - 1)` using the stored, mixed hash. The `&` operator keeps the bits selected by the mask `capacity - 1`. In the diagram, follow the same two hashes from left to right.
 
-```java
-// Conceptual fragment.
-counts.compute(word, (key, current) ->
-        current == null ? 1 : current + 1
-);
-```
+![concurrenthashmap-bucket-index-16-32.svg](images/concurrenthashmap-bucket-index-16-32.svg)
 
-### Atomic method summary
+With **16 buckets**, the mask is `15` (`01111` in binary). Hashes `1` (`00001`) and `17` (`10001`) both end in `0001`, so both select **bucket 1**. With **32 buckets**, the mask becomes `31` (`11111`) and includes the fifth bit, worth 16. That bit is zero in hash `1`, so it stays in **bucket 1**. It is one in hash `17`, so that entry moves to **bucket 17** (`1 + 16`). The stored hashes stay the same. If every key has hash `1`, every entry still selects bucket 1 after the resize.
 
-| Method | Atomic behavior for the relevant key |
-|---|---|
-| `putIfAbsent(k, v)` | Insert only when absent |
-| `remove(k, v)` | Remove only when currently mapped to `v` |
-| `replace(k, old, next)` | Replace only when currently mapped to `old` |
-| `computeIfAbsent(k, f)` | Compute and install only when absent |
-| `computeIfPresent(k, f)` | Recompute only when present |
-| `compute(k, f)` | Recompute from the current value or absence |
-| `merge(k, v, f)` | Insert `v` when absent; otherwise combine atomically |
+### Reading and writing within a bin
 
-Returning `null` from `compute`, `computeIfPresent`, or the `merge` remapping function removes the mapping. Returning `null` from `computeIfAbsent` leaves the key absent.
+- **Finding a key.** Within the selected bucket, the map checks the stored hash and key equality. Keep the fields used by `hashCode()` and `equals()` stable while a key is stored. A changed hash can send a lookup to the wrong bin. A change to equality can make a previously matching key miss the entry even in the right bin.
+- **Reading.** A `get` generally proceeds without taking the writer's lock. Its *acquire read* of the slot imposes a memory-ordering rule without taking a lock. The reader sees the node reference before reading the node's fields. The node's value and next-node link are `volatile`, so readers can observe updates while writers work.
+- **Writing.** **Compare-and-set (CAS)** atomically replaces a slot's value only if the slot still holds the expected value. To insert the first node, `put` uses `null` as the expected value. An update in an occupied bin normally synchronizes on the bin's head. Writers in different bins can proceed independently. Even different keys can delay each other if they share a bin.
+- **Handling collisions.** A crowded list can become a balanced red-black tree, as in bin 3. OpenJDK 26 uses a tree-conversion threshold of 8 and requires a table capacity of at least 64. A smaller table grows first. When a resize splits a tree, a resulting group of at most 6 nodes becomes a list.
 
-### Atomic per key does not mean one transaction across keys
+The fixed array of lockable segments belongs to the JDK 7 design. OpenJDK has used a single table of bins since Java 8. The constructor's `concurrencyLevel` argument serves as an initial sizing hint.
 
-```java
-// Conceptual fragment: both keys exist and are not removed.
-map.compute("debit",  (k, v) -> v - 100);
-map.compute("credit", (k, v) -> v + 100);
-```
+## 4. Time complexity of the main methods
 
-Each call is atomic for its relevant mapping, but another thread can observe the state between them.
+Start by asking **what the map has to visit**. A key identifies one bin. A value could be in any bin. Let `n` be the number of mappings. **O(1)** means the work stays bounded as `n` grows. **O(n)** means a full pass takes roughly twice the work when there are twice as many entries at the same table density.
 
-A consistency rule, called an **invariant** must always hold, such as keeping the total balance unchanged during a transfer. If it spans several mappings, use a shared application lock that every relevant reader and writer follows, or store the related fields in one immutable value and replace that value atomically. Simply wrapping these calls in `synchronized (map)` does not make ordinary `get` or `put` calls elsewhere acquire that lock.
+**Expected** assumes hashes spread keys evenly on average. **Amortized** spreads the total work over a sequence of operations, including the occasional expensive one. Count hashing and comparison as constant-cost operations, and consider waiting for other threads separately. A slow `hashCode()` or time spent waiting for a writer can dominate the elapsed time of a call.
 
-## Remapping functions must be short and simple
+### Operations on one key
 
-The function supplied to a `compute*` or `merge` method is a callback: the map calls your code to produce a value. A remapping function computes a replacement from the current value.
+| Methods | Usual time | Why |
+|---|---|---|
+| `get`, `getOrDefault`, `containsKey` | Expected **O(1)** | Hashing selects one bin, whose expected length stays small as the map grows. |
+| `put`, `putIfAbsent` | Expected **O(1)**, amortized for insertions | Search one bin, then update or link one node. Occasional growth adds work to an insertion. |
+| `remove(k)`, `remove(k, v)`, both forms of `replace` | Expected **O(1)** | Find the key in its bin, check the expected value if supplied, then unlink or update one node. |
+| `compute`, `computeIfAbsent`, `computeIfPresent`, `merge` | Expected **O(1)** map work **plus the callback** if invoked | The decision concerns one mapping. Insertions have the same amortized growth cost as `put`. |
 
-Methods such as `computeIfAbsent`, `compute`, and `merge` may prevent some competing updates from completing while the function runs.
+**Can one key lookup take O(n)?** Let `b` be the number of entries in the chosen bin. A list examines up to `b` keys one by one, taking **O(b)**. A balanced tree takes **O(log b)** when the hashes or key comparisons let it choose one branch at each fork.
 
-Good:
+Suppose every key returns the same hash and the keys have no usable comparison order. To establish that a key is missing, a tree search can explore both branches and examine all `b` keys. If all `n` keys share that bin, this lookup is **O(n)**. A tree-bin reader can also follow the linked nodes while a writer is restructuring the tree.
 
-```java
-// Conceptual fragment.
-counts.compute(word, (key, current) -> current == null ? 1 : current + 1);
-```
+**How much can a callback add?** If a `compute` callback loops through a list of 100 items, it performs 100 iterations in addition to the lookup. For a list of `k` items that work is **O(k)**, even when the map has only one entry.
 
-Potentially dangerous:
+### Operations on the table or its counters
 
-```java
-// Conceptual fragment: do not block or update other mappings here.
-cache.computeIfAbsent(key, ignored -> {
-    callSlowRemoteService();
-    waitForAnotherThread();
-    updateSeveralOtherMappings();
-    return value;
-});
-```
+Let `C` be **capacity**, the number of allocated table slots. In a normally filled table, capacity is proportional to `n`, so a full scan is usually called **O(n)**. More precisely it is **O(C + n)** because it checks empty slots too. For these estimates, assume no competing updates and constant-time bulk callbacks.
 
-Keep these callbacks short, and do not call methods that modify this map from inside them. Return the new value and let the map install it. A detectable recursive update that would never complete can throw `IllegalStateException`; this exception is not a general detector for every unsafe callback.
+| Methods | Time | What gets visited? |
+|---|---|---|
+| `containsValue(v)`, `search` | Up to **O(C + n)**, usually **O(n)** for a miss | A value has no index of its own. A value check or search can stop at a match. A miss must rule out every entry. |
+| `keySet()`, `values()`, `entrySet()` | **O(1)** to obtain the view | The view refers back to the map. Creating it copies no entries. |
+| Full iteration, `forEach`, `reduce` | **O(C + n)** total work, usually **O(n)** | Find every occupied bin and visit every entry to emit it, run the action, or contribute to the reduction. |
+| `replaceAll` | Expected **O(C + n)**, usually **O(n)** | Walk all entries, compute each new value, then look up and replace that mapping. A competing writer can cause a retry. |
+| `clear()` | **O(C + n)**, usually **O(n)** | Walk the slots, count the nodes removed from each occupied bin, and clear its head. The allocated table is retained. |
+| `putAll(source)` | Expected **O(m)** for `m` incoming mappings if the source takes O(m) to traverse and the destination has enough capacity | Read each source entry and insert or replace its key. If the destination grows, transferring its existing entries adds work too. |
+| `size()`, `isEmpty()`, `mappingCount()` | **O(1)** with respect to `n` on a fixed machine | Read a base count and sum the extra counter slots allocated when writers compete. For `s` such slots this takes **O(1 + s)**. Their number is bounded by the processor configuration. |
 
-`ConcurrentHashMap.computeIfAbsent` calls its function once if the key is absent for that invocation, and not at all if a value is already present. This does not mean once for the lifetime of the key: a later call may compute again after removal, a `null` result, or an exception. If the function throws, this call establishes no mapping and propagates the exception.
+For example, suppose a map once held thousands of entries and now holds **three** in a table with **16,384 slots**. `containsKey("pear")` can jump directly to the relevant bin. A failed `containsValue(7)` must inspect all 16,384 slots and check the three stored values. Creating `values()` is cheap. Asking for every value pays for that same walk. This is where the capacity term matters.
 
-Keep external side effects out of these callbacks unless the design can safely handle repeated calls and exceptions. Installing one mapping atomically does not guarantee that an external action happens exactly once.
+### Why one insertion can pay for a resize
 
-## Scalable frequency map
+The table normally doubles as it approaches about three mappings per four slots. Follow **old bin 3** in the diagram. When capacity grows from 8 to 16, one more hash bit distinguishes entries that stay at 3 from entries that move to 11 (`3 + 8`). The old slot receives a **forwarding node** that directs readers to the new table. Writers can claim separate ranges of old bins and help transfer them.
 
-For a histogram (a count per item) updated by many threads, `LongAdder` can reduce **contention**: threads competing to change the same state. It distributes increments across internal counters and combines them when you call `sum()`.
+![concurrenthashmap-cooperative-resize.svg](images/concurrenthashmap-cooperative-resize.svg)
 
-This complete example follows the pattern recommended by the API. Its counters remain in the map for the lifetime of the example.
+With well-distributed keys at the usual growth threshold, allocating the larger table, checking the old slots, and redistributing their entries takes **O(n) total work**. A single inserting thread can do it all. Other writers can share that work, and supplying a reasonable expected mapping count as `initialCapacity` can avoid intermediate transfers.
+
+**Why is insertion still amortized O(1)?** Consider growing from 16 to 32 to 64 to 128 slots. The three old tables contain `16 + 32 + 64 = 112` slots between them, fewer than the 128 slots in the final table. Doubling keeps that sum proportional to the final capacity. Spread over all the insertions that filled those tables, the extra work per insertion is constant on average.
+
+## 5. What another thread can see
+
+**Safe publication** means a reader can rely on seeing an object's initialized state when it receives the reference. Follow the lower-right panel of the diagram in section 2 from initialization through `put("job", payload)` to a `get("job")` that returns that same object. The initialization **happens-before** the reader uses the retrieved object, so the reader sees those earlier writes. If the retrieval overlaps an update, it can see the old or the new mapping. For example, it can see absence while another thread is still computing the first value. Subsequent mutations inside a stored object need their own protection. Publishing an `ArrayList` through the map does not make concurrent calls to the list's `add` safe.
+
+**Across keys**, iteration is **weakly consistent**. Use each iterator from one thread at a time. Other threads can update the map during the traversal. The iterator can see some changes and miss others, and concurrent updates do not cause `ConcurrentModificationException`. The order is unspecified.
+
+A **snapshot** represents all mappings as they stood at one instant. If one thread calls `putAll` or `clear`, an iterator can see its effects on some keys before others. Copying with `new HashMap<>(map)` can likewise capture a mixture of states. To take a snapshot, coordinate with writers during the copy and account for any mutable value objects it shares.
+
+**Counts and decisions.** During concurrent changes, `size()` and `mappingCount()` are useful for monitoring. `size()` returns an `int` capped at `Integer.MAX_VALUE`. `mappingCount()` returns a `long`. Neither reserves space. With 99 entries and a limit of 100, two threads can both see room and then insert different keys, ending at 101.
+
+**Parallel bulk operations.** `forEach` applies an action, `search` can finish when a function returns a non-null result, and `reduce` combines contributions into one result. For example, `counts.reduceValues(10_000, Integer::sum)` adds the counts. The `10_000` is the estimated number of mappings at which the work may be split among workers. With no values this overload returns `null`.
+
+A threshold of `Long.MAX_VALUE` requests sequential execution and `1` requests maximum parallelism using the common fork/join pool. Workers can divide the scan, but a complete sum still needs every contribution. Use a combining function such as addition that gives the same result when inputs are reordered or regrouped. A concurrent reduction has the same snapshot limitation as iteration.
+
+## 6. Counting frequent events with LongAdder
+
+If many threads record the same word, every `merge` competes to replace the same integer. A `LongAdder` can spread its increments across several internal counters. The map's job is to install one shared adder for the word. The adder's job is to handle concurrent increments.
 
 ```java
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.LongAdder;
 
 public final class FrequencyCounter {
-    private final ConcurrentHashMap<String, LongAdder> frequencies =
-            new ConcurrentHashMap<>();
-
-    public void record(String word) {
-        frequencies
-                .computeIfAbsent(word, ignored -> new LongAdder())
-                .increment();
-    }
-
-    public long count(String word) {
-        LongAdder counter = frequencies.get(word);
-        return counter == null ? 0L : counter.sum();
-    }
-
     public static void main(String[] args) throws InterruptedException {
-        FrequencyCounter counter = new FrequencyCounter();
+        ConcurrentHashMap<String, LongAdder> frequencies = new ConcurrentHashMap<>();
         Runnable recordBatch = () -> {
             for (int i = 0; i < 10_000; i++) {
-                counter.record("java");
+                LongAdder count = frequencies.computeIfAbsent("apple", word -> new LongAdder());
+                count.increment();
             }
         };
 
@@ -215,505 +184,150 @@ public final class FrequencyCounter {
         second.start();
         first.join();
         second.join();
-
-        System.out.println(counter.count("java")); // 20000
+        System.out.println(frequencies.get("apple").sum()); // 20000
     }
 }
 ```
 
-Why not repeatedly replace an `Integer`?
+The two `join()` calls wait for both workers to finish, so the final sum is exact. While increments are in progress, `sum()` can miss an overlapping update. This pattern also assumes the mapping stays in place. If another thread removes the adder between `computeIfAbsent` and `increment`, the increment can go to a counter that the map no longer holds.
 
-```text
-ConcurrentHashMap<String, Integer>
-        ↓
-all updates for one key replace the same mapping
+## 7. Choosing a map in an interview
 
-ConcurrentHashMap<String, LongAdder>
-        ↓
-map installs one counter atomically
-        ↓
-LongAdder spreads contended increments internally
-```
+| Requirement | Choice and reason |
+|---|---|
+| One thread owns the data | `HashMap` supports ordinary lookups and permits a null key and null values. |
+| Many threads read and update independent keys | `ConcurrentHashMap` supports atomic changes to individual mappings and allows reads to overlap writes. |
+| Several actions must share one lock | `Collections.synchronizedMap` can use one lock for all access through the wrapper. Hold that same wrapper lock around the whole sequence or traversal. |
+| Callers need sorted keys or range queries during updates | `ConcurrentSkipListMap` keeps keys ordered and supports range views. |
+| Only membership matters | `ConcurrentHashMap.newKeySet()` supplies a concurrent set. For an existing map, `keySet()` supports removal, and `keySet(v)` also supports adding a key with the supplied value. |
 
-`join()` waits for each worker to finish. With no increments still running, `sum()` returns the accurate total. **During concurrent increments, `sum()` is not an atomic snapshot**, so use it for statistics rather than an exact admission limit.
+For a shared cache, a concurrent map can handle lookup and atomic installation. If the cache must expire or evict entries, those policies need separate support.
 
-The map's atomic operation ends before `.increment()`. If another thread removes or replaces the counter between those calls, the increment may affect a counter that is no longer stored in the map. The pattern therefore needs stable counter mappings while recording, or additional coordination for removal and replacement.
-
-`LongAdder` supplies its own thread safety. `ConcurrentHashMap` does not automatically make arbitrary mutable values thread-safe.
-
-## Memory consistency and safe publication
-
-**Safe publication** means another thread can see an object's initialized state when it obtains the reference. The first diagram's happens-before arrows explain why publication through this map is safe.
-
-For a particular key, an update happens-before a subsequent non-null retrieval that reports the updated value.
-
-```java
-// Conceptual producer fragment.
-Payload payload = new Payload();
-payload.initialize();
-
-map.put("job", payload);
-```
-
-Another thread:
-
-```java
-// Conceptual consumer fragment.
-Payload payload = map.get("job");
-
-if (payload != null) {
-    payload.consumeInitializedState();
-}
-```
-
-If `get("job")` returns the published payload, the reader sees the actions that preceded its publication through the map.
-
-Conceptually:
-
-```text
-initialize payload
-        happens-before
-put(key, payload)
-        happens-before
-successful get(key) returning payload
-        happens-before
-consume initialized state
-```
-
-This safely publishes the state that existed before insertion. It does not make later unsynchronized mutations of `Payload` safe:
-
-```java
-// Conceptual fragment: the value object needs its own safety policy.
-map.get("job").mutableField++;
-```
-
-The mutable object needs its own synchronization, immutability, atomic fields, or confinement policy.
-
-## Iteration is weakly consistent
-
-**Weakly consistent** means an iterator can run alongside updates and may reflect some of them, without assembling one snapshot of the whole map.
-
-```java
-// Conceptual fragment: concurrent updates may overlap this loop.
-for (Map.Entry<String, User> entry : users.entrySet()) {
-    process(entry);
-}
-```
-
-An iterator may run while other threads insert, update, or remove entries.
-
-It:
-
-- Does not throw `ConcurrentModificationException` because of concurrent updates.
-- Never requires a single global map lock.
-- May observe some updates and miss others.
-- Does not provide a point-in-time snapshot.
-- Is intended to be used by one thread at a time.
-
-Example:
-
-```text
-Iterator created when map contains A and B
-
-Concurrent thread removes A and adds C
-
-Iterator may observe:
-A, B
-B, C
-A, B, C
-or another state permitted by concurrent timing
-```
-
-The precise result should not be used as a transactional view of the map.
-
-If a stable snapshot of the mappings is required, prevent relevant updates during the copy through an application-level synchronization protocol that all those writers follow. Calling `new HashMap<>(concurrentMap)` alone does not stop concurrent changes. Such a copy still shares the original value objects; mutable values need their own snapshot policy.
-
-## `size()` and aggregate state
-
-During concurrent updates, methods such as:
-
-```java
-// Conceptual examples of transient aggregate observations.
-map.size();
-map.isEmpty();
-map.containsValue(value);
-map.mappingCount();
-```
-
-may reflect transient state. They are useful for monitoring and estimation but should not normally control a correctness-critical decision.
-
-Broken assumption:
-
-```java
-// Conceptual fragment: another thread can insert after size().
-if (map.size() < limit) {
-    map.put(key, value);
-}
-```
-
-Another thread can insert between the check and update. The map does not make the capacity rule atomic.
-
-`mappingCount()` returns a `long` and is preferable when the map might theoretically contain more than `Integer.MAX_VALUE` mappings, but its value is still an estimate during concurrent mutation.
-
-## Parallel bulk operations
-
-`ConcurrentHashMap` supplies concurrent-friendly bulk operations:
-
-- `forEach`
-- `search`
-- `reduce`
-
-Example:
-
-```java
-// Conceptual fragment using the frequency map above.
-long total = frequencies.reduceValuesToLong(
-        10_000,
-        LongAdder::sum,
-        0L,
-        Long::sum
-);
-```
-
-The arguments mean: consider parallel execution when the estimated number of mappings reaches `10_000`; read each counter with `LongAdder::sum`; use `0L` as the empty sum; combine partial totals with `Long::sum`. Below the size threshold, the operation stays sequential. The threshold counts map entries, not recorded events or threads.
-
-The first argument is called `parallelismThreshold`:
-
-- `Long.MAX_VALUE` forces sequential execution.
-- `1` requests maximum partitioning.
-- Parallel tasks use `ForkJoinPool.commonPool()`.
-
-Bulk operations are safe during concurrent updates, but the result is not necessarily an atomic whole-map snapshot. A reduction function must tolerate regrouping (**associativity**) and reordering (**commutativity**) of its inputs. Addition with an identity of `0` works; subtraction does not.
-
-For small maps or cheap functions, parallel overhead may be greater than the saved work. Measure before choosing a threshold.
-
-## Why `null` is forbidden
-
-```java
-// Conceptual examples; both calls throw NullPointerException.
-map.put(null, value); // NullPointerException
-map.put(key, null);   // NullPointerException
-```
-
-With concurrent access, `get(key) == null` must unambiguously mean that no mapping was observed:
-
-```java
-// Conceptual fragment.
-Value value = map.get(key);
-
-if (value == null) {
-    // no mapping observed
-}
-```
-
-Allowing stored null values would make absence indistinguishable from a present mapping to null. The API also uses null as a control result in search, reduce, and remapping operations.
-
-Use a non-null placeholder when “present but empty” is meaningful, for example storing `Optional.empty()` as a value of type `Optional<Result>`.
-
-## Key-set views
-
-Create a concurrent set backed by a `ConcurrentHashMap`:
-
-```java
-// Conceptual key-set example.
-Set<String> onlineUsers =
-        ConcurrentHashMap.newKeySet();
-
-onlineUsers.add("alice");
-onlineUsers.remove("bob");
-```
-
-You can also obtain a key-set view whose additions map every key to a common value:
-
-```java
-// Conceptual key-set view example.
-ConcurrentHashMap<String, Boolean> map =
-        new ConcurrentHashMap<>();
-
-Set<String> keys = map.keySet(Boolean.TRUE);
-keys.add("alice");
-```
-
-This adds `"alice" → true` to the backing map. Removing a key through either view removes its mapping. The ordinary `map.keySet()` view supports removal but does not support `add`.
-
-## Internal organization
-
-The remaining mechanism sections describe **OpenJDK 26 implementation details**. A **bin** (also called a bucket) is one table slot and the nodes reached through it. A **node** holds a mapping. Different keys selecting the same bin cause a **collision**.
-
-“Bucket” and “bin” mean the same thing in Java’s HashMap and ConcurrentHashMap: a position in the internal table that groups entries mapped to the same index. Both implementations use both terms—in fact, their source code describes them as a “binned (bucketed) hash table.” Entries in a bucket or bin can be organized as a linked list or a tree. The wording is simply a terminology preference; “bin” does not imply thread safety. ConcurrentHashMap gets its thread safety from atomic operations and synchronization, not from a different concept of a bucket.
-
-Read the diagram from the table slots into their lists or tree. Updates to the same bin may compete for a **monitor**, the lock used by `synchronized`. **Compare-and-set (CAS)** atomically changes a slot only if it still contains the expected value; it can install the first node in an empty bin.
-
-![concurrenthashmap-internal-structure.svg](images/concurrenthashmap-internal-structure.svg)
-
-The JDK 7 implementation used a fixed `Segment[]` array. Since Java 8, OpenJDK uses one table of bins instead; the old segment-shaped serialized fields remain only for compatibility.
-
-Conceptually, it contains a power-of-two array of bins:
-
-```text
-table[0] → empty
-table[1] → Node → Node → Node
-table[2] → Node
-table[3] → TreeBin containing tree nodes
-...
-```
-
-A mapping is stored in a node containing approximately:
-
-```java
-// Field fragment from OpenJDK 26's internal Node class.
-final int hash;
-final K key;
-volatile V val;
-volatile Node<K,V> next;
-```
-
-`final` fixes these field assignments after construction; it does not make the referenced key object immutable. The `volatile` value and next-node references help readers observe updates without acquiring the writer's monitor. These fields are not public API.
-
-### Finding a bin
-
-The map first spreads the key's hash: it mixes the upper 16 bits into the lower 16 bits so differences in the upper half can influence the low bits used for bin selection. This reduces collisions caused by ignoring those upper bits; it cannot eliminate all collisions. The map then uses the table length to select a bin:
-
-```text
-spread(key.hashCode())
-        ↓
-index = (table.length - 1) & hash
-```
-
-The table length is a power of two, allowing the index calculation to use bitwise AND (`&`) rather than division. For a table of length `16`, `length - 1` is `15`; this mask selects the hash's lowest four bits, producing an index from `0` to `15`.
-
-Keys used in any hash map should have stable `equals()` and `hashCode()` behavior while stored in the map. Mutating fields involved in either method can make an entry effectively unreachable.
-
-## How `get()` works
-
-Retrieval operations generally do not acquire a bin lock:
-
-```text
-Read current table
-        ↓
-Read bin head
-        ↓
-Compare hash and key
-        ↓
-Traverse list or tree
-        ↓
-Return current value or null
-```
-
-The implementation uses volatile reads of node fields and **acquire reads** of table slots. An acquire read keeps later memory reads and writes in that thread from being reordered before it. Here, together with the map's publication writes, it lets a reader observe a node reference and then safely read the node's initialized state. The word "acquire" describes memory ordering; it does not mean acquiring a bin lock. A reader can overlap writers and resizing activity.
-
-`get(key)` reflects the latest update for that key completed before retrieval began, or a later update that overlaps the retrieval. When retrieval and update overlap, it may observe the mapping before or after that overlapping update. A concurrent `get` does not have to wait for a `computeIfAbsent` callback to finish; it can still report absence while the value is being computed.
-
-`get()` is therefore **non-blocking in the ordinary map-locking sense**, but that statement does not make it formally lock-free under every JVM or application condition. For example, user-defined `hashCode()` or `equals()` can execute arbitrary code.
-
-## How updates work
-
-The modern implementation combines CAS and fine-grained bin coordination.
-
-### Empty bin
-
-For `put` into an empty target bin, insertion normally uses CAS:
-
-```text
-table[index] == null
-        ↓
-CAS(null, newNode)
-        ↓
-success or retry
-```
-
-No bin monitor is needed for this successful insertion. This is not the complete path for every method: `computeIfAbsent`, for example, can reserve an empty bin and run its callback under a monitor.
-
-### Occupied bin
-
-When the bin already contains nodes, updates coordinate on that bin—normally by synchronizing on its current first node and validating that it is still the bin head.
-
-```text
-bin 3 update ──coordinates with── other bin 3 updates
-
-bin 3 update ──can proceed with── bin 9 update
-```
-
-This is often called **per-bin locking**. It is not:
-
-- One global map lock.
-- One permanent lock object per key.
-- The old `Segment[]` architecture.
-
-Different keys can still contend when their hashes place them in the same bin. A slow `equals()` or remapping function executed under that bin's lock can delay its other writers. A slow `hashCode()` delays the caller too, but the key's hash is normally computed before the bin lock is acquired.
-
-### What `concurrencyLevel` means now
-
-This constructor still exists for compatibility:
-
-```java
-// Constructor shape; concurrencyLevel is not a segment count.
-new ConcurrentHashMap<>(
-        initialCapacity,
-        loadFactor,
-        concurrencyLevel
-);
-```
-
-In modern Java, `concurrencyLevel` is only an **initial sizing hint**. It does not create that number of segments or locks.
-
-## Collision handling and tree bins
-
-A bin normally starts as a linked list. With many collisions, it may become a balanced tree:
-
-```text
-short bin:
-Node → Node → Node
-
-collision-heavy bin:
-          TreeNode
-         /        \
-    TreeNode    TreeNode
-```
-
-OpenJDK 26 uses these implementation thresholds:
-
-- `TREEIFY_THRESHOLD = 8` guides conversion from a list to a tree; the exact insertion that triggers it depends on the update path.
-- Treeification requires a table capacity of at least 64.
-- Otherwise, the map prefers resizing the table.
-- During a resize split, a resulting group of at most 6 nodes becomes a list.
-
-These are implementation details, not API promises. They should explain performance, not become application logic.
-
-Tree bins reduce the damage caused by severe hash collisions. Good `hashCode()` distribution is still important.
-
-## Cooperative resizing
-
-During a resize, updater threads can share the work of transferring bins into a larger table. The diagram uses small, schematic worker ranges; its forwarding markers tell operations where transferred mappings can now be found.
-
-Ranges descend: `[1..0]` means bin `1` followed by bin `0`, both included. The shared `transferIndex` marks the upper boundary of bins not yet claimed; a thread lowers it atomically to claim a range for transfer. Each worker then walks its range toward lower indices.
-
-![concurrenthashmap-cooperative-resize.svg](images/concurrenthashmap-cooperative-resize.svg)
-
-The **load factor** relates the number of mappings to the number of table slots. The table normally grows near an internal threshold of `0.75 × table length`; severe collisions can also trigger growth.
-
-Modern resizing is cooperative. A replacement table, normally twice as large, is allocated. Threads claim disjoint ranges of old bins, split and transfer them, and replace transferred old slots with `ForwardingNode` markers. An operation that encounters one continues in the new table, and additional updater threads can help finish the transfer.
-
-```text
-old table bin i
-        ↓ split using one additional hash bit
-new table bin i
-or
-new table bin i + oldCapacity
-```
-
-Resizing does not require freezing all retrievals behind one global table lock. It is nevertheless real work and may affect latency and throughput.
-
-When a reliable size estimate is available, provide `initialCapacity`:
-
-```java
-// Conceptual sizing example.
-ConcurrentHashMap<String, User> users =
-        new ConcurrentHashMap<>(expectedUsers);
-```
-
-The constructor interprets this as the expected number of mappings to accommodate, not necessarily the exact backing-array length.
-
-## When to use it
-
-- Shared caches and registries.
-- Concurrent lookup tables.
-- Per-key state machines.
-- Frequency maps with `LongAdder` values.
-- Deduplication or membership sets through `newKeySet()`.
-- Workloads with frequent reads and concurrent updates.
-- Situations where weakly consistent traversal is acceptable.
-
-## When another structure may be better
-
-- Use an immutable map or ordinary `HashMap` for thread-confined state.
-- Use `Collections.synchronizedMap(...)` when one coarse lock and externally synchronized compound traversal are intentional.
-- Use `ConcurrentSkipListMap` when sorted keys, range queries, or navigation are required.
-- Use a bounded cache library when eviction, expiration, loading, statistics, or size limits are required.
-- Use an explicit lock or transactional design when invariants span several keys.
-
-## Comparison
-
-| Map | Shared mutation | Nulls | Ordering | Traversal during updates |
-|---|---|---|---|---|
-| `HashMap` | Requires external coordination | Yes | None | Do not traverse while unsafely mutating |
-| `Collections.synchronizedMap` | Yes, using the wrapper's protocol | Depends on delegate | Depends on delegate | Manually synchronize on the wrapper while traversing |
-| `ConcurrentHashMap` | Yes | No | None | Weakly consistent |
-| `ConcurrentSkipListMap` | Yes | No | Sorted | Weakly consistent |
-
-## Interview summary
-
-`ConcurrentHashMap` supports concurrent access and atomic updates for individual mappings. Use `putIfAbsent`, `compute`, or `merge` for compound changes. Mutable values and rules spanning multiple keys need additional design. Traversal and aggregate counts are not whole-map snapshots during mutation.
-
-In OpenJDK 26, the implementation uses a table of bins, CAS for empty-bin `put`, bin-level coordination for occupied-bin updates, tree bins for heavy collisions, and cooperative resizing. Retrievals generally avoid locking.
+**A short interview answer.** “I'd use `ConcurrentHashMap` when threads share a lookup table and each change concerns one key. Reads generally proceed without locking. For a counter I'd use `merge` so two increments can't overwrite one another. With good hashes a key lookup is expected O(1). Looking for a value can scan the entire table, and an insertion that grows the table can also take linear work. If a rule spans two keys, I'd coordinate the whole change.”
 
 ## Check your understanding
 
-1. A word's count is `0`. Why can two `get`-then-`put` increments leave it at `1`? Which operation fixes this?
+1. A lookup for `"pear"` returns `null`. What did you learn, and can another thread insert that key before your next call?
 
    <details>
    <summary>Answer</summary>
 
-   Both threads can read `0` before either writes `1`. Use `merge(word, 1, Integer::sum)` for an atomic increment.
+   The lookup observed no mapping. Stored values cannot be null. Another thread can insert the key immediately afterward.
 
    </details>
 
-2. Can two atomic `compute` calls implement a transfer that every reader sees as one action?
+2. Two threads both want to add one to a count of zero. How can the result be one? Which call gives two?
 
    <details>
    <summary>Answer</summary>
 
-   No. Another thread can read between the two calls. Coordinate all relevant access or keep the related state in one atomically replaced immutable value.
+   Both can read zero before either writes one. Two calls to `merge(key, 1, Integer::sum)` apply their increments atomically to the same mapping, taking it from zero to one to two.
 
    </details>
 
-3. Does `computeIfAbsent` run its callback only once over the lifetime of a key?
+3. A cache uses `computeIfAbsent`. After the callback has run for a key, when can a later call run it again?
 
    <details>
    <summary>Answer</summary>
 
-   No. Removal, a `null` result, or an exception can allow a later call to compute again.
+   A later call runs the callback if it finds the key absent. Returning `null` or throwing an exception leaves the key absent. If the map stored a value, removing that mapping allows another attempt.
 
    </details>
 
-4. Why does storing an ordinary mutable list in this map not make concurrent list updates safe?
+4. Can two atomic `compute` calls hide the intermediate state of a transfer between two accounts?
 
    <details>
    <summary>Answer</summary>
 
-   The map protects and publishes the reference; the list still needs its own concurrency policy.
+   A reader can see the debit before the credit. Each call protects one change. To make the transfer appear indivisible, coordinate every relevant reader and writer or store both balances in one atomically replaced value.
 
    </details>
 
-5. Is copying a concurrently updated map enough to capture one instant? Is `LongAdder.sum()` a snapshot during increments?
+5. Why might writers updating two different keys delay each other?
 
    <details>
    <summary>Answer</summary>
 
-   Neither promises a snapshot while updates continue.
+   Both keys can select the same occupied bin, so updates to them may need the same bin lock.
 
    </details>
 
-6. Can updates to two different keys block one another in OpenJDK 26?
+6. A large table holds three mappings. Which costs more, checking for an absent key, checking for an absent value, or asking for the size? Why?
 
    <details>
    <summary>Answer</summary>
 
-   Yes. Different keys may occupy the same bin and share update coordination.
+   The missing value requires a full scan of slots and entries. A key normally leads to one short bin. The size calculation reads maintained counters, so it skips the table.
 
    </details>
+
+7. Suppose every key has the same hash and the keys have no comparison order. What can a failed lookup cost, even if the bin is a balanced tree?
+
+   <details>
+   <summary>Answer</summary>
+
+   O(n). At a fork the map may have to search both subtrees to rule out a matching key. With every mapping in that bin, it can end up checking every key.
+
+   </details>
+
+8. How can a single `put` take linear work while insertions average constant work?
+
+   <details>
+   <summary>Answer</summary>
+
+   A `put` can transfer a whole table. Doubling capacity makes each transfer leave room for many more insertions, so the summed transfer work grows linearly with the number inserted.
+
+   </details>
+
+9. A writer fills a list and publishes it with `put`. What can a reader rely on when `get` returns that list?
+
+   <details>
+   <summary>Answer</summary>
+
+   The reader sees the initialization that preceded insertion. If threads later append concurrently, the list needs its own thread safety.
+
+   </details>
+
+10. Can a copy made with `new HashMap<>(map)` while writers are active serve as a point-in-time snapshot?
+
+    <details>
+    <summary>Answer</summary>
+
+    The copy can mix entries observed at different times. Coordinate with the writers if every entry must come from the same instant.
+
+    </details>
+
+11. In the frequency example, why wait for the workers before taking the sum? What would removing a counter during recording change?
+
+    <details>
+    <summary>Answer</summary>
+
+    Once the workers finish, the sum includes all their increments. Removal can detach the counter after a worker has obtained it, so the worker might increment an object no longer reachable through the map.
+
+    </details>
+
+12. A live registry needs to return all keys between two bounds in sorted order. Which map fits that requirement?
+
+    <details>
+    <summary>Answer</summary>
+
+    `ConcurrentSkipListMap` maintains key order and provides range views. `ConcurrentHashMap` provides no ordering guarantee.
+
+    </details>
 
 # Sources
 
-- [Java SE 26 `ConcurrentHashMap` API](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html)
-- [Java SE 26 `ConcurrentMap` API](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/concurrent/ConcurrentMap.html)
-- [Java SE 26 `Map` — mappings and mutable-key contract](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/Map.html)
-- [Java SE 26 `java.util.concurrent` package summary — memory consistency](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/concurrent/package-summary.html#MemoryVisibility)
-- [Java SE 26 `VarHandle.getAcquire` — acquire-read ordering](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/lang/invoke/VarHandle.html#getAcquire(java.lang.Object...))
-- [OpenJDK 26 GA `ConcurrentHashMap.java` — version-pinned implementation](https://github.com/openjdk/jdk/blob/jdk-26-ga/src/java.base/share/classes/java/util/concurrent/ConcurrentHashMap.java)
-- [OpenJDK 7 `ConcurrentHashMap.java` — legacy segmented implementation](https://github.com/openjdk/jdk7u/blob/master/jdk/src/share/classes/java/util/concurrent/ConcurrentHashMap.java)
-- [OpenJDK 8 `ConcurrentHashMap.java` — bin-based redesign](https://github.com/openjdk/jdk8u/blob/master/jdk/src/share/classes/java/util/concurrent/ConcurrentHashMap.java)
-- [Java SE 26 `LongAdder` — contention tradeoffs and non-snapshot `sum()`](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/concurrent/atomic/LongAdder.html)
-- [Java SE 26 `HashMap` — synchronization, nulls, and ordering](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/HashMap.html)
-- [Java SE 26 `Collections.synchronizedMap` — wrapper and traversal protocol](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/Collections.html#synchronizedMap(java.util.Map))
-- [Java SE 26 `ConcurrentSkipListMap` — sorted concurrent alternative](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/concurrent/ConcurrentSkipListMap.html)
+- [Java SE 26 — ConcurrentHashMap API, atomic methods, traversal and bulk operations](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html)
+- [OpenJDK 26 — complete ConcurrentHashMap implementation](https://github.com/openjdk/jdk/blob/jdk-26-ga/src/java.base/share/classes/java/util/concurrent/ConcurrentHashMap.java), [tree thresholds](https://github.com/openjdk/jdk/blob/jdk-26-ga/src/java.base/share/classes/java/util/concurrent/ConcurrentHashMap.java#L550-L565), [acquire reads and CAS](https://github.com/openjdk/jdk/blob/jdk-26-ga/src/java.base/share/classes/java/util/concurrent/ConcurrentHashMap.java#L773-L780), [putVal and bin locking](https://github.com/openjdk/jdk/blob/jdk-26-ga/src/java.base/share/classes/java/util/concurrent/ConcurrentHashMap.java#L1025-L1092)
+- OpenJDK 26 implementation behind the complexity estimates — [key and value lookups](https://github.com/openjdk/jdk/blob/jdk-26-ga/src/java.base/share/classes/java/util/concurrent/ConcurrentHashMap.java#L949-L1005), [clearing bins](https://github.com/openjdk/jdk/blob/jdk-26-ga/src/java.base/share/classes/java/util/concurrent/ConcurrentHashMap.java#L1203-L1234), [resizing and counters](https://github.com/openjdk/jdk/blob/jdk-26-ga/src/java.base/share/classes/java/util/concurrent/ConcurrentHashMap.java#L2351-L2684), [tree-bin search](https://github.com/openjdk/jdk/blob/jdk-26-ga/src/java.base/share/classes/java/util/concurrent/ConcurrentHashMap.java#L2760-L2787)
+- [Java SE 26 — VarHandle.getAcquire and memory ordering](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/lang/invoke/VarHandle.html#getAcquire(java.lang.Object...))
+- [Java SE 26 — ConcurrentMap memory consistency](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/concurrent/ConcurrentMap.html)
+- [Java SE 26 — Optional.empty](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/Optional.html#empty())
+- [Java SE 26 — LongAdder and concurrent sums](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/concurrent/atomic/LongAdder.html)
+- [Java SE 26 — Thread.join](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/lang/Thread.html#join())
+- [Java SE 26 — Map and mutable keys](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/Map.html)
+- [OpenJDK 7 — segmented ConcurrentHashMap implementation](https://github.com/openjdk/jdk7u/blob/master/jdk/src/share/classes/java/util/concurrent/ConcurrentHashMap.java)
+- [OpenJDK 8 — ConcurrentHashMap table of bins](https://github.com/openjdk/jdk8u/blob/master/jdk/src/share/classes/java/util/concurrent/ConcurrentHashMap.java)
+- [Java SE 26 — HashMap](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/HashMap.html)
+- [Java SE 26 — Collections.synchronizedMap and traversal](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/Collections.html#synchronizedMap(java.util.Map))
+- [Java SE 26 — ConcurrentSkipListMap ordering and range operations](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/concurrent/ConcurrentSkipListMap.html)

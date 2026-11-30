@@ -1,0 +1,238 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title description">
+  <title id="title">How ConcurrentHashMap finds a bucket</title>
+  <desc id="description">Compare stored hashes 1 (00001) and 17 (10001). A 16-bucket table masks off the fifth bit, so both select bucket 1. A 32-bucket table keeps the fifth bit, so hash 1 still selects bucket 1 and hash 17 selects bucket 17. Keys with identical hashes continue to share their bucket.</desc>
+  <!-- The binary places and outcome colors are shared across the comparison and the slot arrays. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #182532; }
+      .heading { font-size: 46px; font-weight: bold; }
+      .subtitle { font-size: 27px; fill: #374b5c; }
+      .formula { font-family: Menlo, Consolas, monospace; font-size: 31px; font-weight: bold; fill: #18496e; }
+      .body { font-size: 24px; fill: #344a5a; }
+      .panel { fill: #ffffff; stroke: #a1afbb; stroke-width: 2; }
+      .panel-title { font-size: 33px; font-weight: bold; }
+      .row-label { font-size: 25px; font-weight: bold; }
+      .mask-label { font-size: 23px; fill: #475a68; }
+      .center, .bit, .out, .slot { text-anchor: middle; }
+      .bit, .out, .slot { font-family: Menlo, Consolas, monospace; }
+      .bit { font-size: 29px; font-weight: bold; }
+      .out { font-size: 32px; font-weight: bold; }
+      .slot { font-size: 23px; }
+      .selected { font-weight: bold; }
+      .blue { fill: #174c77; }
+      .copper { fill: #7c3a0b; }
+      .muted { fill: #576774; }
+      .ink { fill: #273845; }
+      .rule { stroke: #d1d9df; stroke-width: 1.5; }
+      .kept-bit { fill: #e8f1f9; }
+      .mask-bit { fill: #f1f4f6; }
+      .new-bit { fill: #ffe0ad; stroke: #ae611d; stroke-width: 1.5; }
+      .off-bit { fill: #ffffff; stroke: #9ba8b1; stroke-width: 1.5; stroke-dasharray: 4 4; }
+      .index-one { fill: #c9e1f6; }
+      .index-seventeen { fill: #ffdfae; }
+      .shaft { fill: none; stroke: #515d69; stroke-width: 2.5; }
+    </style>
+  </defs>
+
+  <!-- The index formula uses the mixed hash stored by OpenJDK (spread returns 1 and 17 for these input values). -->
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <g id="index-rule">
+    <text class="heading" x="44" y="73">How ConcurrentHashMap finds a bucket</text>
+    <text class="subtitle" x="46" y="118">Doubling the table exposes one more bit of the same stored hash.</text>
+    <rect x="44" y="148" width="1112" height="106" rx="10" fill="#eff5fa"/>
+    <text class="formula" x="68" y="191">bucket index = stored hash &amp; (capacity − 1)</text>
+    <text class="body" x="69" y="231">The mask is capacity − 1. Bitwise AND (&amp;) keeps each hash bit where the mask has a 1.</text>
+  </g>
+
+  <!-- The short shaft ends inside its own arrowhead; the tip stops before the result label. -->
+  <!-- Each panel uses five aligned binary places. The outlined or amber cell is the 16's place. -->
+  <g id="lookup-16" transform="translate(44 0)">
+    <rect class="panel" x="0" y="277" width="542" height="323" rx="12"/>
+    <text class="panel-title" x="24" y="322">16 buckets</text>
+    <text class="body" x="24" y="353">Read the rightmost four bits.</text>
+    <line class="rule" x1="24" y1="435" x2="518" y2="435"/>
+    <g id="lookup-16-mask">
+      <text class="mask-label" x="24" y="408">Mask 15</text>
+      <rect class="off-bit" x="138" y="378" width="40" height="44" rx="6"/>
+      <text class="bit muted" x="158" y="409">0</text>
+      <rect class="mask-bit" x="184" y="378" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="204" y="409">1</text>
+      <rect class="mask-bit" x="230" y="378" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="250" y="409">1</text>
+      <rect class="mask-bit" x="276" y="378" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="296" y="409">1</text>
+      <rect class="mask-bit" x="322" y="378" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="342" y="409">1</text>
+      <text class="mask-label center" x="468" y="408">Index</text>
+    </g>
+    <g id="lookup-16-hash-1">
+      <text class="row-label" x="24" y="484">Hash 1</text>
+      <rect class="off-bit" x="138" y="454" width="40" height="44" rx="6"/>
+      <text class="bit muted" x="158" y="485">0</text>
+      <rect class="kept-bit" x="184" y="454" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="204" y="485">0</text>
+      <rect class="kept-bit" x="230" y="454" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="250" y="485">0</text>
+      <rect class="kept-bit" x="276" y="454" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="296" y="485">0</text>
+      <rect class="kept-bit" x="322" y="454" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="342" y="485">1</text>
+      <path class="shaft" data-connector="true" d="M376 476 H406"/>
+      <polygon fill="#515d69" points="404,470 416,476 404,482"/>
+      <rect class="index-one" x="425" y="453" width="86" height="46" rx="7"/>
+      <text class="out blue" x="468" y="486">1</text>
+    </g>
+    <g id="lookup-16-hash-17">
+      <text class="row-label" x="24" y="556">Hash 17</text>
+      <rect class="off-bit" x="138" y="526" width="40" height="44" rx="6"/>
+      <text class="bit muted" x="158" y="557">1</text>
+      <rect class="kept-bit" x="184" y="526" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="204" y="557">0</text>
+      <rect class="kept-bit" x="230" y="526" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="250" y="557">0</text>
+      <rect class="kept-bit" x="276" y="526" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="296" y="557">0</text>
+      <rect class="kept-bit" x="322" y="526" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="342" y="557">1</text>
+      <path class="shaft" data-connector="true" d="M376 548 H406"/>
+      <polygon fill="#515d69" points="404,542 416,548 404,554"/>
+      <rect class="index-one" x="425" y="525" width="86" height="46" rx="7"/>
+      <text class="out blue" x="468" y="558">1</text>
+    </g>
+  </g>
+
+  <!-- Each panel uses five aligned binary places. The outlined or amber cell is the 16's place. -->
+  <g id="lookup-32" transform="translate(614 0)">
+    <rect class="panel" x="0" y="277" width="542" height="323" rx="12"/>
+    <text class="panel-title" x="24" y="322">32 buckets</text>
+    <text class="body" x="24" y="353">Read the rightmost five bits.</text>
+    <line class="rule" x1="24" y1="435" x2="518" y2="435"/>
+    <g id="lookup-32-mask">
+      <text class="mask-label" x="24" y="408">Mask 31</text>
+      <rect class="new-bit" x="138" y="378" width="40" height="44" rx="6"/>
+      <text class="bit copper" x="158" y="409">1</text>
+      <rect class="mask-bit" x="184" y="378" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="204" y="409">1</text>
+      <rect class="mask-bit" x="230" y="378" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="250" y="409">1</text>
+      <rect class="mask-bit" x="276" y="378" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="296" y="409">1</text>
+      <rect class="mask-bit" x="322" y="378" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="342" y="409">1</text>
+      <text class="mask-label center" x="468" y="408">Index</text>
+    </g>
+    <g id="lookup-32-hash-1">
+      <text class="row-label" x="24" y="484">Hash 1</text>
+      <rect class="new-bit" x="138" y="454" width="40" height="44" rx="6"/>
+      <text class="bit copper" x="158" y="485">0</text>
+      <rect class="kept-bit" x="184" y="454" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="204" y="485">0</text>
+      <rect class="kept-bit" x="230" y="454" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="250" y="485">0</text>
+      <rect class="kept-bit" x="276" y="454" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="296" y="485">0</text>
+      <rect class="kept-bit" x="322" y="454" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="342" y="485">1</text>
+      <path class="shaft" data-connector="true" d="M376 476 H406"/>
+      <polygon fill="#515d69" points="404,470 416,476 404,482"/>
+      <rect class="index-one" x="425" y="453" width="86" height="46" rx="7"/>
+      <text class="out blue" x="468" y="486">1</text>
+    </g>
+    <g id="lookup-32-hash-17">
+      <text class="row-label" x="24" y="556">Hash 17</text>
+      <rect class="new-bit" x="138" y="526" width="40" height="44" rx="6"/>
+      <text class="bit copper" x="158" y="557">1</text>
+      <rect class="kept-bit" x="184" y="526" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="204" y="557">0</text>
+      <rect class="kept-bit" x="230" y="526" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="250" y="557">0</text>
+      <rect class="kept-bit" x="276" y="526" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="296" y="557">0</text>
+      <rect class="kept-bit" x="322" y="526" width="40" height="44" rx="6"/>
+      <text class="bit ink" x="342" y="557">1</text>
+      <path class="shaft" data-connector="true" d="M376 548 H406"/>
+      <polygon fill="#515d69" points="404,542 416,548 404,554"/>
+      <rect class="index-seventeen" x="425" y="525" width="86" height="46" rx="7"/>
+      <text class="out copper" x="468" y="558">17</text>
+    </g>
+  </g>
+
+  <!-- Each row has 16 consecutive slots; align the two slot-1 cells and the slot-17 cell. -->
+  <g id="table-slots">
+    <text class="panel-title" x="44" y="656">Where the two hashes land</text>
+    <text class="row-label" x="48" y="716">16 buckets</text>
+    <g id="slots-16">
+      <rect x="242" y="682" width="912" height="52" fill="#f4f6f8"/>
+      <rect x="299" y="682" width="57" height="52" fill="#c9e1f6"/>
+      <path d="M299 682v52 M356 682v52 M413 682v52 M470 682v52 M527 682v52 M584 682v52 M641 682v52 M698 682v52 M755 682v52 M812 682v52 M869 682v52 M926 682v52 M983 682v52 M1040 682v52 M1097 682v52" fill="none" stroke="#a3adb6"/>
+      <rect x="242" y="682" width="912" height="52" fill="none" stroke="#8794a0" stroke-width="1.5"/>
+      <text class="slot ink" x="270.5" y="716">0</text>
+      <text class="slot selected blue" x="327.5" y="716">1</text>
+      <text class="slot ink" x="384.5" y="716">2</text>
+      <text class="slot ink" x="441.5" y="716">3</text>
+      <text class="slot ink" x="498.5" y="716">4</text>
+      <text class="slot ink" x="555.5" y="716">5</text>
+      <text class="slot ink" x="612.5" y="716">6</text>
+      <text class="slot ink" x="669.5" y="716">7</text>
+      <text class="slot ink" x="726.5" y="716">8</text>
+      <text class="slot ink" x="783.5" y="716">9</text>
+      <text class="slot ink" x="840.5" y="716">10</text>
+      <text class="slot ink" x="897.5" y="716">11</text>
+      <text class="slot ink" x="954.5" y="716">12</text>
+      <text class="slot ink" x="1011.5" y="716">13</text>
+      <text class="slot ink" x="1068.5" y="716">14</text>
+      <text class="slot ink" x="1125.5" y="716">15</text>
+    </g>
+    <text class="row-label" x="48" y="802">32 buckets</text>
+    <g id="slots-32-low">
+      <rect x="242" y="768" width="912" height="52" fill="#f4f6f8"/>
+      <rect x="299" y="768" width="57" height="52" fill="#c9e1f6"/>
+      <path d="M299 768v52 M356 768v52 M413 768v52 M470 768v52 M527 768v52 M584 768v52 M641 768v52 M698 768v52 M755 768v52 M812 768v52 M869 768v52 M926 768v52 M983 768v52 M1040 768v52 M1097 768v52" fill="none" stroke="#a3adb6"/>
+      <rect x="242" y="768" width="912" height="52" fill="none" stroke="#8794a0" stroke-width="1.5"/>
+      <text class="slot ink" x="270.5" y="802">0</text>
+      <text class="slot selected blue" x="327.5" y="802">1</text>
+      <text class="slot ink" x="384.5" y="802">2</text>
+      <text class="slot ink" x="441.5" y="802">3</text>
+      <text class="slot ink" x="498.5" y="802">4</text>
+      <text class="slot ink" x="555.5" y="802">5</text>
+      <text class="slot ink" x="612.5" y="802">6</text>
+      <text class="slot ink" x="669.5" y="802">7</text>
+      <text class="slot ink" x="726.5" y="802">8</text>
+      <text class="slot ink" x="783.5" y="802">9</text>
+      <text class="slot ink" x="840.5" y="802">10</text>
+      <text class="slot ink" x="897.5" y="802">11</text>
+      <text class="slot ink" x="954.5" y="802">12</text>
+      <text class="slot ink" x="1011.5" y="802">13</text>
+      <text class="slot ink" x="1068.5" y="802">14</text>
+      <text class="slot ink" x="1125.5" y="802">15</text>
+    </g>
+    <g id="slots-32-high">
+      <rect x="242" y="820" width="912" height="52" fill="#f4f6f8"/>
+      <rect x="299" y="820" width="57" height="52" fill="#ffdfae"/>
+      <path d="M299 820v52 M356 820v52 M413 820v52 M470 820v52 M527 820v52 M584 820v52 M641 820v52 M698 820v52 M755 820v52 M812 820v52 M869 820v52 M926 820v52 M983 820v52 M1040 820v52 M1097 820v52" fill="none" stroke="#a3adb6"/>
+      <rect x="242" y="820" width="912" height="52" fill="none" stroke="#8794a0" stroke-width="1.5"/>
+      <text class="slot ink" x="270.5" y="854">16</text>
+      <text class="slot selected copper" x="327.5" y="854">17</text>
+      <text class="slot ink" x="384.5" y="854">18</text>
+      <text class="slot ink" x="441.5" y="854">19</text>
+      <text class="slot ink" x="498.5" y="854">20</text>
+      <text class="slot ink" x="555.5" y="854">21</text>
+      <text class="slot ink" x="612.5" y="854">22</text>
+      <text class="slot ink" x="669.5" y="854">23</text>
+      <text class="slot ink" x="726.5" y="854">24</text>
+      <text class="slot ink" x="783.5" y="854">25</text>
+      <text class="slot ink" x="840.5" y="854">26</text>
+      <text class="slot ink" x="897.5" y="854">27</text>
+      <text class="slot ink" x="954.5" y="854">28</text>
+      <text class="slot ink" x="1011.5" y="854">29</text>
+      <text class="slot ink" x="1068.5" y="854">30</text>
+      <text class="slot ink" x="1125.5" y="854">31</text>
+    </g>
+  </g>
+
+  <!-- Equal stored hashes share all index bits, including the fifth bit after this resize. -->
+  <g id="identical-hashes">
+    <rect x="44" y="909" width="1112" height="63" rx="9" fill="#edf3f7"/>
+    <text class="body" x="67" y="949">If every key has hash <tspan font-weight="bold">1</tspan>, every key stays in <tspan font-weight="bold">bucket 1</tspan> at both capacities.</text>
+  </g>
+</svg>
