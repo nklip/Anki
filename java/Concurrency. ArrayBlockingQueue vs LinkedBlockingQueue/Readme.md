@@ -40,9 +40,17 @@ A **lock** lets one thread at a time change the state it protects. Both panels s
 
 ![blocking-queue-storage-and-locks.svg](images/blocking-queue-storage-and-locks.svg)
 
-**ArrayBlockingQueue.** The constructor reserves an array of references to jobs. A producer writes to the next free slot. A consumer clears the head slot. Each advances its own index, wrapping from the last slot back to the first. This is a **circular buffer**. Taking A leaves B in its original slot. Both updates use one lock, which the consumer has already released by the time it starts processing A.
+**ArrayBlockingQueue.** Its fixed-size array of job references works as a **ring buffer** (also called a **circular buffer**). A producer writes at `putIndex` and advances it. A consumer takes the job at `takeIndex`, clears that slot, and advances `takeIndex`. Each index wraps back to slot 0 after the last slot. Both updates use one lock, which the consumer releases before processing the job.
 
-**LinkedBlockingQueue.** Each queued job has a node holding the job reference and a link to the next node. The queue remembers its tail, so a producer can append a node directly. A consumer advances the head from a dummy node to the first job's node and clears that node's job reference. Separate locks, `putLock` and `takeLock`, let these updates overlap. A shared atomic counter keeps the item count accurate across both ends. Producers still compete with other producers. Signalling the opposite end can require its lock, and `remove(value)` takes both locks.
+For example, start with an empty three-slot queue and add A, B, then C. The array holds `[A, B, C]`, and `putIndex` has wrapped to slot 0. Taking A frees slot 0, so adding D reuses it. The array now holds `[D, B, C]`. Since `takeIndex` points to slot 1, the next three calls to `take()` return **B, C, D** in FIFO order. B and C stayed in their original slots.
+
+**LinkedBlockingQueue.** Each queued job has a node holding the job reference and a link to the next node. The queue remembers its tail, so a producer can append a node directly. A consumer advances the head from a dummy node to the first job's node and clears that node's job reference. Separate locks, `putLock` and `takeLock`, let these updates overlap. Signalling the opposite end can require its lock, and `remove(value)` takes both locks.
+
+### How the queues coordinate producers and consumers
+
+Both ends share an `AtomicInteger` named `count`. After linking a node, `put()` calls `count.getAndIncrement()` under `putLock`. After removing the head item, `take()` calls `count.getAndDecrement()` under `takeLock`. Each call returns the previous count and changes it by one in a single atomic step, so concurrent updates cannot overwrite each other.
+
+Both queues use `ReentrantLock` to protect insertions and removals. Inside `ReentrantLock`, **compare-and-set (CAS)** lets a thread acquire a free lock by changing the lock’s state to `1` (held) only if it is still `0` (free). The check and the change happen in one indivisible step. **Neither queue is lock-free.** If a producer pauses while holding the lock for insertion, another producer must wait to insert, even when the queue has room.
 
 When a queue is full, a waiting producer releases its lock so a consumer can free space. The queue uses two **conditions**, `notFull` and `notEmpty`, to wake the appropriate side. A woken thread reacquires the lock and checks again because another thread may have taken the opportunity, or the thread may have woken without a signal.
 
@@ -71,7 +79,13 @@ A useful interview distinction is **taking the next job versus cancelling a name
 
 Suppose producers submit 120 jobs per second and consumers can take 100. At steady rates, 20 extra jobs accumulate each second. An empty 100-slot queue fills in about five seconds. More slots buy time during a burst. If that rate difference persists, any fixed queue eventually fills.
 
-Both `new ArrayBlockingQueue<>(100)` and `new LinkedBlockingQueue<>(100)` cap the backlog at 100 **queued** jobs. Jobs already being processed and jobs held by waiting producers can use additional memory. The array queue requires a capacity. Omitting the linked queue's capacity sets it to `Integer.MAX_VALUE` (2,147,483,647). This default is often called **effectively unbounded**. Memory can run out long before it fills.
+**Both queues have a fixed capacity.** With `ArrayBlockingQueue`, you must choose it. With `LinkedBlockingQueue`, you can choose it or use the default.
+
+- `new ArrayBlockingQueue<>(100)` holds up to 100 jobs and reserves all 100 array slots up front.
+- `new LinkedBlockingQueue<>(100)` also holds up to 100 jobs. It allocates a node for each job as it arrives.
+- `new LinkedBlockingQueue<>()` defaults to `Integer.MAX_VALUE` (2,147,483,647 jobs). This is called **effectively unbounded** because the application can run out of memory long before the queue reaches that limit.
+
+Only jobs **currently in the queue** count toward its capacity. A job still held by a waiting producer or already taken by a worker uses memory outside the queue.
 
 When callers should slow down as workers fall behind, use a bounded queue and `put()`. Making producers wait this way is **backpressure**. When callers have a time budget, use timed `offer()` and decide what to do when it returns `false`.
 
@@ -262,6 +276,8 @@ For example, a pool with 2 core workers, a maximum of 8, and a default `LinkedBl
 - [Java SE 25 — LinkedBlockingQueue capacity and performance characteristics](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/LinkedBlockingQueue.html)
 - [OpenJDK 25 — ArrayBlockingQueue storage, locks, and method implementations](https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/share/classes/java/util/concurrent/ArrayBlockingQueue.java)
 - [OpenJDK 25 — LinkedBlockingQueue storage, locks, and method implementations](https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/share/classes/java/util/concurrent/LinkedBlockingQueue.java)
+- [OpenJDK 25 — ReentrantLock acquisition with compare-and-set](https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/share/classes/java/util/concurrent/locks/ReentrantLock.java)
+- [OpenJDK 25 — AtomicInteger increment and decrement operations](https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/share/classes/java/util/concurrent/atomic/AtomicInteger.java)
 - [Java SE 25 — AbstractQueue implementations of add, remove, and element](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/AbstractQueue.html)
 - [Java SE 25 — Condition waits and signals](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/locks/Condition.html)
 - [Java SE 25 — Concurrency utilities and weakly consistent iteration](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/package-summary.html)
