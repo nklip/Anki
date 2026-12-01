@@ -4,7 +4,7 @@
 
 A model can use the same numbers to represent several properties of its input. When it represents more properties than it has numerical coordinates by letting their directions overlap, researchers call this **superposition**. **Mechanistic interpretability** asks how the model uses those internal signals to produce a particular answer.
 
-A two-number example shows how different signals can look identical. A sentence about Anna and Ben shows how to test which signals influence a prediction.
+Superposition makes that investigation harder. In the two-number example below, two different combinations of features produce the same numbers. To learn which signals a language model uses, we can change one inside the model and see whether its prediction changes. A sentence about Anna and Ben shows how this test works.
 
 1. [What researchers can observe inside a model](#1-what-researchers-can-observe-inside-a-model)
 2. [How three features can share two dimensions](#2-how-three-features-can-share-two-dimensions)
@@ -12,7 +12,7 @@ A two-number example shows how different signals can look identical. A sentence 
 4. [Why sparsity makes sharing easier](#4-why-sparsity-makes-sharing-easier)
 5. [What one neuron can tell us](#5-what-one-neuron-can-tell-us)
 6. [How a sparse autoencoder finds candidate features](#6-how-a-sparse-autoencoder-finds-candidate-features)
-7. [How to test whether a circuit affects an answer](#7-how-to-test-whether-a-circuit-affects-an-answer)
+7. [Mechanistic interpretability in practice](#7-mechanistic-interpretability-in-practice)
 
 ## 1. What researchers can observe inside a model
 
@@ -50,11 +50,22 @@ If we report C only for scores above `0.75`, we can reject the signal from A alo
 
 ## 4. Why sparsity makes sharing easier
 
-Feature activity is **sparse** when only a few of the possible features are active on any one input. In the grids, each row is one input and each column is one feature. A shaded square marks an active feature. In the first row, seven of the eight features are active in the dense example and only one is active in the sparse example.
+Feature activity is **sparse** when only a few of the possible features are active on a typical input. An inactive feature adds zero to the vector. When just one feature is active, the vector points in that feature’s direction. When several are active, their contributions add together.
+
+In the grids, each row is one input and each column is one possible feature. Count the shaded squares in the first row. Seven of the eight features contribute to the vector in the dense example. Only one contributes in the sparse example.
 
 ![sparse-feature-activity.svg](images/sparse-feature-activity.svg)
 
-Return to A, B, and C. If A and B rarely occur together, their exact collision with C is rare too. This helps explain why sharing dimensions can be worthwhile in toy models. Many features can be represented across a whole dataset while only a few compete on a typical input. On the occasional input where A and B do occur together, the ambiguity is still there.
+Imagine 100 inputs to our two-coordinate model. Keep the rule from section 3 for detecting C. It reports C when the average of the two coordinates exceeds `0.75`.
+
+| Active features | Number of inputs | Vector | Does the rule report C? |
+| --- | ---: | --- | --- |
+| A alone | 33 | `[1, 0]` | No |
+| B alone | 33 | `[0, 1]` | No |
+| C alone | 33 | `[1, 1]` | Yes |
+| A and B together | 1 | `[1, 1]` | Yes (false alarm) |
+
+The same two coordinates carry information about all three features. The rule picks up C all 33 times it appears and gives just one false alarm. **Sparsity helps here because the combination that mimics C is rare.** If A and B often occur together without C, the rule will often report C by mistake. Each such input produces exactly the same two numbers as C alone.
 
 ## 5. What one neuron can tell us
 
@@ -80,9 +91,11 @@ A wider code lets the SAE choose among many directions while using only a few fo
 
 Even zero error leaves a question open. In our toy model, A and B together would have produced the same saved vector as C alone. On real data, an SAE can also miss features or combine several patterns in one candidate. Researchers still have to test what a candidate represents and whether it affects behavior.
 
-## 7. How to test whether a circuit affects an answer
+## 7. Mechanistic interpretability in practice
 
-A **circuit** is a set of connected model components that performs a particular computation. Return to “Anna and Ben arrived. Ben gave the map to ___.” Suppose we think a component carries information about the likely recipient. We can test that idea by changing its activation and observing whether the model’s preference between Anna and Ben shifts as predicted.
+Return to “Anna and Ben arrived. Ben gave the map to ___.” We can guess “Anna” because Ben is the giver. **Mechanistic interpretability** asks how the model itself arrived at that prediction. Which parts picked up on the repeated name “Ben”? How did that information reach the part that assigns a score to “Anna”?
+
+A set of connected model components that performs a particular computation is called a **circuit**. Suppose one component passes along a signal about the likely recipient. If the model uses that signal, replacing it with one from a sentence where Ben is the likely recipient should shift the scores toward Ben. The diagram shows how to test that prediction.
 
 ![testing-a-circuit.svg](images/testing-a-circuit.svg)
 
@@ -94,7 +107,9 @@ As a **sanity check**, copy the original value back into place. The scores shoul
 
 A shift toward Ben that is larger than the control shift supports the hypothesis on these prompts. Other components may compensate for an ablation, and an edit may disturb more than one feature. Testing more prompts and locations helps narrow the explanation.
 
-Wang and colleagues used related experiments to identify a circuit in GPT-2 small that helps predict the recipient in sentences of this kind. Ameisen and colleagues tested a different prediction about Michael Jordan’s sport. Suppressing a group of features associated with his name changed the model’s score for “basketball.”
+Wang and colleagues traced a circuit in GPT-2 small on sentences like this. Some components detected that a name appeared twice. Others used that information to steer attention away from the repeated name, helping later components raise the score of the other name. In the example above, that would favor “Anna.”
+
+Ameisen and colleagues tested a different prediction about Michael Jordan’s sport. Suppressing a group of features associated with his name changed the model’s score for “basketball.”
 
 ## Check your understanding
 
@@ -125,12 +140,12 @@ Wang and colleagues used related experiments to identify a circuit in GPT-2 smal
 
    </details>
 
-4. Suppose A and B now occur together on almost every input. What happens to the advantage that sparsity gave this toy representation?
+4. Suppose 20 inputs contain A and B together without C. How many false alarms will the C detector give on those inputs? Could a higher threshold remove them and still detect C alone?
 
    <details>
    <summary>Answer</summary>
 
-   **The A-plus-B collision with C becomes common.** Sharing space was easier to tolerate when those two features rarely occurred together. The same ambiguity now affects many inputs.
+   **All 20 inputs give false alarms.** A and B together produce `[1, 1]` and score `1`, exactly like C alone. Any threshold that accepts C alone also accepts all 20. Sharing these coordinates worked better when that pair was rare.
 
    </details>
 
