@@ -2,237 +2,156 @@
 
 <sub>[Back to Computer Science](../Readme.md#content)</sub>
 
-**Bitwise operations work on the individual binary digits of integers.**
+A **bit** is a digit that can be `0` or `1`. A **bitwise** operation on two integers lines up their bits and works on one pair at a time. **AND** finds the positions where both numbers have a `1`. **Exclusive OR (XOR)** finds the positions where the bits differ.
 
-* Java's exclusive OR (**XOR**, `^`) produces `1` where corresponding bits differ.
-* AND (`&`) produces `1` where both bits are `1`.
+A video player can use one bit for sound, another for captions, and so on. With all its settings stored in one number, the player can use AND to check whether sound is on or XOR to flip it. To see how, start with the number twelve.
 
-We will start with binary, then explore both operations and their uses.
+1. [Read a number in binary](#1-read-a-number-in-binary)
+2. [Work out XOR and AND by hand](#2-work-out-xor-and-and-by-hand)
+3. [Check and change settings with a mask](#3-check-and-change-settings-with-a-mask)
+4. [Read bitwise expressions in Java](#4-read-bitwise-expressions-in-java)
 
-## Numbers as bits
+## 1. Read a number in binary
 
-A **bit** is a binary digit: `0` or `1`. Decimal place values are 1, 10, 100, and so on. Binary place values double as you move left: **1, 2, 4, 8, 16, …**
+Imagine counting twelve buttons. Put ten in a bag and leave two loose. The decimal number `12` records that count. The digit on the left (`1`) tells you how many groups of ten you have. The digit on the right (`2`) tells you how many single buttons are left. Together they give `1 × 10 + 2 × 1 = 12`.
 
-For a nonnegative number, add the place values whose bits are `1`; zeros contribute nothing. Binary `1100` means decimal twelve: `8 + 4 = 12`.
+**Binary** uses groups whose sizes double. Starting at the right, the columns stand for 1, 2, 4, 8, and so on. A `1` means you use one group of that size. A `0` means you skip it.
 
-Read each column below vertically: place value, bit, and contribution to the total.
+Now count the same twelve buttons as one group of eight and one group of four. Read the diagram from left to right. A `1` goes under 8 and 4, and a `0` goes under 2 and 1. That gives `1100` in binary because `8 + 4 = 12`.
 
 ![binary-place-values.svg](images/binary-place-values.svg)
 
-Java's `0b` prefix marks binary digits. The value is the same however you write it:
+You can also go from a number to its bits. To make ten, you need 8 and 2. Write a `1` in those places and a `0` in the others. Reading across the 8, 4, 2, and 1 places gives `1010`.
 
-```java
-int decimal = 12;
-int binary = 0b1100;
-System.out.println(decimal == binary); // true
-System.out.println(binary);            // 12
-```
+Java uses the prefix `0b` to mark binary digits, so `0b1100` and `12` are two ways to write the same integer. A Java `int` holds 32 bits. For these small numbers we draw only four because the other 28 are zero. Extra zeros on the left make columns easier to line up. For example, binary `0010` and `10` both mean two.
 
-Run each snippet inside a `main` method; a complete program appears at the end.
+## 2. Work out XOR and AND by hand
 
-A Java `int` has **32 bits**. Here we show only the last four bits of small nonnegative values; the omitted 28 bits are all zero. Leading zeros do not change a value: `0b0011` and `0b11` both mean `3`. The rightmost position is **bit 0**, then bit 1, bit 2, and so on moving left.
+Put twelve (`1100`) above ten (`1010`), lining up their rightmost digits. In each column, ask one question and write its answer as a bit. The columns work independently, so there is no carry into the next place.
 
-## One rule applied to every column
+This **truth table** lists all four possible pairs. Java uses `^` for XOR and `&` for AND.
 
-The inputs are called **operands**. Align their bit positions and apply the rule in every column independently. Bits stay in place; nothing carries into another column.
-
-A **truth table** lists every possible pair of input bits:
-
-| First bit | Second bit | XOR `^`: different? | AND `&`: both 1? |
+| First bit | Second bit | XOR `^` (do they differ?) | AND `&` (are both 1?) |
 | --- | --- | --- | --- |
 | 0 | 0 | 0 | 0 |
 | 0 | 1 | 1 | 0 |
 | 1 | 0 | 1 | 0 |
 | 1 | 1 | 0 | 1 |
 
-The same inputs, twelve (`1100`) and ten (`1010`), produce different results. Read downward within each column. Blue result cells mark `1` bits.
+Start with the **8 column** in each panel below. Both inputs have a `1` there. XOR writes `0` because the bits match. AND writes `1` because both are on. Now try the **4 column**, where the inputs are `1` and `0`, before looking at its result.
 
 ![xor-and-columns.svg](images/xor-and-columns.svg)
 
-## Exclusive OR (XOR): keep the differences
+For XOR, the 4 and 2 columns differ. Reading the whole result gives `0110`, or **6**. For AND, only the 8 column has two ones. Its result is `1000`, or **8**. Each operation produces an integer you can use in another calculation.
 
-**XOR produces `1` when exactly one input bit is `1`.** “Exclusive” excludes the case where both are `1`. You can remember it as **different → 1; same → 0**.
-
-For `12 ^ 10`, read the four columns from left to right:
-
-- `1 ^ 1` gives `0`: the bits match.
-- `1 ^ 0` gives `1`: the bits differ.
-- `0 ^ 1` gives `1`: the bits differ.
-- `0 ^ 0` gives `0`: the bits match.
-
-The result is `0110`, whose set bits contribute `4 + 2 = 6`. A **set bit** means a bit whose value is `1`.
-
-```java
-int a = 0b1100; // 12
-int b = 0b1010; // 10
-int result = a ^ b;
-System.out.println(result); // 6, binary 0110
-System.out.println(a);      // 12: computing a ^ b did not change a
-```
-
-XOR compares individual bits and returns an integer, not a `boolean` saying whether the whole numbers differ. Java's `^` is **not exponentiation**: `2 ^ 3` is `1`, not eight.
-
-### Flip selected bits with a mask
-
-A **bitmask** is a bit pattern used to select positions. To **toggle** a bit means to flip it: `0` becomes `1`, and `1` becomes `0`.
-
-With XOR, a mask bit of `1` flips the corresponding input bit; a mask bit of `0` leaves it alone. This follows directly from the truth table. For example, mask `0110` selects the middle two positions:
-
-```java
-int value = 0b1010; // 10
-int mask  = 0b0110; // Select bit 2 and bit 1
-
-value = value ^ mask;
-System.out.println(value); // 12: 1010 ^ 0110 = 1100
-
-value ^= mask;            // For this int variable: value = value ^ mask
-System.out.println(value); // 10: 1100 ^ 0110 = 1010
-```
-
-Flipping the same selected bits twice restores the original value. XOR is useful for toggling options, but **toggling is not the same as enabling**: if a selected bit is already `1`, XOR turns it off.
-
-### Why equal values cancel
-
-Every bit matches itself, so a value XOR itself is zero. Every bit differs from zero exactly when it is `1`, so XOR with zero preserves the value:
-
-```java
-int x = 12;
-int mask = 10;
-System.out.println(x ^ x);          // 0
-System.out.println(x ^ 0);          // 12
-System.out.println((x ^ mask) ^ mask); // 12
-```
-
-## AND: keep the shared 1 bits
-
-**AND produces `1` only when both input bits are `1`.** If either input bit is `0`, the result bit is `0`.
-
-For `12 & 10`, the leftmost displayed column is `1 & 1`, so it produces `1`. The other three columns contain at least one zero, so they produce zeros. The result is `1000`, or decimal `8`.
-
-```java
-int a = 0b1100; // 12
-int b = 0b1010; // 10
-System.out.println(a & b); // 8, binary 1000
-System.out.println(a & 0); // 0: no position has two 1s
-System.out.println(a & a); // 12: each original 1 survives
-```
-
-### Keep only selected positions
-
-For AND, think of the mask as a filter: **mask `1` lets the input bit through; mask `0` forces the result bit to zero**. Unlike XOR, AND cannot turn an input zero into a one.
-
-```java
-int value = 0b1101; // 13
-int mask  = 0b0111; // Keep only the last three bits
-int kept = value & mask;
-System.out.println(kept);  // 5: 1101 & 0111 = 0101
-System.out.println(value); // 13: the original is unchanged
-```
-
-The mask removes the contribution of the `8` position. To store that filtered result back in this `int` variable, write `value &= mask`, meaning `value = value & mask`.
-
-### Check flags: one, any, or all
-
-A **flag** is a bit representing an option. Give each independent flag its own position. Here, bit 0 means read, bit 1 means write, and bit 2 means execute; `1` means enabled.
-
-```java
-int read  = 0b001;
-int write = 0b010;
-int flags = 0b101; // Read and execute enabled; write disabled
-
-boolean canRead  = (flags & read) != 0;
-boolean canWrite = (flags & write) != 0;
-System.out.println(canRead);  // true
-System.out.println(canWrite); // false
-
-int requested = 0b011; // Read and write
-boolean hasAny = (flags & requested) != 0;
-boolean hasAll = (flags & requested) == requested;
-System.out.println(hasAny); // true: read is present
-System.out.println(hasAll); // false: write is missing
-```
-
-A nonzero result means **at least one** selected flag is enabled. A result equal to the mask means **all** selected flags are enabled. Here, `101 & 011` is `001`: nonzero, but not `011`.
-
-Use `!= 0` for the general presence check, not `== 1`: a selected bit may have value `2`, `4`, or another power of two. The parentheses are necessary here because Java groups equality comparisons before bitwise AND.
-
-### Check whether an integer is odd or even
-
-The rightmost bit has value `1`; all other place values are multiples of two. Therefore, keeping only the rightmost bit tells you whether a nonnegative integer is odd (`1`) or even (`0`):
-
-```java
-int number = 13; // Binary 1101
-boolean isOdd = (number & 1) != 0;
-System.out.println(isOdd);        // true
-System.out.println((14 & 1) == 0); // true: 14 is even
-```
-
-This test also works for negative Java integers because of their two's-complement representation.
-
-## Java details that prevent surprises
-
-### Numeric types and negative numbers
-
-Integer `^` and `&` work with `byte`, `short`, `char`, `int`, and `long`, not `float` or `double`. Java promotes small integer operands to `int` for these operations. If either operand is `long`, the operation and result use `long` (64 bits).
-
-```java
-byte a = 12;
-byte b = 10;
-int result = a ^ b; // The expression has type int
-long wide = 12L & 10L;
-System.out.println(result); // 6
-System.out.println(wide);   // 8
-```
-
-Negative `int` values use **two's complement**: the top bit has negative weight. In 32 bits, all ones represent `-1`. The bit rules stay the same; the result is interpreted as a signed number.
-
-```java
-System.out.println(-1 & 12); // 12: all 32 bits of -1 are 1
-System.out.println(-1 ^ 12); // -13: XOR with all ones flips every bit
-```
-
-Do not treat a four-bit teaching sketch as the full representation of a negative `int`.
-
-### Bitwise AND versus conditional AND
-
-With integers, `&` returns an integer. With two `boolean` values, `&` means both are true; `^` means exactly one is true.
-
-`&&` accepts booleans and **short-circuits**: when the left side is false, Java skips the right side. Boolean `&` evaluates both sides (unless evaluation throws an exception).
-
-```java
-System.out.println(true ^ false); // true
-System.out.println(true & false); // false
-
-int divisor = 0;
-boolean safe = divisor != 0 && 10 / divisor > 1;
-System.out.println(safe); // false; division was skipped
-```
-
-Replacing `&&` with `&` in that last expression would attempt division by zero and throw an `ArithmeticException`.
-
-## Run it and see the binary results
-
-`Integer.toBinaryString` omits extra leading zeros: the XOR result prints `110`; the diagrams use `0110` for alignment. Save this program as `BitwiseDemo.java` and run `java BitwiseDemo.java`:
+To try the same pair in Java, save this program as `BitwiseDemo.java` and run `java BitwiseDemo.java`. The first two lines of output are in decimal. The next two show the same results in binary. `Integer.toBinaryString` leaves off extra leading zeros, so six appears as `110`.
 
 ```java
 public class BitwiseDemo {
     public static void main(String[] args) {
         int a = 12;
         int b = 10;
-        System.out.println("a: " + Integer.toBinaryString(a)); // a: 1100
-        System.out.println("b: " + Integer.toBinaryString(b)); // b: 1010
-        System.out.println("XOR: " + (a ^ b)); // XOR: 6
+        System.out.println(a ^ b);                         // 6
+        System.out.println(a & b);                         // 8
         System.out.println(Integer.toBinaryString(a ^ b)); // 110
-        System.out.println("AND: " + (a & b)); // AND: 8
         System.out.println(Integer.toBinaryString(a & b)); // 1000
     }
 }
 ```
 
+## 3. Check and change settings with a mask
+
+Each bit in our video player's settings stands for one on/off option. Such a bit is called a **flag**. A **mask** is a second bit pattern with a `1` in each position you want to select. The player currently has sound and captions on. To select sound and autoplay, put ones in the 8 and 2 places of the mask.
+
+| Read each row across | Sound (8) | Captions (4) | Autoplay (2) | Loop (1) |
+| --- | --- | --- | --- | --- |
+| Current settings, `1100` | 1 | 1 | 0 | 0 |
+| Mask, `1010` | 1 | 0 | 1 | 0 |
+
+The autoplay column shows why the two rows have different meanings. The `0` in **settings** means autoplay is off. The `1` in the **mask** means we selected autoplay.
+
+### Which selected settings are on?
+
+Use **AND**. A mask bit of `1` lets the current bit through. A mask bit of `0` gives a result bit of `0`. The result of `1100 & 1010` is `1000`, so **only sound** is on among the selected options. Checking the settings leaves the player as it was.
+
+```java
+int settings = 0b1100;
+int mask = 0b1010;
+int enabled = settings & mask;        // 0b1000
+boolean anyEnabled = enabled != 0;    // true
+boolean allEnabled = enabled == mask; // false
+```
+
+For **any**, ask whether at least one selected bit survived. Sound alone contributes 8, which is why the test is `!= 0`. For **all**, ask whether every bit in the mask survived. Autoplay is missing, so the result differs from the mask. To check just one option, give the mask a single `1`. For example, `(settings & 0b0010) != 0` asks whether autoplay is on. The parentheses group the bitwise operation before the comparison.
+
+### What happens if we flip the selected settings?
+
+Use **XOR**. Where the mask has a `0`, the current bit passes through. Where the mask has a `1`, the current bit flips. With the same starting settings, `1100 ^ 1010` gives `0110`. Sound turns off, autoplay turns on, and captions stay on. This is what **toggle** means. A second toggle of the same settings undoes the first.
+
+```java
+int settings = 0b1100;
+int mask = 0b1010;
+settings = settings ^ mask; // 0110 after the first toggle
+settings ^= mask;           // 1100 after the second toggle
+```
+
+For this `int` variable, `settings ^= mask` is short for `settings = settings ^ mask`. The assignment stores the new settings. Similarly, `settings &= mask` would store the filtered result and turn off every unselected option.
+
+## 4. Read bitwise expressions in Java
+
+**Checking odd or even.** The rightmost position is called **bit 0**. It is worth 1, and every place to its left is worth an even number. So `number & 1` keeps just the bit that decides whether the number is odd. For thirteen (`1101`), the result is `1`. For twelve (`1100`), it is `0`.
+
+**Integer types and negative values.** With integer inputs, Java calculates `&` and `^` using `int` even for smaller types such as `byte`, `short`, and `char`. If either input is a `long`, the result is a 64-bit `long`. Java represents signed integers in **two's complement**, where the leftmost bit has a negative place value. For example, the `int` value `-1` has a `1` in all 32 positions. That makes `-1 & 12` equal to `12`, since every bit of twelve passes through. The rightmost-bit test for odd numbers works for negative integers too.
+
+**Reading `^` in code.** If you've seen `2 ^ 3` used for “two cubed,” the Java result may surprise you. In Java the caret means XOR. Binary `10` and `11` differ only in the ones place, so `2 ^ 3` gives `1`.
+
+**Conditions with `&` and `&&`.** With two boolean values (`true` or `false`), `^` asks whether exactly one is true, and `&` asks whether both are true. Boolean `&` checks the right side even when the left side is false. Use `&&` when the second check should run only if the first succeeds. For example, in `divisor != 0 && 10 / divisor > 1`, a zero divisor makes the first check false, so Java skips the division.
+
+## Check your understanding
+
+1. What is decimal nine in four binary digits? Which places did you use?
+
+   <details>
+   <summary>Answer</summary>
+
+   `1001`. Nine is 8 + 1, so the outer two bits are `1`.
+
+   </details>
+
+2. Both inputs are binary `0110`. What do XOR and AND produce?
+
+   <details>
+   <summary>Answer</summary>
+
+   XOR gives `0000` because every bit matches its partner. AND gives `0110` because both inputs have ones in the 4 and 2 places.
+
+   </details>
+
+3. The player's settings are `1100`. You want to flip only autoplay. Which mask do you use, and how would you check the result?
+
+   <details>
+   <summary>Answer</summary>
+
+   Use `0010` to select autoplay. XOR gives `1110`, turning autoplay on while leaving the other three settings alone. To check, apply AND to `1110` and `0010`. The result is `0010`, which is nonzero, so autoplay is on.
+
+   </details>
+
+4. Why does `(number & 1) != 0` correctly identify fifteen as odd?
+
+   <details>
+   <summary>Answer</summary>
+
+   Fifteen is binary `1111`. The mask `0001` keeps just the rightmost bit, so the result is `1`. The other bits contribute 8 + 4 + 2, an even total.
+
+   </details>
+
 # Sources
 
-- [Oracle tutorial — Bitwise operators](https://docs.oracle.com/javase/tutorial/java/nutsandbolts/op3.html)
-- [Java Language Specification (JLS) §3.10.1 — Binary literals](https://docs.oracle.com/javase/specs/jls/se25/html/jls-3.html#jls-3.10.1)
-- [JLS §4.2 — Integer types](https://docs.oracle.com/javase/specs/jls/se25/html/jls-4.html#jls-4.2)
-- [JLS §15.22–15.23 — Operator rules](https://docs.oracle.com/javase/specs/jls/se25/html/jls-15.html#jls-15.22)
-- [Integer API — toBinaryString](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html#toBinaryString(int))
+- [Oracle Java Tutorial — Bitwise and Bit Shift Operators](https://docs.oracle.com/javase/tutorial/java/nutsandbolts/op3.html)
+- [Java Language Specification §3.10.1 — Integer literals, including binary notation](https://docs.oracle.com/javase/specs/jls/se25/html/jls-3.html#jls-3.10.1)
+- [Java Language Specification §4.2 — Integer types and two's complement](https://docs.oracle.com/javase/specs/jls/se25/html/jls-4.html#jls-4.2)
+- [Java Language Specification §5.6 — Numeric promotion](https://docs.oracle.com/javase/specs/jls/se25/html/jls-5.html#jls-5.6)
+- [Java Language Specification §§15.22–15.23 — Bitwise and boolean operators](https://docs.oracle.com/javase/specs/jls/se25/html/jls-15.html#jls-15.22)
+- [Java Language Specification §15.26.2 — Compound assignment](https://docs.oracle.com/javase/specs/jls/se25/html/jls-15.html#jls-15.26.2)
+- [Java API — Integer.toBinaryString](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html#toBinaryString(int))
+- [Java launcher — Running a program from a source file](https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html#using-source-file-mode-to-launch-source-code-programs)
