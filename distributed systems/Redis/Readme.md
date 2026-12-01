@@ -12,36 +12,31 @@ Start with the data model and a shared-counter example, then separate memory and
 4. [Deployment topologies](#4-deployment-topologies)
 5. [Placement: Redis, CDN, durable](#5-placement-redis-cdn-durable)
 6. [Patterns](#6-patterns)
-7. [Recall](#7-recall)
 
 The examples describe core Redis Open Source behavior; managed products can offer additional architectures. Version requirements are stated beside newer commands. Example lifetimes and keys are design choices, not Redis defaults.
 
 ## 1. Models and internals
 
-A web application may run several server instances. They can all use the same Redis keys, so a request can reach any instance and still find shared product data or a counter. Start with the keys and their values, then follow a command into the server.
-
-The name describes this model: **remote** means clients can access Redis over a network; **dictionary** means keys identify stored values; **server** means commands execute where the shared data lives.
+Imagine a shop with two application servers, A and B. A shopper opens product page 42 to look at a mug. Server A handles this request and saves the product details in Redis. When the next request reaches B, B can ask Redis for the same mug. Both servers are **clients** of Redis. They form the shop’s **backend**, the part of the application that handles requests on the server. Redis acts like a shared dictionary the backend can look things up in over the network.
 
 ### Keys, types, and lifetimes
 
-A **key** names one value, for example `product:42`. A **value** has a Redis type, which determines the available commands. A **time to live (TTL)** limits how long a key remains valid. A **cache hit** finds a usable cached value; a **cache miss** requires another source.
+A **key** is the name an application uses to find a value. In `product:42`, the shop chose `product:` to make the key easy to recognize, and `42` is the product ID. Redis treats that whole name as one key. The **value** is the data stored under it. The value's **type** determines which commands Redis can run on it.
 
-A **backend** is the server-side application. It exposes an **application programming interface (API)** to clients and may read a **database (DB)**. **JavaScript Object Notation (JSON)** is a text format for structured data, such as an object containing a product's name and price.
-
-| Redis type | What one key contains | Typical purpose and commands |
+| Redis type | What one key holds | What the shop or another application might do |
 |---|---|---|
-| String | Bytes, such as serialized JSON, or a number represented as a string | Cached record: `GET`, `SET`; counter: `INCR` |
-| Hash | Field/value pairs | Session or small entity: `HSET`, `HGET` |
-| List | Ordered sequence of strings | Push/pop work lists: `LPUSH`, `RPOP`; reliable processing needs additional handling |
-| Set | Unique, unordered members | Membership and deduplication: `SADD`, `SISMEMBER` |
-| Sorted set | Unique members with numeric scores | Rankings: `ZADD`, `ZRANGE` |
-| Stream | Ordered entries with IDs and field/value payloads | Retained events and consumer groups: `XADD`, `XREADGROUP` |
+| String | A sequence of bytes, such as text or an integer written as digits | Read a product with `GET` or add one page view with `INCR` |
+| Hash | Named fields and their values | Change just the `name` field of a product with `HSET` |
+| List | A sequence that keeps its order and allows repeats | Add jobs with `LPUSH`. Taking a job with `RPOP` removes it immediately. If the worker crashes before finishing, the job is lost from this queue. |
+| Set | Distinct members in no particular order | Add a shopper with `SADD` and check membership with `SISMEMBER` |
+| Sorted set | Distinct members, each with a numeric score | Update a player's score with `ZADD` and read the ranking with `ZRANGE` |
+| Stream | A sequence of entries, each with an ID and named fields | Append a job with `XADD` and deliver it to a worker with `XREADGROUP` |
 
-Redis stores and manipulates these structures on the server. For example, `INCR views:42` counts views of page `42` without fetching the counter into the application first. A JSON document stored through ordinary `SET` is a string; it does not automatically become a hash or a native JSON value.
+A **cache** holds a copy the application can use again. Finding a usable copy is a **hit**. If the copy is missing, the application has a **miss** and can look up the original. Setting a **time to live (TTL)** tells Redis when the key should expire.
 
 ### A concrete key/value example
 
-These commands can be entered into an interactive Redis client:
+Try these three commands in the interactive Redis command-line client, `redis-cli`. The shop stores the mug's name as JSON (JavaScript Object Notation), a text format for named fields and their values.
 
 ```text
 SET product:42 '{"name":"Mug"}' EX 60
@@ -49,422 +44,447 @@ GET product:42
 TTL product:42
 ```
 
-`SET` stores the JSON text and gives the key a 60-second lifetime in one command. Before expiry, `GET` returns that text and `TTL` reports the remaining seconds. `TTL` returns `-1` for a key without expiry and `-2` for an absent key. The prefix `product:` is an application naming convention; it does not create a relational table or enforce relationships between records.
+`SET` replies `OK`. It stores the text and starts a 60-second lifetime (`EX 60`). Run `GET` before the minute is up and it returns `{"name":"Mug"}`. The braces are part of the string. If the shop wants to read and change individual fields, it could store the same name in a hash under a different key. `HSET product-fields:42 name Mug` sets the field. `HGET product-fields:42 name` returns `Mug`.
+
+`TTL` reports how many seconds remain. Once the key expires, `GET` returns nil (no value) and `TTL` returns `-2` (key absent). A TTL of `-1` means the key exists and has no expiry.
 
 ### Inside one Redis instance
 
-Read left to right: backend connections reach the event loop, which dispatches commands that access typed values in memory.
+Follow `GET product:42` from left to right. The backend sends the command. Redis finds the value in random-access memory (RAM) and sends it back.
 
 ![redis-internals.svg](images/redis-internals.svg)
 
-**Connections and command execution.** A backend client sends commands over a connection using the Redis serialization protocol (RESP). Redis uses an event loop to handle ready network connections without dedicating a command-execution thread to every client. Core commands are normally executed serially on the main thread of an instance. Network input/output and background work can use other threads or processes; “Redis is single-threaded” is only a shorthand for the core execution model.
+The **event loop** picks up work from client connections that are ready. On one Redis instance, the main thread normally executes core commands one at a time. A slow command makes other clients wait. Networking and background tasks can use other threads or processes. The Redis serialization protocol (RESP) defines how clients send commands and how the server formats replies.
 
-**Memory and lookup.** Internally, dictionaries map keys to typed values. Looking up a known key avoids scanning the whole database. Redis chooses representations suited to the value's size and type: small aggregates can use compact encodings such as listpacks, while larger hashes use hash tables. A listpack stores small entries close together to reduce memory overhead. Exact encodings and thresholds are implementation details that can change across releases.
+In RAM, Redis uses a dictionary to find a value by its key. It can also choose a compact layout for the value itself. For example, a small hash can keep its fields close together in a *listpack* to save memory. A larger hash can use a hash table. The layout is internal. The application uses the same hash commands in either case.
 
 ### Why it is fast
 
-The active dataset is in random-access memory (RAM), many commands do a small amount of work, and the server can update a structure without sending the entire value to the client. Persistence can still add disk work. Network round trips, value size, command complexity, and load determine the latency an application actually sees.
+Redis can look up `product:42` directly in RAM. It can also change a value where it lives. To count a page view, the shop can send `INCR views:42` and get back the new total in one round trip.
 
-`GET` has constant-time key lookup, but transferring a large value still costs time. A sorted-set insertion with `ZADD` costs logarithmic work per member as the set grows. Commands that traverse large collections and long-running scripts can delay other clients on that instance. **In-memory does not mean every operation is constant time.**
+Finding the key for a `GET` takes about the same amount of work on average whether Redis holds a thousand keys or a million. Sending a large string still takes longer than sending a small one. Adding a member to a sorted set takes more work as the set grows. Reading an entire collection can keep other clients waiting.
 
-**Pipelining** sends several commands without waiting for each reply before sending the next. It reduces round trips; it does not make the commands one atomic transaction.
+When a client has several independent commands ready, **pipelining** lets it send them before waiting for the replies. This saves network round trips. Other clients' commands can still run between those operations.
 
 ## 2. Atomicity and transactions
 
-Suppose several application instances serve page `42`. Each page view should increase the shared counter `views:42` by one, regardless of which instance handles the request. The application sends this Redis command for each view:
+The mug's page has 10 views. Two shoppers open it at the same time, one through server A and one through B. If both servers read 10 and each writes back 11, the shop loses one view. Each server can instead ask Redis to add one to the value it holds.
 
 ```text
 INCR views:42
 ```
 
-If the counter is `10`, two successful increments return `11` and `12` in some order, leaving `12`. If the key is absent, `INCR` starts from zero. Redis performs the read, addition, and write as one **atomic operation**: competing clients cannot interleave their commands inside it.
-
-By contrast, if both applications read `10`, add one locally, and write `11`, one view is lost. Sharing the key is useful, but a sequence of individually atomic commands can still race.
+Redis reads the integer, adds one, and stores the result as one **atomic operation**. Another client's command can run only before or after that change. One caller gets `11`, the other gets `12`, and both views count. If the key is missing, the first `INCR` starts from zero and returns `1`.
 
 ### Choose where the decision runs
 
-A **Lua script** is custom code Redis executes next to its data. A **Redis Function** is reusable code loaded into Redis and called by name. Both can combine conditional logic and Redis commands without a client round trip between them. Keep the work bounded; the invocation cannot include a transaction in an external database or a call to a payment service.
+Sometimes an update needs more than one command. A Redis **transaction** lets one client queue commands with `MULTI` and run them together with `EXEC`. For a decision that depends on a value, the choice is where to read that value and act on it.
 
-| Mechanism | Use it for | Important boundary |
+| What needs to happen? | Mechanism | How it works |
 |---|---|---|
-| One command, such as `INCR` or `SET ... NX` | A change Redis already supports; `NX` sets only an absent key | Atomic execution does not guarantee survival after failure |
-| Short Lua script or Redis Function | Read Redis values, make a decision, and update them within one server-side invocation | Other clients cannot interleave commands; long execution delays them |
-| `MULTI` / `EXEC` | Queue a known set of commands, then execute them together | It does not protect reads made before the transaction |
-| `WATCH` plus `MULTI` / `EXEC` | Let application code decide from previously read values | Changes to watched keys abort execution; the application must retry |
+| Add one, or create a key only if it is absent | One command | `INCR` adds one. `SET key value NX` sets an absent key. Both changes are atomic. Either can still be lost after a crash. |
+| Run several commands already chosen by the client | `MULTI` and `EXEC` | Redis runs the queued commands in order, without serving another client's commands between them. |
+| Read a value, then let application code decide what to write | `WATCH` before the read, then `MULTI` and `EXEC` | Redis checks whether the watched key changed. If it did, the client can reread and decide again. |
+| Read, decide, and update entirely inside Redis | A short Lua script or Redis Function | Lua is a language Redis can execute on the server. A Function is loaded there and called by name. Other clients wait until the invocation finishes. |
 
 ### Why an earlier read needs protection
 
-The diagram compares a stale replacement, a watched transaction, and the direct increment already introduced above.
+Each of the three examples starts at 10. On the left, A calculates 11 before its transaction begins. B then increments the counter to 11. Even if A wraps its `SET views:42 11` in a transaction, the final count is still 11. A has saved an answer calculated from an old value.
 
 ![redis-transaction-choices.svg](images/redis-transaction-choices.svg)
 
-Suppose A reads `views:42 = 10` and calculates `11`. B then increments it to `11`. If A now queues `SET views:42 11` inside `MULTI` and calls `EXEC`, the result stays `11`. Redis isolates the queued commands during execution, but A's earlier read was outside that execution.
-
-`WATCH` registers keys to check before `EXEC`. This illustrative trace uses two connections; A keeps the same connection throughout:
+In the middle example, A asks Redis to watch the key **before** reading it. A and B below are separate client connections. The text after each arrow is Redis's reply.
 
 ```text
-Client A: WATCH views:42   -> OK
-Client A: GET views:42     -> "10"
-Client B: INCR views:42    -> 11
-Client A: MULTI            -> OK
-Client A: SET views:42 11  -> QUEUED
-Client A: EXEC             -> null (transaction aborted)
+A: WATCH views:42    → OK
+A: GET views:42      → "10"
+B: INCR views:42     → 11
+A: MULTI             → OK
+A: SET views:42 11   → QUEUED
+A: EXEC              → null
 ```
 
-No queued command from A runs, so the counter remains `11`. A must watch again, reread, and retry its decision. Watching does not lock the key: B can still write. Expiration and eviction can also invalidate a watch in current Redis. `EXEC` clears the watches after either success or abort.
+B was free to write. Its increment causes A's `EXEC` to skip the entire queue and clear the watch. A can watch again, read 11, and try its decision again. Expiration or removal under memory pressure can also invalidate the watch. For a plain counter, the example on the right is simpler. Each caller sends `INCR` and Redis uses the current value.
 
-For this plain counter, `INCR` already expresses the whole operation. Use `WATCH` when a decision needs application logic, or a short script when the decision can run entirely in Redis. A command rejected while queuing can abort the transaction; an error during execution does not roll back successful commands or prevent the other queued commands from running.
+A transaction can also encounter a command error. Redis can reject the whole queue if it finds a bad command while queuing. If a command fails *during* execution, the other queued commands still run and successful changes remain in place.
 
 ### Conditional string changes: `IFEQ` and `DELEX`
 
-**The `SET ... IFEQ` option and the `DELEX` command were introduced in Redis Open Source 8.4.0.** They provide simple compare-and-change operations without writing a script.
+Redis Open Source 8.4.0 introduced two shortcuts for acting on an expected string value. Read this example as “set the counter to 11 **if it equals** 10.”
 
 ```text
 SET views:42 11 IFEQ 10
 ```
 
-This replaces the string only if its current value is `10`. Without the `GET` option, success returns `OK`; a missing key or a mismatched value returns null and changes nothing. It compares the current value, so it cannot detect a change away from `10` and back again. Use `INCR` for an increment; value comparison is useful when a particular expected value should permit a replacement.
+The reply is `OK` if Redis makes the replacement. A missing key or a different string gives a null reply. This tests the value at that moment. If someone changed 10 to 9 and then back to 10, the condition would still pass.
 
-For conditional deletion, suppose `lock:report` contains a unique token identifying the worker that owns it:
+Suppose a worker has temporarily reserved a report by storing a unique token under `lock:report`. It can use its actual token in place of the placeholder below to release its own reservation.
 
 ```text
 DELEX lock:report IFEQ <unique-token>
 ```
 
-Replace the placeholder with that worker's token. Redis deletes the key only when its string value matches, returning `1`; a missing or mismatched key returns `0`. On older versions, perform the token comparison and deletion in one Lua invocation. A separate `GET` followed by `DEL` allows another owner to acquire the key between the check and deletion. Conditional `DELEX` rejects a non-string value.
+Redis returns `1` if it deletes the matching key, or `0` if the key is missing or holds a different string. The conditional form reports an error for a non-string value. On older versions, a short Lua script can compare and delete in one operation. Sending `GET` and `DEL` separately leaves time for another worker to take the reservation between commands.
 
 ### Atomicity has a location
 
-**Redis Cluster** spreads keys across servers using **hash slots**, numbered partitions of the keyspace. Ordinary multi-key commands, transactions, and scripts must keep their keys in the **same slot**. A **hash tag** places related keys together: `cart:{u42}` and `cart-version:{u42}` hash the shared `u42` part, so a transaction can access both.
+Redis Cluster divides keys among servers. It assigns each key to a numbered bucket called a **hash slot**. For ordinary multi-key commands, transactions, and scripts, related keys must share a slot. The names `cart:{u42}` and `cart-version:{u42}` use the same **hash tag**, `{u42}`, so Redis places both in the same slot.
 
-This does not create an atomic transaction across arbitrary slots or external systems. A successful Redis operation also says nothing by itself about disk persistence or whether another server received a copy. A client timeout is also ambiguous: the command may have executed even though its reply was lost. Blindly retrying `INCR` can increment twice. Design retries according to the operation's meaning; the next section addresses what survives failure.
+Saving an order in a separate database is a second operation outside the Redis transaction. A lost reply poses a different problem. If the network drops the reply to `INCR`, the shop cannot tell from the timeout whether Redis counted the view. Sending the command again could count it twice.
+
+**Atomicity and durability answer different questions.** When `INCR views:42` returns `12`, Redis has completed the increment without another command interrupting it. That reply alone tells the shop nothing about whether 12 has reached disk or another Redis server. A crash could still erase the last view.
 
 ## 3. Memory and durability
 
-Separate **how long a key remains available in memory** from **what data survives a failure**. Expiration and eviction govern live keys. Persistence records recovery data on disk; replication keeps another live copy. Neither alone determines what a replacement server will contain.
-
-A **primary** accepts writes for its data. A **replica** copies a primary's dataset. These roles let us distinguish the server handling a write from the server that might later replace it.
+If the server that returned `12` fails, can the shop recover all 12 views? That is a question of **durability**. A key can also disappear while Redis is running because its time is up or Redis needs the memory.
 
 ### Memory: expiration and eviction
 
-**Expiration** follows a key's time to live (TTL). Redis checks expiration when a key is accessed and also performs periodic active cleanup. Expired memory need not be reclaimed at the exact deadline, but an expired key is no longer valid for ordinary primary reads. A normal `SET` replacement removes an existing TTL unless expiry or `KEEPTTL` is supplied.
+**Expiration** follows the key's clock. With `EX 60`, the mug stops being available after a minute even if plenty of memory is free. Redis checks the deadline on access and also cleans up expired keys in the background. A fresh `SET` replaces the value and clears its old expiry unless the command supplies a new expiry or `KEEPTTL`.
 
-**Eviction** removes keys under memory pressure. With `maxmemory` configured, a cache policy might prefer approximately least recently used (LRU) or least frequently used (LFU) keys. An unexpired key can therefore disappear. `noeviction` instead rejects memory-growing writes when the limit is reached; it does not disable TTL expiration.
+**Eviction** follows memory pressure. With a `maxmemory` limit and an eviction policy, Redis can remove the mug after only ten seconds to make room for another write. A policy can favor keys used least recently (LRU) or least frequently (LFU). With `noeviction`, Redis rejects writes that need more memory once it reaches the limit. Keys with deadlines still expire.
 
-For a disposable product cache, a missing key can trigger a reload. For a session or queued job, losing the key may lose state the application still needs. Use separate Redis deployments when disposable-cache eviction and required-state retention need incompatible policies.
+Losing the mug's cached details costs another database lookup. Losing a signed-in user's session may force them to sign in again. Separate Redis deployments can give disposable copies and required state different memory policies.
 
 ### Durability: persistence, replicas, and failover
 
-**Failover** replaces an unavailable primary, typically by promoting a replica. First ask what reached disk, then what reached the server that will take over.
+**Persistence** saves data to disk so the same server can recover it after a restart. Consider a counter whose most recent snapshot holds 10. The application has since counted views 11 and 12.
 
-**Persistence records data on disk.**
+| Persistence choice | What happens on restart? |
+|---|---|
+| Redis Database (RDB) snapshots | Redis loads the last completed snapshot. If that snapshot holds 10, the two later increments are lost. |
+| Append-only file (AOF) | Redis reconstructs the data from the saved writes. With `appendfsync everysec`, a crash can lose roughly the latest second of writes. |
+| AOF with `appendfsync always` | Redis waits for writes to be synchronized to disk before replying. This improves local durability and adds time to writes. |
+| Persistence disabled | The server needs another copy or the original data source to rebuild its in-memory state. |
 
-| Choice | Mechanism | Main trade-off |
-|---|---|---|
-| Redis Database (RDB) snapshots | Save a point-in-time dataset | Recovery can lose changes made after the last successful snapshot |
-| Append-only file (AOF) | Record writes for reconstruction on restart | More disk work; durability depends on the synchronization policy |
-| AOF with `appendfsync everysec` | Normally synchronize approximately once per second | A crash can lose roughly the latest second of writes; this is not an end-to-end failover guarantee |
-| AOF with `appendfsync always` | Synchronize writes before replying, with possible batching | Stronger local disk durability at higher write cost |
-| Persistence disabled | Keep the dataset in memory only | A restart requires repopulation or recovery from another copy |
+**Replication** keeps a copy on another Redis server. The server that accepts the writes is the **primary**. A **replica** receives the changes asynchronously, so it can briefly show 11 while the primary shows 12. After a short disconnect it can catch up from changes the primary has kept. If those changes are gone, it needs a full copy.
 
-**Replication copies data to another server.** A primary sends its replication stream asynchronously. Replicas can lag, so reading from one can return an older value. On reconnect, a replica can use a replication ID and offset to request missing history from the primary's backlog. If that history is unavailable, Redis performs a full resynchronization.
-
-**An acknowledged write can still be lost during failover.** Suppose the primary replies successfully, fails before copying the update, and a replica without that update is promoted. Even a write persisted on the old primary is not automatically present on the promoted replica. Local disk durability and the contents of the replacement server are separate questions.
-
-Waiting for replica acknowledgments with `WAIT` reduces some loss risks but does not make Redis a strongly consistent store or prove disk persistence. Automatic failover also requires a controller and reachable participants; the next section compares Sentinel and Cluster. Backups on independent storage protect recovery history in ways live replicas do not.
+**Failover** means a replacement takes over serving requests. Suppose the primary confirms 12 and fails while its replica still holds 11. If that replica becomes the new primary, the shop will read 11, even if the old primary saved 12 to its own disk. With `WAIT 1 1000`, the client gives one replica up to 1,000 milliseconds to acknowledge its earlier writes on that connection. Redis returns how many replicas have acknowledged them. Waiting can reduce the risk of loss. Acknowledging receipt does not prove the write reached disk or that one of those replicas will take over.
 
 ### Capacity and operational checks
 
-Background snapshotting and AOF rewriting can use a child process and **copy-on-write**: unchanged memory pages are shared, but changed pages need extra copies. Budget memory for these copies and for buffers, not just application payloads.
+Leave room in memory for more than the keys themselves. While a child process writes a snapshot or rewrites an AOF, it initially shares memory pages with the main process. If the main process changes a shared page, the system must keep a separate copy. This **copy-on-write** behavior and network buffers can raise peak memory use.
 
-Monitor memory, evictions, latency, slow commands, replication lag, and persistence health. Decide in advance what the application does when Redis is slow, full, or unavailable: use timeouts, bounded retries, and a fallback appropriate to the data.
+The symptoms suggest where to look. For vanishing cache entries, check memory use and the eviction count. For slow replies, check command times. For recovery, check replica lag, persistence errors, and whether you can restore an independent backup. A replica will copy an accidental deletion too.
 
 ## 4. Deployment topologies
 
-Replication adds copies; sharding spreads different keys across servers. A **shard** owns a distinct portion of the keyspace. **High availability (HA)** means recovering service from component failures with limited interruption; it is separate from capacity and durability.
-
-The four diagrams compare the node arrangements. Persistence settings and the write-loss risks from the preceding section apply independently of the arrangement.
+A **topology** is the arrangement of Redis servers and their roles. **Replication** puts a copy of the same data on another server. Keeping the service available through failures is called **high availability**. **Sharding** divides different keys among servers. A **shard** is one such share. Decide first whether you need service to resume automatically after a failure, more room for data, or both.
 
 ### Single Redis instance
 
+The single red node holds all the keys.
+
 ![redis-deployment-standalone.svg](images/redis-deployment-standalone.svg)
 
-One server holds the data and handles reads and writes. Use it for development or workloads that can tolerate an interruption. Its failure stops access until it recovers or is replaced. Disk persistence can help restore the data, but it does not provide another live server.
+One instance holds every key and handles every request. It is a simple choice for development or for a cache that can be offline for a while. Persistence can help it recover its data. Clients still have to wait for it to restart or for a replacement to come online.
 
 ### Primary with a replica
 
+The arrow runs from the primary to the replica. Each new write travels in that direction.
+
 ![redis-deployment-replica.svg](images/redis-deployment-replica.svg)
 
-The replica adds another copy and can serve reads when lag is acceptable. Both nodes hold the same logical dataset; this topology adds no new shard. Replication alone does not provide automatic failover: use Sentinel, a managed controller, or manual intervention to promote a replacement and reconnect clients.
+Both servers hold the same set of keys, subject to replication lag. A replica can serve reads where a slightly older answer is acceptable, such as a product listing. If the primary fails, a person or a controller must promote a replica and direct clients to it. Replication alone leaves that work to you.
 
 ### Redis Sentinel
 
+The dark nodes are **Sentinels**, processes that monitor Redis. The dashed lines show monitoring. The solid arrows show data being copied to the replicas.
+
 ![redis-deployment-sentinel.svg](images/redis-deployment-sentinel.svg)
 
-Sentinel processes monitor the primary and replicas, agree on failure, and coordinate promotion. A configured **quorum** is the number of Sentinels needed to declare the primary unavailable; authorizing failover also requires a majority of Sentinels. A production design commonly uses at least three Sentinels in independent failure locations.
+Sentinel adds **automatic failover** for a dataset that fits on one primary. A configured number of Sentinels, called a **quorum**, must agree that the primary is down. A majority of all Sentinels must also authorize one Sentinel to lead the failover. It can then promote a replica. Three Sentinels in separate failure locations are a common setup.
 
-The dark Sentinel nodes do not store application keys or sit in the ordinary command path. A Sentinel-aware client discovers the current primary, then connects to that Redis data server. Use this model when the dataset fits one primary and you need automatic failover without sharding.
+A Sentinel-aware client asks Sentinel for the current primary's address. It sends `GET` and `SET` directly to that Redis server. The Sentinels themselves hold monitoring information.
 
 ### Redis Cluster
 
+The red servers in the left column are primaries. Each holds different keys. Follow a horizontal arrow to see the replica that copies that primary’s share.
+
 ![redis-deployment-cluster.svg](images/redis-deployment-cluster.svg)
 
-Each primary owns different **hash slots**, the numbered key buckets introduced under atomicity. Redis Cluster distributes 16,384 slots among primaries; the usual mapping is `CRC16(key) mod 16384`. A cluster-aware client routes commands to the owning primary and handles redirects as ownership changes. Each replica copies its own primary's slots.
+Redis Cluster divides 16,384 hash slots among its primaries. A cluster-aware client calculates the slot for a key and sends its command to the server that owns it. The usual calculation is `CRC16(key) mod 16384`, which converts the key name into a slot number. The client follows a redirect if ownership has moved. The dashed **gossip** links let nodes exchange information about membership and failures.
 
-The **gossip** connections exchange membership and failure information. Cluster provides its own failure detection and replica election, so it does not require Sentinel. Failover takes time and requires sufficient reachable primaries and suitable replicas. Optional replica reads can be stale.
+Cluster handles its own failover. It can promote a suitable replica with votes from a majority of primaries. Sharding adds capacity when traffic or data can be spread across **different keys**. One busy leaderboard is still one key on one primary. Giving many busy keys the same hash tag can concentrate the work there too.
 
-Use Cluster when different keys need more memory or command capacity than one primary can provide. Keep multi-key atomic operations in one slot. Too many keys sharing one hash tag can overload a shard; one huge or hot key also remains on one shard. Adding shards does not split the work inside that key.
-
-| Main requirement | Deployment to consider | What it does not add by itself |
+| What does the application need? | Topology | What to plan for |
 |---|---|---|
-| Simple setup; an interruption is acceptable | Single instance | Live redundancy |
-| Another copy; possibly stale read capacity | Primary plus replica | Automatic failover |
-| Automated failover for one dataset | Primary, replicas, and Sentinel | Sharding |
-| More capacity across different keys | Redis Cluster, with replicas for failover | Atomic transactions across arbitrary slots |
+| A simple, interruptible cache | Single instance | Requests lose access during a restart. |
+| A second copy or extra reads | Primary with a replica | Reads on the replica can lag. Promotion needs a person or controller. |
+| Automatic failover for one dataset | Primary, replicas, and Sentinel | The full dataset still needs to fit on one primary. |
+| More capacity across many keys | Redis Cluster, with replicas for failover | Choose key names so operations that must run together use the same slot. |
 
 ## 5. Placement: Redis, CDN, durable
 
-Choose the owner before choosing the cache. A **source of truth** is the authoritative record from which copies can be reconstructed. The distinction between these layers is the work each performs. Redis helps the backend find or update application state. A **content delivery network (CDN)** caches reusable **Hypertext Transfer Protocol (HTTP)** responses near users. A durable database or object store owns records and files that must remain recoverable.
+Opening the mug’s product page takes both a price and a photo. The database owns the product record, including the price used at checkout. Redis can hold a copy of frequently requested fields. An object store keeps the original product photo as a file. A **content delivery network (CDN)** can keep copies of the photo near shoppers and serve it over the web using the Hypertext Transfer Protocol (HTTP).
+
+The **source of truth** is the place whose answer the application trusts when copies disagree. In the diagram, follow the upper path for a public file and the lower path for a shopper's private cart. The browser sends its cart request to the backend’s **application programming interface (API)**. The backend looks up the cart in Redis.
 
 ![redis-versus-cdn.svg](images/redis-versus-cdn.svg)
 
-| Question | Redis | CDN | Durable database / object storage |
+| Question | Redis | CDN | Durable database or object store |
 |---|---|---|---|
-| Who normally accesses it? | Trusted backends, gateways, and workers | Browsers and other HTTP clients | Application services; authorized file clients where appropriate |
-| What is addressed? | Application key and typed value | HTTP response selected by a cache key, usually involving a URL | Record, document, event, or object |
-| What does it optimize? | Low-latency reads and mutations of shared state | Delivery latency and repeated origin traffic | Recovery, authoritative data, and durable files |
-| Good examples | Hot product fields, sessions, counters, scores, small jobs | Images, CSS, JavaScript, fonts, video segments, cacheable public pages or API results | Accounts, orders, inventory, payment records, originals, report files |
-| What happens when data changes? | The application updates or invalidates keys; TTL may expire them | Freshness rules, revalidation, versioned URLs, or explicit invalidation | The authoritative write is committed |
-| What if a copy disappears? | A cache can be rebuilt; a session, job, or lease has workload-specific consequences | Fetch a new copy from the origin | Restore or recover according to the storage design |
+| Who asks for data? | A backend using commands such as `GET` | A browser or other HTTP client requesting a URL | The service that owns a record or needs a file |
+| What is stored here? | A value under an application key, such as `product:42` | A reusable HTTP response, such as the bytes for `/mug-v3.webp` | Original records and files, such as prices, orders, and photos |
+| What does it do well? | Lets backends read and change shared values quickly | Serves copies near users and saves trips to the origin | Keeps the records and original files the application needs to recover |
+| Good examples | Sessions, counters, scores, frequently read product fields | Images, CSS, JavaScript, fonts, cacheable public pages | Orders, inventory, and payment records in the database. Original photos and reports in object storage. |
+| What happens when data changes? | The backend updates or deletes the cached value. A TTL can also expire it. | For a new photo, publish a versioned URL such as `/mug-v4.webp` and update the page link. For the same URL, use expiry, revalidation, or invalidation. | Commit the new record in the database or save the new file in object storage. |
+| What happens if data goes missing? | The effect depends on the key. A cache can be refilled. A missing session may require sign-in. | The CDN requests another copy from the origin. | Recovery depends on the store's durability and backups. |
 
 ### Backend state in Redis
 
-**Choose Redis for small, frequently accessed state that needs backend operations.** Prefer bounded collections and a defined lifetime or retention policy. Memory also pays for key names, objects, indexes, replicas, and buffers. Keep Redis on trusted network paths and use appropriate authentication, access control, and transport encryption. Storing a large image in Redis is technically possible, but usually a poor fit when the goal is file delivery.
+Redis fits small values that several trusted application servers need to read or change quickly. All of them can update the same view counter without fetching a whole product record. Allow only trusted clients to reach Redis, with authentication, access controls, and encrypted connections as appropriate. Budget memory for keys and their overhead as well as values.
+
+Redis can store a large image as a string of bytes. That makes poor use of RAM when shoppers only need to download the photo. Keep the original file in object storage, serve it through the CDN, and cache its URL alongside the product fields in Redis.
 
 ### Response and file delivery through a CDN
 
-**Choose the CDN for reusable responses and file bytes.** The **origin** is the server or object store from which the CDN obtains a response on a miss. The CDN holds copies; it is not the only home for an uploaded original. Public HTML and API responses can be cached too—“CDN” does not mean “images only.”
+The **origin** is where the CDN fetches a response when its cache has a miss. For a photo, the origin can be an object store. For a public product page, it can be the shop's web server. After a usable copy reaches the CDN, later shoppers can receive it without another origin request.
 
 ### Cache keys, access, and freshness
 
-**Treat cache keys as a correctness decision.** If a public product response varies by language or currency, configure the CDN key to distinguish those variants. Two requests with the same cache key must be allowed to receive the same cached response. Do not accidentally reuse a response across users or tenants.
+A CDN **cache key** decides which requests may reuse a response. If the shop serves the same product URL in euros and pounds, its CDN must distinguish the two prices, for example by including the currency in the cache key. Likewise, two shoppers asking for `/cart` must each receive their own cart.
 
-For a deliberately public response that may be reused by shared caches for 30 seconds, an illustrative header is:
+For a public product page, the shop might send this HTTP response header.
 
 ```http
 Cache-Control: public, max-age=0, s-maxage=30
 ```
 
-Here `s-maxage` controls shared caches; `max-age=0` makes the browser's cached response immediately stale. `private` forbids shared-cache storage while permitting private browser caching; `no-store` instructs caches not to store the response. `no-cache` permits storage but requires validation before reuse. Align the CDN configuration with the headers, particularly for authenticated endpoints.
+Here a shared cache such as a CDN can treat the response as fresh for 30 seconds (`s-maxage`). A browser's own copy becomes stale immediately (`max-age=0`). For personalized responses, `private` restricts storage to private caches such as the user's browser. `no-store` tells caches to skip storage altogether. `no-cache` allows storage but requires validation before reuse. The CDN configuration must honor the intended policy.
 
-**Private files can still use a CDN.** The backend can authorize a download and issue a signed URL or signed cookie, while restricting direct access to the origin. This is different from publicly caching a personalized API response. The Redis session and the file authorization decision remain backend concerns.
+A private file can still travel through a CDN if the backend checks access and issues a signed download URL or cookie, and the origin restricts direct access.
 
-**Layered caches need coordinated freshness.** Suppose Redis holds a product value for 60 seconds and the CDN caches the resulting response for 30 seconds. A response generated near the end of Redis's lifetime can extend the user's stale view toward 90 seconds. Invalidating Redis does not invalidate an already cached CDN response. Choose a freshness budget for the complete path.
+**Freshness adds up across caches.** Imagine the database price changes just after Redis caches the old price for 60 seconds. At second 59, the CDN misses and the backend builds a page from that old Redis value. The CDN may serve that page for another 30 seconds, until second 89. Expiring or deleting the Redis key helps future page builds. The existing CDN copy has its own deadline.
 
 ## 6. Patterns
 
-This section presents **eight pattern examples organized into four groups** by the job Redis performs and the consequence of losing its state. **Disposable copies**, **state held for a while**, **messaging**, and **coordination** are group names; the concrete patterns are numbered **1–8** beneath them. These groups organize the examples in this article, rather than define an exhaustive Redis pattern catalog.
+For each pattern, ask two questions. **What does Redis hold? What would the application do if that data disappeared?** The answers differ for a copy of a mug's price, a user's session, and a job someone is waiting for.
 
-Apply the placement rule from the previous section to each design: identify the authority, then decide what Redis holds and what the CDN may deliver.
-
-In every diagram the user reaches an API or gateway; the trusted backend issues Redis commands. Database and Redis updates are separate operations unless an explicit mechanism coordinates them.
-
-**How to read the numbers.** Numbers identify actions and replies in the example flow. Letter prefixes identify separate flows, such as login, a later read, or a download; follow each prefix independently. An arrow may summarize a request and its reply when the label says so. **Required** means needed for the stated behavior of this example. **Conditional** means required only when its condition holds, such as a cache miss. **Optional** means an optimization or a separate feature that the main operation can complete without. Numbering shows the illustrated order; the notes below each diagram explain branches and work that can run independently.
+The numbered arrows trace a request through the backend. Where there is a **gateway**, it receives client requests or connections and passes them on. Letters such as **L** for login and **R** for a later read mark separate flows.
 
 ### 6.1. Group: Disposable copies
 
-A missing copy can be rebuilt from its authority. Freshness and the load created by rebuilding are the main concerns.
+A disposable copy has an original elsewhere. If Redis loses the copy, the shop can still answer from the original.
 
 #### **Pattern 1. Cache-aside: accelerate repeated reads**
 
+When the mug is missing from the cache, the first shopper waits for a database read. The backend can leave a copy in Redis so the next shopper gets a faster reply. This is called **cache-aside** because the application manages the cache alongside the database.
+
 ![redis-cache-aside.svg](images/redis-cache-aside.svg)
 
-**Request sequence (diagram numbers).**
+**Request sequence.** Read **1–3** first. The shopper asks for product 42 and the API checks `GET product:42`. The reply determines the next step.
 
-- **1:** The shopper requests product `42` from the API.
-- **2 → 3:** The API sends `GET product:42`; Redis returns a value or a miss.
-- **Hit: 3 → 7.** The API returns the cached product. Steps **4–6 are skipped**.
-- **Miss: 3 → 4 → 5.** The API reads the product database and receives the authoritative record.
-- **6:** The API can store that record in Redis with `SET ... EX 60` for later requests.
-- **7:** The API returns the product to the shopper.
+- **Hit.** Go straight to **7** and return the cached product.
+- **Miss.** Read the database at **4–5**. The API can save a copy in Redis at **6**, then return the product at **7**.
 
-**Required and optional.** A database read (**4–5**) is required on a miss in this example. Filling Redis (**6**) is an optional performance step: a failed fill need not turn a successful database read into a failed response. The pictured flow fills before replying; an implementation may reply first and fill asynchronously. A cache hit requires neither a database read nor another fill. Redis failure is a separate error case, handled by the bounded fallback policy below.
+**Required and optional.** A miss needs the database read. Filling Redis is optional for this shopper. If the fill fails after the database answered, the shopper can still see the mug.
 
-**Redis data.** Store a compact, frequently requested record such as `{"name":"Mug","price":12,"imageUrl":"/mug-v3.webp"}`, with an illustrative TTL of 60 seconds. Include tenant, language, or other relevant dimensions in the key when the result varies by them.
+**Redis data.** A small string such as `{"name":"Mug","price":12,"imageUrl":"/mug-v3.webp"}` with a 60-second TTL. Include currency in the key if the price varies by currency.
 
-**Placement.** The database owns catalog records and checkout prices; Redis holds a replaceable copy and image URL. Image bytes stay in object storage and reach users through the CDN. A public product response can also use the CDN when its freshness and variation rules permit.
+**Placement.** The database owns the catalog and the price used at checkout. The CDN can deliver the photo from object storage. Redis only needs its URL.
 
-**Main trap.** After a database write, invalidate or refresh the cached copy. TTL alone allows stale values until expiry. Even “commit, then delete” can race with an older read that fills the cache afterward. Use version-aware fills or coordinated invalidation when stronger freshness is required; validate correctness-sensitive data at its authority.
+**Main trap.** If the price changes, the cached copy can show the old price. Even deleting the key after a database update has a race. A reader that fetched the old price just before the update might fill Redis just after the deletion. Check the price at its source for checkout. When freshness matters elsewhere, the application can use record versions to reject older fills.
 
-A **cache stampede** occurs when many requests miss the same popular key together. Coalesce equivalent loads and consider TTL jitter or early refresh. Cache unavailability should trigger a bounded fallback, since sending every request directly to the database can overload it.
+If many shoppers miss the same popular key at once, all of them may hit the database. This is a **cache stampede**. Letting concurrent requests share one database lookup limits the load. During a Redis outage, also limit how many requests can fall back to the database at once.
 
 ### 6.2. Group: State Redis holds for a while
 
-Sessions and quotas are active operational state; a leaderboard is a derived view maintained over a season. Their useful lifetime is bounded by the application, but they are not equally disposable: losing a session may log someone out, losing a quota counter may admit extra requests, and a ranking needs source events to be rebuilt.
+A session represents a signed-in user. A quota counter represents requests already used. A leaderboard represents scores from the current season. All three have a useful lifetime, but losing each has a different effect.
 
 #### **Pattern 2. Shared sessions: any application instance can recognize the user**
 
+A shopper signs in through server A and opens their account through server B. A **session** lets B recognize the shopper from a cookie containing a random session ID. The user's private session data stays on the server.
+
 ![redis-sessions.svg](images/redis-sessions.svg)
 
-**Request sequences (diagram numbers).** **L** is login; **R** is a later request using the resulting session.
+**Request sequences.** Follow the login and later visit separately.
 
-- **L1 → L2 → L3:** The browser submits credentials. The backend loads the account record and verifies the credentials against it.
-- **L4 → L5:** Only after successful verification, the backend creates a session with an expiry in Redis and receives confirmation.
-- **L6:** The backend returns the opaque session ID in a cookie.
-- **R1 → R2 → R3:** On a later request, the browser sends the cookie and URL. Any backend instance reads the session; Redis returns session data or reports it absent.
-- **R4:** A valid session permits the backend to continue authorization and return the private page. An absent or expired session leads to sign-in instead.
+- **Login (L1–L6).** The backend verifies the credentials against the account database. After verification it creates a Redis session with an expiry, waits for Redis to confirm storage, and sends the ID to the browser in a cookie.
+- **Later visit (R1–R4).** The browser sends the cookie. Any backend can look up the ID in Redis and check that the user may access the requested page. A missing or expired session sends the shopper back to sign-in.
 
-**Required and optional.** Login verification and successful session creation are required before issuing the new session cookie in this design. A later protected request must validate its session, but **does not repeat L1–L6 or read the account database merely to recognize the user**. Failed login stops before session creation. Refreshing an idle timeout is optional policy, not an automatic part of every read; if enabled, it must respect any absolute session lifetime. A missing cookie can be rejected without a Redis lookup.
+**Required and optional.** A protected request needs a valid session. Reading the session does not automatically extend its lifetime. The shop may choose to refresh an idle timeout on activity and still enforce an absolute deadline measured from login.
 
-**Redis data.** A key such as `session:s8` can hold `userId=u42`, creation time, expiry, and small session-specific state. Apply an explicit lifetime; if activity extends an idle timeout, also define any absolute lifetime. Delete the session on logout. Passwords do not belong in the session payload.
+**Redis data.** A key such as `session:s8` can hold a user ID and login time. The backend sets the TTL on creation and deletes the key on logout.
 
-**Placement.** Accounts, password hashes, orders, and durable preferences stay in the database. Login-page assets can use the CDN; personalized responses and session cookies must not become publicly reusable cache entries.
+**Placement.** The database owns accounts and password hashes. The CDN can serve shared login-page assets. The shopper's private account page needs its own cache controls.
 
-**Main trap.** A session is not always a rebuildable cache entry. Losing it may log a user out; losing a logout deletion during failover can undermine revocation. Choose persistence and failover behavior to match that consequence, and verify security-sensitive authority when needed. Concurrent session updates also need atomic field changes or concurrency control.
+**Main trap.** Losing a session can sign someone out. Losing a logout deletion during failover can have the opposite effect. A promoted replica may still recognize the old session. Choose recovery and revocation rules with both outcomes in mind.
 
 #### **Pattern 3. Rate limiting: share a quota across gateways**
 
+Suppose a user may make 100 requests per minute. If a request reaches gateway B after 100 have already passed through A, B needs to see that the user has spent the quota.
+
 ![redis-rate-limiting.svg](images/redis-rate-limiting.svg)
 
-**Request sequence (diagram numbers).**
+**Request sequence.** At **1–3**, the gateway asks Redis to check and update the shared counter. If Redis allows the request, **4A–6A** forward it to the backend and return its reply. If the limit is reached, **4B** returns HTTP `429 Too Many Requests`. The backend receives only allowed requests.
 
-- **1:** The user sends an API request to a gateway.
-- **2 → 3:** The gateway runs an atomic Redis operation that checks and updates the shared quota, then receives an allow/deny decision.
-- **Allowed: 4A → 5A → 6A.** The gateway forwards the request, receives the backend result, and returns it to the user.
-- **Denied: 4B.** The gateway returns HTTP `429 Too Many Requests`; **4A–6A do not run**.
+**Required and optional.** Every gateway must check the same quota before forwarding. A short Lua script can check the limit, count an allowed request, and set expiry together. If a client instead sends `INCR` and crashes before `EXPIRE`, the counter can remain in memory indefinitely.
 
-**Required and optional.** The quota decision must precede forwarding on the normal Redis-backed path. Allow and deny are mutually exclusive branches, not two optional steps that can both be skipped. Each gateway must use the shared quota to enforce the shared limit. Redis unavailability needs an explicit fallback policy; it is not an implicit permission to forward.
+**Redis data.** A fixed window uses one counter per user and period, such as `rate:u42:minute-123`. The next minute gets a new key. Another design, a **token bucket**, stores a balance that refills over time and spends a token on each allowed request.
 
-**Redis data.** A simple fixed-window design stores a count under a key such as `rate:u42:minute-123`, with an expiry. An alternative token bucket stores remaining tokens and the last refill time. The limit-check and state change must form one atomic Redis operation, such as a short script. Separate `INCR` and `EXPIRE` calls can leave a counter without expiry if the client fails between them.
+**Placement.** The database owns the user's plan and its 100-request limit. Redis tracks usage in the current window. Some CDNs can also enforce limits at the edge, separately from caching responses.
 
-**Placement.** The database owns subscription plans and contractual quotas; Redis holds active enforcement state. A CDN's edge rate limiter is a separate enforcement mechanism from its HTTP response cache.
-
-**Main trap.** Fixed windows allow bursts around a window boundary. Also decide what happens when Redis is unavailable: fail open to preserve access, fail closed to enforce the restriction, or use a conservative local fallback. Lost counter updates during failover can loosen enforcement, so a Redis quota alone is not a billing ledger.
+**Main trap.** A user could send 100 requests at the end of one minute and 100 at the start of the next. Both windows obey the rule. Also decide what an unreachable Redis means for this endpoint. A gateway can allow requests, reject them, or temporarily apply a stricter local limit. Failover can lose recent counts, so keep billing records separately.
 
 #### **Pattern 4. Derived views: leaderboards and counters**
 
+A **derived view** is data calculated from records kept elsewhere. A game can save match results once and maintain a Redis ranking so visitors can see the leaders without recalculating every player's score.
+
 ![redis-leaderboard.svg](images/redis-leaderboard.svg)
 
-**Request sequences (diagram numbers).** **W** writes a score; **R** reads the ranking in a separate request.
+**Request sequences.** Follow **W1–W6** for a score submission. The service validates the result, commits it to the database, updates Redis, and replies to the player. Follow **R1–R4** for a separate visitor who asks for the current leaders.
 
-- **W1:** A player submits a result; the game service validates it.
-- **W2 → W3:** The service records the durable event and waits for the database commit to succeed.
-- **W4 → W5:** It updates the derived Redis sorted set with `ZADD` and receives the command result.
-- **W6:** The service confirms the saved result to the player.
-- **R1 → R2 → R3 → R4:** A user separately requests the top players; the service runs `ZRANGE`, receives ranked data, and returns it.
+**Required and optional.** Save the result before updating the ranking. If a short delay is acceptable, the game can confirm the saved result after **W3** and update Redis at **W4–W5** in the background.
 
-**Required and optional.** The durable commit is required before publishing its derived score in Redis. A ranking read **does not require that reader to submit a score first**. The diagram shows a synchronous Redis update; if delayed rankings are acceptable, **W4–W5 may run asynchronously**, and W6 can confirm the durable save after W3. Updating the view is still necessary for it to reflect the event eventually. An outbox is one way to make that later update recoverable; it is not an extra round trip required on every ranking read.
-
-**Redis data.** `board:season9` maps each player ID to a score. For example, these are Redis command examples for a client or an interactive Redis command-line interface (CLI), not shell commands:
+**Redis data.** These commands set two players’ scores and ask for the top ten. Positions start at zero. `REV` (Redis 6.2+) reads from highest to lowest and `WITHSCORES` includes each player's score.
 
 ```text
-ZADD board:season9 950 player7
+ZADD board:season9 950 player7 880 player2
 ZRANGE board:season9 0 9 REV WITHSCORES
 ```
 
-The second command returns up to ten members from highest score to lowest, including their scores. For a simple count, use a string counter and `INCR`; a sorted set is useful when ordering or ranks matter.
+If those are the only players, Redis returns `player7` with 950 first, then `player2` with 880. The sorted set answers “Who ranks first?” For “How many matches have we played this season?”, a single string counter is enough. Run `INCR matches:season9` once per completed match.
 
-**Placement.** Match results and scoring evidence stay in a database or durable event log so the ranking can be rebuilt. The CDN serves avatars, game assets, and optionally a briefly cached public ranking snapshot.
+**Placement.** The database or a durable event log keeps the match results needed to rebuild the ranking. The CDN can serve player avatars or a briefly cached public ranking.
 
-**Main trap.** A database commit and a Redis update are not atomic together. A **transactional outbox** can store a pending update event in the same database transaction, then let a worker apply it to Redis. Handle retries and out-of-order events; replaying an increment twice inflates a score. One enormous leaderboard is still one Redis key on one shard.
+**Main trap.** The game can crash after saving the result and before updating Redis. A **transactional outbox** covers that gap. The database saves the result and a “ranking update due” record in one transaction. A worker later reads that record and updates Redis. The worker must handle repeats and older events arriving late. Applying the same score increase twice would inflate the ranking.
 
 ### 6.3. Group: Messaging
 
-Choose whether a message is only a live notification or retained work that consumers must recover and acknowledge.
+A chat notification is useful while a user is online. An export job still needs a worker even if every worker disconnects for a minute. Pub/Sub delivers live notifications. A stream keeps jobs available for workers to pick up later.
 
 #### **Pattern 5. Pub/Sub: deliver live notifications to connected subscribers**
 
+**Publish/subscribe (Pub/Sub)** lets a sender publish to a named channel. Redis forwards the message to clients listening to that channel at the time. In the diagram, a gateway subscribes to `chat:room:9` at **S1** and keeps the subscription open.
+
 ![redis-pubsub.svg](images/redis-pubsub.svg)
 
-**Request sequence (diagram numbers).**
+**Request sequence.** A user sends “Hello.” The API checks room access and saves the message in the chat database (**1–3**). After the database confirms the save, the API publishes the message ID (**4**). Redis sends it to subscribed gateways (**5**), which can push it to connected users over an open WebSocket connection (**6**).
 
-- **S1 — Setup:** A gateway subscribes to `chat:room:9` before it can receive that channel's live events. This subscription is kept open across messages.
-- **1 → 2 → 3:** The sender submits a message. After checking room access, the API stores it and receives confirmation that the history commit succeeded.
-- **4:** The API publishes the notification only after that commit.
-- **5 → 6:** Redis pushes the event to currently subscribed gateways; they forward it to connected users over WebSocket connections.
-- **A1 → A2 → A3 → A4 — Separate attachment request:** A user requests an attachment from the CDN. On a cache miss, the CDN requests the file from object storage (**A2**) and receives its bytes (**A3**); it then delivers the bytes to the user (**A4**). A usable CDN cache hit skips A2–A3.
+**Required and optional.** Saving first means that even a user who misses the live notification can find “Hello” in the room history. Downloading an attachment is a separate request (**A1–A4**). On a CDN hit, the download skips the trip to object storage (**A2–A3**).
 
-**Required and optional.** **Commit before publish** is required for the durable chat behavior shown here; Redis Pub/Sub itself does not require a database. Receiving a live event requires an active subscription, and reaching the user also requires their connection. Offline users skip live delivery and recover through saved history. Attachments are optional and do not gate text-message publication. Use an outbox if the application must recover publication after a crash between **3 and 4**; it does not add subscriber replay to Pub/Sub.
+**Redis data.** The channel carries a small event, such as `{"messageId":84}`. Delivery is **at most once** for a subscription. A gateway that was disconnected when the event arrived cannot ask the channel to replay it.
 
-**Redis data.** The channel carries a small message or a message ID and room ID. A Pub/Sub channel is not a retained key containing a durable message history. Redis Pub/Sub provides **at-most-once delivery**: a disconnected or failing subscriber can miss the message permanently.
+**Placement.** The database owns chat history. Object storage keeps attachments, and the CDN can deliver them to authorized users.
 
-**Placement.** The database owns chat history; object storage owns attachments delivered through the CDN with appropriate access controls. Returning users fetch missed history from the backend.
-
-**Main trap.** Pub/Sub is suitable for live hints when clients can recover current state; it is not a reliable job queue. Persisting history and publishing are separate operations, so use an outbox if reliable eventual publication matters. A successful `PUBLISH` does not mean a user's device received or displayed the message. In Redis Cluster, ordinary `PUBLISH` propagates each message to every node over the cluster bus, so adding shards does not limit that broadcast cost. **Sharded Pub/Sub**, introduced in **Redis 7.0**, uses `SSUBSCRIBE` and `SPUBLISH` with channels mapped to hash slots, restricting propagation to the owning shard's primary and replicas while retaining Pub/Sub's at-most-once delivery.
+**Main trap.** A successful `PUBLISH` gives no confirmation from a user's device. If the API crashes between saving and publishing, an outbox can help it publish later. Offline users still need the saved history. In Cluster, ordinary Pub/Sub broadcasts across the cluster. **Sharded Pub/Sub** (Redis 7.0+) uses `SSUBSCRIBE` and `SPUBLISH` to limit that traffic to the shard responsible for the channel. Delivery remains at most once.
 
 #### **Pattern 6. Streams and consumer groups: process background work**
 
+A **stream** keeps entries that workers can read later. A **consumer group** lets several workers share the work and tracks which entries they have received. If a worker crashes halfway through an export, another worker can reclaim its pending job. With a plain list, `RPOP` would already have removed the job. To recover it using lists, a worker can use `LMOVE` to move the job into a processing list and remove it after success. The application must also requeue abandoned jobs.
+
+In the export diagram, follow the numbered arrows from the request to the finished file. The group already exists when the workers begin reading.
+
 ![redis-streams.svg](images/redis-streams.svg)
 
-**Request sequence (diagram numbers).** The consumer group is created before workers start reading it.
+**Request sequence.**
 
-- **1 → 2 → 3:** The user requests an export. The API saves the durable job request, then appends a small entry with `XADD`.
-- **4:** The API returns an accepted job ID; this does not mean the report is ready.
-- **5:** A worker calls `XREADGROUP` and receives a job. Processing can start once **3** succeeds; it need not wait for the user to receive **4**.
-- **6 → 7 → 8:** The worker creates and stores the report, commits its successful outcome and file reference, then calls `XACK`.
-- **P1 → P2 → P3 — Separate status request:** The user polls the API; the API reads durable job status and returns it, including an authorized link when ready. Polling may happen while the job is running.
-- **D1 → D2 — Optional download:** When the user requests the finished file, the CDN fetches origin bytes on a miss (**D1**) and delivers the report (**D2**). The download request itself is omitted from these arrows; a usable CDN hit skips D1.
+- **Submit (1–4).** The API saves job 42 in the database, appends a small entry to `jobs:exports` with `XADD`, and returns the job ID. The ID lets the user check on an export that may still be running.
+- **Process (5–8).** A worker receives the entry with `XREADGROUP`, writes the report to object storage, and commits the file reference and ready status to the database. Only then does it acknowledge the delivery with `XACK`.
+- **Check or download (P1–P3, D1–D2).** The user can check the status at any time. Once the file is ready, an authorized user can download it through the CDN. The CDN fetches the file from storage on a miss.
 
-**Required and optional.** In this recoverable export design, save the file and successful outcome **before acknowledging the job**. If processing fails, do not perform success acknowledgment; retry or reclaim pending work. The database save and `XADD` are separate writes, so reliable eventual enqueueing needs an outbox or another recovery mechanism. Polling and downloading are optional user actions and do not control whether workers finish or acknowledge. The ready status can become visible after **7**, even if **8** has not yet completed. A CDN is a delivery choice, not a Stream requirement.
+**Required and optional.** A worker can start as soon as the stream entry exists. It can finish even if the user never checks the status. Saving a job and appending to Redis are separate writes. An outbox lets the application recover a saved job that still needs to be added to the stream.
 
-**Redis data.** `jobs:exports` contains entries with `jobId`, `userId`, report parameters, or an input-object reference. A stream retains entries and IDs. The group's **pending entries list (PEL)** tracks deliveries that have not yet been acknowledged. Different groups can consume the same stream independently.
+**Redis data.** The stream entry can hold just a job ID and a reference to the input. The group's **pending entries list** tracks deliveries waiting for acknowledgment. `XACK` removes the delivery from that list. The entry remains in the stream for later reads. Trimming the stream removes old entries. Other groups can read the same stream independently.
 
-**Placement.** Large inputs and reports stay in object storage. Keep job requests and business outcomes in the database when work must be recoverable after Redis data loss. A private export can use an authorized, short-lived CDN download URL.
+**Placement.** The database owns the request and its outcome. Object storage owns the report bytes. Choose retention and persistence for the stream so required work can survive an outage or be reconstructed.
 
-**Main trap.** If a worker dies after producing a result but before acknowledging it, another worker may repeat the job. Reclaim abandoned pending work with a mechanism such as `XAUTOCLAIM`, and make processing **idempotent**: repeated execution must not produce additional business effects. Retained entries, acknowledgments, and retries can support at-least-once processing; they do not guarantee exactly-once external effects.
-
-`XACK` removes pending-delivery bookkeeping, not the stream entry itself. Define trimming, retention, retry limits, and failed-job handling. Persistence, replication, and eviction choices still determine whether the stream survives failures. Avoid evicting queues that contain required work.
+**Main trap.** A worker can save the report and crash just before `XACK`. Another worker can reclaim an idle pending entry with `XAUTOCLAIM` (Redis 6.2+) and receive job 42 again. This is how **at-least-once processing** can repeat work. Make processing **idempotent**, meaning that a retry produces the same business outcome. For example, record a single completed report per job ID and return that report on a retry. Define when to retry or set a failed job aside.
 
 ### 6.4. Group: Coordination
 
-Use shared state to recognize retries or reduce overlapping work. Decide where the business effect is made authoritative; a Redis claim alone cannot commit an external operation.
+Sometimes two requests refer to one intended action. For an order, charging twice would be a serious error. For a report, doing the same calculation twice may just waste time. That difference determines how much protection is needed.
 
 #### **Pattern 7. Idempotency: make repeated API requests safe**
 
+A shopper orders one mug. The shop saves order 901, but the connection drops before the shopper sees the confirmation. The client retries with the **same request ID**, `req7`, so the shop can recognize the same purchase and return order 901 again.
+
 ![redis-idempotency.svg](images/redis-idempotency.svg)
 
-**Request sequence (diagram numbers).**
+**Request sequence.** The client submits `POST /orders` with its request ID (**1**). The API checks Redis for a matching completed result (**2**). A hit returns order 901 at **5**. On a miss, the database finds the saved order or creates it and records the request ID in the same transaction (**3**). The API can cache that confirmed result (**4**) and return it (**5**).
 
-- **1:** The user submits or retries `POST /orders` with the same request ID, `req7`. The API scopes it to the user and derives the request fingerprint for comparison with any saved attempt.
-- **2:** The API looks for a completed matching response in Redis. A matching cache hit goes directly to **5**.
-- **3 — Cache miss:** The API consults the database. It either returns the existing matching outcome or creates the order and its unique idempotency record in one transaction. Concurrent attempts must resolve through that uniqueness rule.
-- **4:** After the durable outcome is known, the API may cache it in Redis with an expiry.
-- **5:** The API returns the recorded outcome, such as order `901`.
-- **D1 — Separate asset delivery:** The CDN can deliver static checkout files independently; this is not part of creating or deduplicating an order.
+**Required and optional.** The database enforces a unique pair of user ID and request ID. Even if two copies of the request arrive together, only one can create an order for that pair. The Redis lookup and fill are optional. Reusing the same ID with a different order should produce an error.
 
-**Required and optional.** The atomic durable record is required when creating a new order; a Redis claim cannot replace it. **2 and 4 are optional accelerators**: without Redis, go directly to the database. With Redis enabled, a cache miss requires 3, while a completed matching hit skips 3–4. A fingerprint mismatch must be rejected; an in-progress hint is not a completed response and must not trigger another order. Retries are conditional on the client's need, but must reuse the same ID for the same logical operation. Static asset delivery is independent.
+**Redis data.** `idempotency:u42:req7` can hold the saved order ID and a **request fingerprint** that describes the inputs, such as the mug ID and quantity. Set a TTL on this cached result. The API checks the fingerprint before returning a saved result. A request still in progress has no completed response to return.
 
-**Redis data.** Cache an in-progress hint or completed response under a scoped key such as `idempotency:u42:req7`, including a request fingerprint, result ID, and expiry. A **request fingerprint** summarizes the original input so reusing the same ID for a different order can be rejected. Redis makes repeat lookups fast and can reduce concurrent duplicate work.
+**Placement.** The order and the record that prevents duplicates belong together in the database. The CDN can serve checkout scripts and styles (**D1**). Each confirmation belongs to the shopper who placed the order.
 
-**Placement.** The database enforces uniqueness for `(user_id, request_id)` and commits that record with the order in one transaction. If Redis loses its copy, the API consults this authority. Checkout assets can use the CDN; one user's order response cannot be shared with others.
-
-**Main trap.** `SET ... NX EX ...` in Redis followed by an unrelated database write leaves crash windows. The Redis key can expire or disappear after the order succeeds. Use Redis as an accelerator; make the durable uniqueness rule the authority. Define how long retries are recognized. External payments need their own idempotency contract because the database transaction cannot atomically include the payment provider.
+**Main trap.** A Redis key created with `SET ... NX` can disappear after the order is saved. If it were the only record of `req7`, a retry could create another order. Keep the durable record for the full period in which the shop accepts retries. A payment provider needs its own way to recognize a repeated charge because it runs outside the order database transaction.
 
 #### **Pattern 8. Short-lived locks: reduce duplicate recomputation**
 
+Suppose a popular report drops out of the cache and several workers try to rebuild it. A **lease** gives one worker a temporary claim. Other workers can wait briefly and look for the result instead of repeating the calculation immediately.
+
 ![redis-locks.svg](images/redis-locks.svg)
 
-**Request sequence (diagram numbers).** This flow starts when the cached report is missing.
+**Request sequence.** After the cache miss (**1**), each worker can try to acquire the lease (**2**). The winner (**3**) requests the report inputs and receives them from the database (**4a–4b**), rebuilds the summary, and fills the cache (**5**). It then tries to release its lease (**6**). Other callers can read and return the cached summary (**7–8**).
 
-- **1 → 2:** A user requests the report; after the cache miss, a backend worker attempts `SET lock:report <unique-token> NX PX 30000`.
-- **3 — Lease acquired:** Only a worker that acquires the lease enters the rebuild branch. The lease-holder icon represents that selected backend worker. Other workers wait briefly, retry the cache, or use a stale result if policy permits.
-- **4a → 4b:** The holder sends a read request to the database (**4a**) and receives the authoritative inputs (**4b**). These are the request and reply of one database exchange.
-- **5:** After receiving the inputs, the holder recomputes the report and fills the result cache.
-- **6:** After finishing, the holder attempts an atomic token-checked release.
-- **7 → 8:** The API obtains the cached summary and returns it to the user.
-- **D1 → D2 — Optional file download:** A separate request can retrieve a generated file through the CDN. D1 fetches origin bytes only on a miss; D2 delivers the file. The download request is implicit.
+**Required and optional.** A cache hit skips the lease entirely. A worker that loses the claim can retry the cache or serve an older result if the application permits it. Once the winner has cached the summary, readers can use it even before release. If the winner crashes, the lease eventually expires.
 
-**Required and optional.** A cache hit skips lease acquisition and recomputation. A failed lease attempt skips the holder's **4a, 4b, 5, and 6**; the caller must follow its wait/retry/stale policy. Filling the cache before releasing normally lets waiting callers reuse the result. **Early release is best effort**: expiry eventually removes the lease, but any explicit release must compare the token atomically. Reading a ready result at **7** need not wait for release **6**; the holder can also return its computed value without rereading Redis. The separate file download is optional. The lease reduces duplicate work but cannot guarantee that only one worker remains active after expiry or failover.
+**Redis data.** `SET lock:report <unique-token> NX PX 30000` means “set this key only if it is absent, with a lifetime of 30,000 milliseconds.” Each acquisition uses a fresh random token. On Redis 8.4+, `DELEX lock:report IFEQ <unique-token>` deletes the lease only if that token still matches. On earlier versions, a short Lua script can do the same. Only Redis checks this token when releasing the lease. Its random value carries no acquisition order, and the database never checks it on a write.
 
-**Redis data.** Acquire `lock:report` with `SET lock:report <unique-token> NX PX 30000`. `NX` means only if the key does not exist; `PX 30000` sets a 30-second lifetime. The token identifies that acquisition. On Redis 8.4 or later, release it with `DELEX lock:report IFEQ <unique-token>`; older versions can use a short Lua script that atomically compares the token and deletes only a match. An unconditional `DEL` could delete a newer owner's lock.
+**Placement.** The database owns the report inputs. Redis holds the lease and the cached summary. A separately requested report file can go from object storage to the CDN and then to the user (**D1–D2**).
 
-**Placement.** The database owns report inputs. Redis holds the lease and cached result or result reference. Large generated files stay in object storage and can use the CDN.
+**Main trap.** Worker A can pause for longer than 30 seconds. Its lease expires, B acquires a new one, and A wakes up while B is still working. Both can still produce a result. Failover can also lose a lease. Use this design where overlap is acceptable.
 
-**Main trap.** A **lease** grants ownership only for a limited time. A paused worker can resume after expiry while another worker is working. Asynchronous failover can also lose a lock and allow overlap. This example tolerates duplicate computation; it does not protect a financial invariant. Correctness-sensitive updates need an authoritative transaction or a suitable coordination protocol with **fencing**, where the protected resource rejects stale owners. A random lock token alone is not a fencing token.
+When a stale writer could corrupt data, the database must enforce which writes it accepts. It can check the record’s version in the transaction that updates it. Another option is **fencing**. A fencing token increases with each new lease, and the worker includes it in every write to the protected resource. If the database has accepted B’s write with token 42, it rejects A’s later write carrying 41. The random token used by `DELEX` alone cannot provide that protection.
 
-## 7. Recall
+## Check your understanding
 
-**§1:** Redis keeps shared typed values in RAM and executes commands beside them. **§2:** Atomic changes need a suitable command, script, or protected transaction; sharing keys alone does not prevent races. **§3:** TTL and eviction govern live keys; persistence and replication address different recovery risks. **§4:** Replicas add copies, Sentinel automates failover, and Cluster shards keys. **§5:** Redis serves backend state, a CDN delivers reusable HTTP responses, and durable stores own recoverable records and files. **§6:** Choose patterns by state ownership, lifetime, and the consequences of staleness, loss, or repeated work.
+1. The shop often changes the mug’s price on its own. Which Redis type would let it update the price while leaving the name and photo URL in place?
+
+   <details>
+   <summary>Answer</summary>
+
+   A hash gives each product field its own name. For example, `HSET product-fields:42 price 14` changes the price under that key and preserves the other fields.
+
+   </details>
+
+2. A page has 10 views. Two servers each read 10, add one, and write back 11. What command should each server send so the final count is 12?
+
+   <details>
+   <summary>Answer</summary>
+
+   Each sends `INCR views:42` once. Redis adds one to the value it holds when each command runs. The first increment takes the count to 11 and the second takes it to 12.
+
+   </details>
+
+3. A primary saves a counter value of 12 to disk and confirms the write. It then fails. How could the shop read 11 after failover?
+
+   <details>
+   <summary>Answer</summary>
+
+   The replica may still have held 11 when it took over. Saving 12 to the primary’s disk protects that server’s local copy. Sending 12 to the replica is a separate step.
+
+   </details>
+
+4. The shop’s data fits on one primary with room to spare. It already has a replica. What could it add so the replica takes over automatically if the primary fails?
+
+   <details>
+   <summary>Answer</summary>
+
+   Redis Sentinel can monitor the primary and replicas and coordinate promotion when the primary fails. A Sentinel-aware client can then discover the new primary and reconnect to it.
+
+   </details>
+
+5. The shop corrects the mug’s price in its database and deletes the old Redis entry. A shopper still sees the old price on a public page served by the CDN. Where could that price be coming from?
+
+   <details>
+   <summary>Answer</summary>
+
+   The CDN may still have a complete page built before the correction. It can serve that page until its own freshness period ends. Deleting the Redis entry affects the next backend lookup, while invalidating the CDN copy lets the shop refresh the page sooner.
+
+   </details>
+
+6. The shop saves order 901, but the shopper’s connection drops before the confirmation arrives. By the time the client retries, the cached response in Redis has expired. How can the shop return order 901 without placing a second order?
+
+   <details>
+   <summary>Answer</summary>
+
+   The client retries with the same request ID. The shop looks up that ID for the same user in the order database. Because it saved the unique request record and the order in one transaction, it can check that the order details match and return the original confirmation.
+
+   </details>
 
 # Sources
 
@@ -472,6 +492,7 @@ Use shared state to recognize retries or reduce overlapping work. Decide where t
 - [Redis keys and values: naming conventions and expiration](https://redis.io/docs/latest/develop/using-commands/keyspace/)
 - [Redis TTL: remaining lifetime and special return values](https://redis.io/docs/latest/commands/ttl/)
 - [Redis data types: strings, hashes, lists, sets, sorted sets, and streams](https://redis.io/docs/latest/develop/data-types/)
+- [Redis LMOVE and the reliable queue pattern](https://redis.io/docs/latest/commands/lmove/#pattern-reliable-queue) — worker crashes, processing lists, and retries.
 - [Redis strings](https://redis.io/docs/latest/develop/data-types/strings/) — values, counters, and command costs.
 - [Redis memory optimization](https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/memory-optimization/) — compact encodings and hash representations.
 - [Redis event library](https://redis.io/docs/latest/operate/oss_and_stack/reference/internals/internals-rediseventlib/) — event-loop rationale; historical implementation details are not a current source-code contract.
@@ -486,6 +507,7 @@ Use shared state to recognize retries or reduce overlapping work. Decide where t
 - [Redis key eviction](https://redis.io/docs/latest/develop/reference/eviction/) — memory limits, policies, and operational metrics.
 - [Redis persistence](https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/) — RDB, AOF, synchronization, copy-on-write, and backups.
 - [Redis replication](https://redis.io/docs/latest/operate/oss_and_stack/management/replication/) — asynchronous copies, resynchronization, and `WAIT` limitations.
+- [Redis WAIT](https://redis.io/docs/latest/commands/wait/) — replica acknowledgments and timeout behavior.
 - [Redis Sentinel](https://redis.io/docs/latest/operate/oss_and_stack/management/sentinel/) — monitoring, quorum, and failover.
 - [Redis Cluster specification](https://redis.io/docs/latest/operate/oss_and_stack/reference/cluster-spec/) — slots, hash tags, routing, failover, and write-loss windows.
 - [Scaling with Redis Cluster](https://redis.io/docs/latest/operate/oss_and_stack/management/scaling/) — partitioning, client routing, and replica topology.
@@ -494,20 +516,22 @@ Use shared state to recognize retries or reduce overlapping work. Decide where t
 - [Redis session store: shared user state, expiry, and durability](https://redis.io/docs/latest/develop/use-cases/session-store/)
 - [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) — authentication, session validation, and idle versus absolute expiration.
 - [Redis INCR](https://redis.io/docs/latest/commands/incr/) — counters and rate-limiter atomicity.
+- [Redis rate limiter](https://redis.io/docs/latest/develop/use-cases/rate-limiter/) — shared quotas, fixed windows, and token buckets.
 - [Redis ZADD](https://redis.io/docs/latest/commands/zadd/) and [ZRANGE](https://redis.io/docs/latest/commands/zrange/) — score updates and ranked reads.
 - [Redis Pub/Sub](https://redis.io/docs/latest/develop/pubsub/) — channels, subscriber delivery, and message-loss semantics.
 - [Redis Sharded Pub/Sub](https://redis.io/docs/latest/develop/pubsub/#sharded-pubsub), [SPUBLISH](https://redis.io/docs/latest/commands/spublish/), and [SSUBSCRIBE](https://redis.io/docs/latest/commands/ssubscribe/) — Redis 7.0 introduction, channel slots, and propagation within one shard.
 - [Redis XADD](https://redis.io/docs/latest/commands/xadd/), [XREADGROUP](https://redis.io/docs/latest/commands/xreadgroup/), [XACK](https://redis.io/docs/latest/commands/xack/), and [XAUTOCLAIM](https://redis.io/docs/latest/commands/xautoclaim/) — enqueueing, consumer groups, pending work, acknowledgments, and recovery.
 - [Redis distributed locks](https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/) — lease acquisition, token-checked release, failover hazards, and fencing guidance.
+- [Martin Kleppmann, How to do distributed locking](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html) — fencing tokens and how storage rejects stale writes.
 - [AWS: Making retries safe with idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/) — request identifiers, atomic recording, and retry semantics.
 - [PostgreSQL unique constraints](https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-UNIQUE-CONSTRAINTS) — durable uniqueness enforcement.
 - [AWS transactional outbox pattern](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html) — coordinating database changes with event publication.
 - [HTTP caching, RFC 9111](https://httpwg.org/specs/rfc9111.html) — shared/private caches, cache keys, freshness, and response directives.
 - [MDN HTTP caching](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching) — practical caching, versioned resources, and managed-cache behavior.
 - [Amazon CloudFront cache keys](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/controlling-the-cache-key.html) — response variants and edge-cache reuse.
+- [Amazon CloudFront file versioning](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/UpdatingExistingObjects.html) — publishing updated files under new URLs.
 - [Amazon CloudFront origins](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistS3AndCustomOrigins.html) — object-store and HTTP origins.
 - [How CloudFront delivers content](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html) — viewer requests, cache hits, and origin fetches on misses.
 - [Amazon CloudFront private content](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/PrivateContent.html) — authorized file delivery with signed URLs or cookies.
 - [Redis security](https://redis.io/docs/latest/operate/oss_and_stack/management/security/) — trusted clients, network access, authentication, and encryption.
 - [Ignas Pangonis: Redis — Introduction, Caching and Transactions (2022)](https://levelup.gitconnected.com/redis-introduction-caching-and-transactions-aa32d385aa2b)
-- [Redis Deployment Strategies — supplied image, credited to @arpit20adlakha](https://media.licdn.com/dms/image/v2/D5622AQFyvl8Ijkk31w/feedshare-shrink_800/feedshare-shrink_800/0/1719894721371?e=1790208000&v=beta&t=bEyc_iMG4mr7Ez82dfgmb7-ogkESvHVCGKJl_6-K7AY)
