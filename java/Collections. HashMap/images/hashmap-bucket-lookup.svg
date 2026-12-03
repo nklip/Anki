@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="730" viewBox="0 0 1200 730" role="img" aria-labelledby="title description">
-  <title id="title">HashMap bucket selection and lookup</title>
-  <desc id="description">A non-null key provides a raw hash code, which is spread and masked to choose a bucket. Two unequal keys with spread hashes 2 and 10 both select bucket 2 at capacity 8. Finding a mapping requires both a matching cached hash and a matching key.</desc>
+  <title id="title">Finding the destination for route 10</title>
+  <desc id="description">In an eight-bucket HashMap, routes 2 and 10 share bucket 2. Looking up route 10 skips the entry for route 2 because the stored hash differs, matches the entry for route 10, and returns Pier.</desc>
   <!-- Reusable text styles preserve the neighboring diagrams' palette and typography. -->
   <defs>
     <style>
@@ -16,54 +16,54 @@
   <!-- Background and reading order. -->
   <rect width="1200" height="730" fill="#ffffff"/>
 
-  <text x="600" y="42" text-anchor="middle" class="title" >How HashMap finds a bucket</text>
-  <text x="600" y="76" text-anchor="middle" class="body" >1. Choose a bucket   →   2. Search inside it</text>
+  <text x="600" y="42" text-anchor="middle" class="title" >How get(10) finds “Pier”</text>
+  <text x="600" y="76" text-anchor="middle" class="body" >With eight buckets, route numbers 2 and 10 land in the same bucket.</text>
   <!-- Hash pipeline; all arrow tips meet, but do not enter, the next box. -->
   <rect id="incoming-key" x="30" y="105" width="150" height="96" rx="9" fill="#e8f0fe" stroke="#356eb3" stroke-width="3"/>
   <rect id="raw-hash" x="225" y="105" width="180" height="96" rx="9" fill="#e8f0fe" stroke="#356eb3" stroke-width="3"/>
   <rect id="spread-hash" x="450" y="105" width="220" height="96" rx="9" fill="#e6f4ea" stroke="#34834b" stroke-width="3"/>
   <rect id="capacity-mask" x="715" y="105" width="210" height="96" rx="9" fill="#fff4ce" stroke="#b7791f" stroke-width="3"/>
   <rect id="selected-bucket" x="970" y="105" width="200" height="96" rx="9" fill="#f3e8fd" stroke="#7b1fa2" stroke-width="3"/>
-  <text x="105" y="145" text-anchor="middle" class="heading" >Incoming key</text>
-  <text x="105" y="176" text-anchor="middle" class="note" >non-null</text>
+  <text x="105" y="145" text-anchor="middle" class="heading" >Route number</text>
+  <text x="105" y="176" text-anchor="middle" class="note" >key = 10</text>
   <text x="315" y="145" text-anchor="middle" class="body" font-weight="bold">key.hashCode()</text>
-  <text x="315" y="176" text-anchor="middle" class="note" >raw hash h</text>
+  <text x="315" y="176" text-anchor="middle" class="note" >raw hash h = 10</text>
   <text x="560" y="140" text-anchor="middle" class="body" font-weight="bold">Mix high bits down</text>
-  <text x="560" y="174" text-anchor="middle" class="code" >h ^ (h &gt;&gt;&gt; 16)</text>
-  <text x="820" y="140" text-anchor="middle" class="body" font-weight="bold">Mask by capacity</text>
-  <text x="820" y="174" text-anchor="middle" class="code" >(n - 1) &amp; hash</text>
-  <text x="1070" y="141" text-anchor="middle" class="heading" >table[index]</text>
-  <text x="1070" y="176" text-anchor="middle" class="note" >selected bucket</text>
+  <text x="560" y="174" text-anchor="middle" class="code" >hash = 10</text>
+  <text x="820" y="140" text-anchor="middle" class="body" font-weight="bold">Keep the low bits</text>
+  <text x="820" y="174" text-anchor="middle" class="code" >10 &amp; 7 = 2</text>
+  <text x="1070" y="141" text-anchor="middle" class="heading" >Bucket 2</text>
+  <text x="1070" y="176" text-anchor="middle" class="note" >two entries</text>
   <g id="pipeline-arrow-1"><line data-connector="true" x1="181.5" y1="153" x2="206.50" y2="153.00" stroke="#356eb3" stroke-width="4"/><polygon points="203.50,162.00 223.50,153.00 203.50,144.00" fill="#356eb3"/></g>
   <g id="pipeline-arrow-2"><line data-connector="true" x1="406.5" y1="153" x2="431.50" y2="153.00" stroke="#356eb3" stroke-width="4"/><polygon points="428.50,162.00 448.50,153.00 428.50,144.00" fill="#356eb3"/></g>
   <g id="pipeline-arrow-3"><line data-connector="true" x1="671.5" y1="153" x2="696.50" y2="153.00" stroke="#356eb3" stroke-width="4"/><polygon points="693.50,162.00 713.50,153.00 693.50,144.00" fill="#356eb3"/></g>
   <g id="pipeline-arrow-4"><line data-connector="true" x1="926.5" y1="153" x2="951.50" y2="153.00" stroke="#356eb3" stroke-width="4"/><polygon points="948.50,162.00 968.50,153.00 948.50,144.00" fill="#356eb3"/></g>
   <!-- Operator legend defines the formulas without requiring surrounding prose. -->
-  <text x="40" y="235" text-anchor="start" class="body" >&gt;&gt;&gt; 16: shift right 16 bits, filling with zeros.   ^ (XOR): a result bit is 1 when the input bits differ.</text>
-  <text x="40" y="264" text-anchor="start" class="body" >n = capacity (number of buckets).   &amp; (AND): keep a 1 only where both input bits are 1.</text>
+  <text x="40" y="235" text-anchor="start" class="body" >OpenJDK mixes high bits into low bits. For 2 and 10, the upper 16 bits are zero, so the hashes stay 2 and 10.</text>
+  <text x="40" y="264" text-anchor="start" class="body" >Capacity is a power of two. The mask is capacity minus one. The &amp; operator keeps a 1 where both bits are 1.</text>
   <!-- Worked example: both unequal keys choose index 2. All omitted higher bits are zero. -->
   <rect id="binary-bucket-example" x="30" y="295" width="625" height="225" rx="9" fill="#fff8e1" stroke="#b7791f" stroke-width="3"/>
   <text x="342.5" y="332" text-anchor="middle" class="heading" >1. Two unequal keys, one bucket</text>
-  <text x="57" y="367" text-anchor="start" class="body" >n = 8 → mask = n − 1 = 7 = 0111 (binary)</text>
-  <text x="57" y="403" text-anchor="start" class="code" >A: 0010 &amp; 0111 = 0010 → index 2</text>
-  <text x="57" y="437" text-anchor="start" class="code" >B: 1010 &amp; 0111 = 0010 → index 2</text>
-  <text x="57" y="477" text-anchor="start" class="body" >Spread hashes: A = 2, B = 10 (decimal).</text>
-  <text x="57" y="503" text-anchor="start" class="note" >Four-digit strings are binary; all higher bits are zero.</text>
+  <text x="57" y="367" text-anchor="start" class="body" >Eight buckets → mask = 8 − 1 = 7 (binary 0111)</text>
+  <text x="57" y="403" text-anchor="start" class="code" >Route 2  →  0010 &amp; 0111 = 0010</text>
+  <text x="57" y="437" text-anchor="start" class="code" >Route 10  →  1010 &amp; 0111 = 0010</text>
+  <text x="57" y="477" text-anchor="start" class="body" >Both results are binary 0010, or bucket 2.</text>
+  <text x="57" y="503" text-anchor="start" class="note" >The mask keeps the last three bits.</text>
   <!-- Search is a separate step: sharing a bucket does not mean the keys are equal. -->
   <rect id="bucket-search" x="705" y="295" width="465" height="225" rx="9" fill="#f8f9fa" stroke="#5f6368" stroke-width="3"/>
   <g id="selected-bucket-to-search"><line data-connector="true" x1="1070" y1="202.5" x2="1070.00" y2="276.50" stroke="#7b1fa2" stroke-width="4"/><polygon points="1061.00,273.50 1070.00,293.50 1079.00,273.50" fill="#7b1fa2"/></g>
-  <text x="937.5" y="332" text-anchor="middle" class="heading" >2. Search the selected list or tree</text>
-  <text x="729" y="369" text-anchor="start" class="body" >1. Does the cached spread hash match?</text>
-  <text x="729" y="402" text-anchor="start" class="body" >2. Same object, or key.equals(storedKey)?</text>
-  <text x="729" y="437" text-anchor="start" class="body" >Both pass → return the stored value.</text>
-  <text x="729" y="469" text-anchor="start" class="body" >Either fails → keep searching.</text>
-  <text x="729" y="501" text-anchor="start" class="body" >No matching key → return null.</text>
-  <!-- Cached hashes explain why resize can reuse the calculation. -->
+  <text x="937.5" y="332" text-anchor="middle" class="heading" >2. Look for route 10 in bucket 2</text>
+  <text x="729" y="369" text-anchor="start" class="body" >Route 2 stores “Park” with hash 2.</text>
+  <text x="729" y="402" text-anchor="start" class="body" >Skip it because the lookup hash is 10.</text>
+  <text x="729" y="437" text-anchor="start" class="body" >Route 10 stores “Pier” with hash 10.</text>
+  <text x="729" y="469" text-anchor="start" class="body" >The hash matches and the keys are equal.</text>
+  <text x="729" y="501" text-anchor="start" class="body" >get(10) returns “Pier”.</text>
+  <!-- The general key-matching rule follows the worked lookup. -->
   <rect id="cached-hash-note" x="30" y="548" width="1140" height="64" rx="9" fill="#e8f0fe" stroke="#356eb3" stroke-width="3"/>
-  <text x="54" y="576" text-anchor="start" class="body" >The lookup key supplies a fresh hash; each stored node keeps its spread hash.</text>
-  <text x="54" y="601" text-anchor="start" class="note" >Resize reuses these stored hashes, so it does not call hashCode() again on the stored keys.</text>
+  <text x="54" y="576" text-anchor="start" class="body" >Each entry stores its hash. A hash match makes the entry a candidate.</text>
+  <text x="54" y="601" text-anchor="start" class="note" >The keys must also be the same object or compare equal with equals(). If no entry matches, get returns null.</text>
   <!-- Null keys bypass hashCode(), then follow the same bucket-search rule. -->
   <rect id="null-key-note" x="30" y="638" width="1140" height="65" rx="9" fill="#fce8e6" stroke="#d93025" stroke-width="3"/>
-  <text x="54" y="666" text-anchor="start" class="body" font-weight="bold">Null key: use spread hash 0 and search bucket 0.</text>
+  <text x="54" y="666" text-anchor="start" class="body" font-weight="bold">A null key uses hash 0 and goes to bucket 0.</text>
   <text x="54" y="692" text-anchor="start" class="note" >Other keys can share bucket 0; the hash and key checks still distinguish the mappings.</text>
 </svg>

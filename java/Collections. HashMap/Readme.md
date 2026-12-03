@@ -1,340 +1,294 @@
-# Collections: `HashMap`
+# Collections. HashMap
 
 <sub>[Back to Java](../Readme.md#content)</sub>
 
-**`HashMap` was introduced in Java 1.2 as a mutable, unordered, unsynchronized hash-table implementation of `Map`.**
+**`HashMap` was introduced in Java 1.2 as a hash-table implementation of `Map` that lets you store and retrieve values by key.**
 
-It uses a key's hash to narrow a search to one **bucket**, then uses key equality to find the mapping inside that bucket. This article first establishes the public contract, then explains the current OpenJDK 26u structure, lookup, collisions, and resize algorithm, followed by safe usage rules.
+A bus route number can be a **key** and its destination the **value**. To find route 10, a hash map uses the key to select one part of its table, called a **bucket**. It checks the keys in that bucket for a match. When keys spread evenly, the average lookup work stays roughly constant as the map grows. In an interview, that is **expected O(1)** time.
 
-## Public contract at a glance
+1. [Store and retrieve a destination](#1-store-and-retrieve-a-destination)
+2. [How a lookup finds the right key](#2-how-a-lookup-finds-the-right-key)
+3. [Time complexity](#3-time-complexity)
+4. [What happens when the table grows](#4-what-happens-when-the-table-grows)
+5. [Choose a key that stays findable](#5-choose-a-key-that-stays-findable)
+6. [Count trips by route](#6-count-trips-by-route)
+7. [Iteration, order, and thread safety](#7-iteration-order-and-thread-safety)
 
-| Property | `HashMap` behavior |
-|---|---|
-| Ordering | No guaranteed encounter or iteration order |
-| Keys | At most one mapping for each equal key |
-| Nulls | One `null` key and any number of `null` values are allowed |
-| Thread safety | Not synchronized; no concurrent-use guarantees |
-| Basic performance | Expected constant-time `get` and `put` when hashes disperse keys well |
-| Iterators | Fail-fast on a best-effort basis |
+## 1. Store and retrieve a destination
 
-`put(key, value)` returns the previous value, or `null` if there was no mapping. A previous null value also produces a null return. If an equal key already exists, `put` replaces that mapping's value without increasing `size`.
-
-The example uses a **record**, for which Java generates `equals()` and `hashCode()` from its components. Separate `UserId(7)` objects therefore compare equal and have the same hash code: the second `put` replaces the first value. An ordinary class that inherits `Object.equals()` compares object identity instead; it needs appropriate overrides to act as a value key.
+In the Java Collections Framework, `Map` and `Collection` are separate interface hierarchies. A `Map<Integer, String>` associates each integer key with at most one string value. Its `values()` method gives you a `Collection<String>` of destinations. Predict what happens when route 10 gets a new destination.
 
 ```java
 import java.util.HashMap;
 import java.util.Map;
 
-public final class HashMapBasics {
-    record UserId(long value) {}
-
+class BusRoutes {
     public static void main(String[] args) {
-        Map<UserId, String> users = new HashMap<>();
+        Map<Integer, String> routes = new HashMap<>(8);
+        routes.put(2, "Park");
+        routes.put(10, "Lake");
+        String previous = routes.put(10, "Pier");
 
-        System.out.println(users.put(new UserId(7), "Nikita"));  // null: no previous mapping
-        System.out.println(users.put(new UserId(7), "updated")); // Nikita: previous value
-        users.put(null, "system");
-        users.put(new UserId(8), null);
-
-        System.out.println(users.get(new UserId(7))); // updated
-        System.out.println(users.size());              // 3
+        System.out.println(previous);       // Lake
+        System.out.println(routes.get(10)); // Pier
+        System.out.println(routes.size());  // 2
     }
 }
 ```
 
-The exact arrays, hash spreading, power-of-two capacities, tree thresholds, and one-bit resize split below are **OpenJDK 26u implementation details**, not promises made by the `HashMap` API.
+The third `put` updates route 10 and returns its previous destination. The **size** counts distinct keys, so it stays at two. The constructor's `8` requests eight **buckets**. OpenJDK allocates the table on the first insertion, and several keys can share one bucket.
 
-## Structure and vocabulary
+**What does a null result mean?** A `HashMap` allows one `null` key and any number of keys with `null` values. If you add `routes.put(7, null)`, both `get(7)` and `get(99)` return `null`. Only `containsKey(7)` is true. Likewise, `getOrDefault(7, "Unknown")` returns the stored `null`, while the absent route 99 gets the fallback. A `null` return from `put` can also mean either an absent key or a previous null value.
 
-- **Mapping:** one key-value association.
-- **Size:** number of mappings.
-- **Bucket/bin:** one slot in the internal table.
-- **Capacity:** number of buckets (`table.length`) after allocation.
-- **Collision:** unequal keys select the same bucket.
-- **Spread hash:** the key's hash code after high bits are mixed down into low bits; each node caches this result.
-- **Current load:** the ratio `size / capacity` after allocation: the average number of mappings per bucket.
-- **Load factor:** the chosen load limit used to calculate the resize threshold; the default is `0.75`.
-- **Threshold:** the mapping-count limit used to decide when to grow the table.
-- **Structural modification:** adding or removing mappings; replacing an existing key's value is not structural.
-- **`modCount`:** OpenJDK's internal modification counter, used by iterators to detect structural changes.
+## 2. How a lookup finds the right key
 
-The image shows the static model: a map object points to an array, and each array position leads to zero or more entry nodes. This example uses capacity 64 so it can show a tree bin. Its 13 mappings consist of one null-key node, three list nodes, and nine tree nodes.
+**What can your code rely on?** The `HashMap` API specifies that putting an equal key replaces its value and describes constant-time lookup when hashes spread keys well. It leaves the hash-mixing formula, power-of-two bucket count, tree-conversion thresholds, and one-bit split during growth to the implementation. The diagrams show how **OpenJDK 26** makes those choices. Code that relies on their exact values or on a particular tree shape can break if the implementation changes.
 
-![hashmap-internal-organization.svg](images/hashmap-internal-organization.svg)
+A **hash code** is an integer supplied by the key's `hashCode()` method. OpenJDK mixes its high bits into its low bits to produce the **spread hash**. Each entry stores that number, and part of it selects a bucket. Two unequal keys can land in the same bucket. This is a **collision**, and both entries can coexist.
 
-A normal OpenJDK node stores the spread hash, key reference, value reference, and `next` reference. Collided nodes can therefore form a linked list.
+“**Bucket**” and “**bin**” mean the same thing in Java’s `HashMap` and `ConcurrentHashMap`: a position in the internal table that groups entries mapped to the same index. Both implementations use both terms—in fact, their source code describes them as a “binned (bucketed) hash table.” Entries in a bucket or bin can be organized as a linked list or a tree. The wording is simply a terminology preference; “bin” does not imply thread safety. `ConcurrentHashMap` gets its thread safety from atomic operations and synchronization, not from a different concept of a bucket.
 
-The default constructor uses initial capacity 16 and load factor `0.75`. In current OpenJDK, the table itself is allocated lazily on first insertion and its length is a power of two.
-
-At capacity 16, the default threshold is `16 × 0.75 = 12`. All mappings count, including those sharing a bucket: this does **not** mean that 75% of buckets must be occupied. Assuming collisions have not already caused growth, adding a **13th distinct mapping with `put`** makes `size > threshold` and triggers resize. A `put` that only replaces an existing value does not.
-
-## From a key to one bucket
-
-A hash code is a 32-bit integer. The calculation below uses three operators on its binary bits:
-
-- **`>>>`** is Java's **unsigned right-shift operator** (also called logical right shift). In `rawHash >>> 16`, it moves the bits 16 positions to the right, fills the 16 vacated positions on the left with zeros, and discards bits that fall off the right edge. By comparison, `>>` fills the left side with copies of the sign bit: ones for a negative value, zeros for a nonnegative value.
-- **`^`** is **bitwise exclusive OR (XOR)**: a result bit is `1` when the two input bits differ.
-- **`&`** is **bitwise AND**: a result bit is `1` only when both input bits are `1`. A **mask** uses this to keep selected bit positions.
-
-**`16` is a fixed integer literal in OpenJDK's hash-spreading formula.** The shift distance stays 16 regardless of the map's size or capacity, including after resize. It is unrelated to the default capacity of 16 buckets. Java itself allows other shift distances, including a variable such as `rawHash >>> distance`; this implementation chooses 16.
-
-For the lookup and resize examples, we use capacity 8 to keep the binary arithmetic short. This is a smaller illustrative table, separate from the default capacity 16 and the structure diagram's capacity 64. Read the lookup diagram from left to right: hash the incoming key, spread its high bits, select one bucket, then search only that bucket.
+Follow `routes.get(10)` in the eight-bucket table. The integer keys 2 and 10 have hash codes 2 and 10. Their last three binary digits are both `010`, so both entries are in bucket 2. Lookup skips route 2 because its stored hash differs, matches route 10, and returns `"Pier"`.
 
 ![hashmap-bucket-lookup.svg](images/hashmap-bucket-lookup.svg)
 
-The current index calculation is conceptually:
+In an ordinary bucket, entries form a linked list. Each entry stores its key, value, spread hash, and a link to the next entry. On `get`, the stored hash must match first. Then either the keys are the same object or the incoming key's `equals()` must accept the stored key. If the search ends without a match, `get` returns `null`. A `put` uses the same matching rule to decide whether to replace a value or add a new entry.
+
+## 3. Time complexity
+
+Let **n** be the number of entries, **c** the number of buckets, and **b** the number of entries in the bucket being searched. Assume a key's hashing, equality, and ordering checks each take constant time. For a value search, assume constant-time value equality too.
+
+| Operation | Time | What determines the cost? |
+|---|---|---|
+| `get(key)`, `containsKey(key)`, `remove(key)` | Expected **O(1)** | Well-spread hashes keep the selected bucket short. A search can take **O(n)** if all keys collide. |
+| `put(key, value)` | Expected **amortized O(1)** | Most insertions touch one short bucket. Collisions can force an O(n) search. An insertion that triggers growth also pays for the resize. |
+| `containsValue(value)` | **O(c + n)** worst case | Values have no index. An absent value can require scanning the whole table. |
+| Visit every entry with `entrySet()`, `keySet()`, or `values()` | **O(c + n)** | Traversal passes empty buckets as well as stored entries. |
+| Resize a table of ordinary list buckets | **O(c + n)** per resize | Scan the old buckets and redistribute the entries. At the usual growth threshold this is **O(n)**. Rebuilding a tree bucket can add work. |
+| `size()`, `isEmpty()` | **O(1)** | The map maintains an entry count. |
+
+**Expected** describes how much work a lookup takes when hashes spread keys well. **Amortized** describes a sequence of operations. One `put` can move thousands of entries, but after a doubling, many new keys usually fit before the next resize. Spreading those occasional costs across the insertions gives constant expected cost per insertion.
+
+### Can a balanced tree still take linear time?
+
+In a list of **b** entries, a miss checks up to **b** candidates. OpenJDK can turn a crowded bucket into a **red-black tree**, a search tree that keeps its height small. Each `TreeNode` is one entry with links to its children.
+
+Read the diagram from the map on the left to the entries on the right.
+
+- **Capacity and size.** The array has 64 buckets, large enough for `put` to convert a crowded list into a tree. Just three buckets hold all 13 entries. Bucket 0 holds the null key, bucket 3 holds three linked entries, and bucket 42 holds nine tree entries.
+- **`loadFactor` and `threshold`.** The load factor sets the usual growth limit in entries per bucket on average. Here `64 × 0.75 = 48`, so the threshold is 48 total entries. Entries sharing a bucket each count.
+- **`modCount`.** This counter tracks structural changes such as adding or removing a mapping. An iterator checks it to detect changes made while it walks the entries.
+
+![hashmap-internal-organization.svg](images/hashmap-internal-organization.svg)
+
+Tree lookup is **O(log b)** when each comparison selects one branch. Distinct hashes can do this. For equal hashes, OpenJDK can use the keys’ natural ordering (`Comparable.compareTo`) if it distinguishes them. Following one branch at each level keeps the number of checks proportional to the tree’s height. If many keys have identical hashes and their ordering cannot distinguish them, a miss may explore both branches repeatedly. That costs **O(b)** and reaches **O(n)** when all entries share that bucket. Inserting an unequal key can require the same search to rule out an existing mapping.
+
+**In an interview**, you could say, “I expect constant-time lookup because hashing selects one bucket. Insertion is amortized constant time because of occasional resizes. Bad collisions can make a lookup linear, and visiting every entry costs capacity plus size.”
+
+## 4. What happens when the table grows
+
+An ordinary `new HashMap<>()` first allocates 16 buckets on insertion in OpenJDK 26. With the default load factor of `0.75`, its threshold is `16 × 0.75 = 12` entries. With well-spread keys, inserting the 13th distinct key with `put` doubles capacity to 32. Replacing an existing value leaves the size and capacity alone.
+
+In the smaller bus example, suppose more routes arrive and the table grows from 8 to 16 buckets. Follow the two original routes. The larger table uses one more bit of each stored hash to select a bucket.
+
+![hashmap-resize-split.svg](images/hashmap-resize-split.svg)
+
+Route 2 stays in bucket 2. Route 10 moves from bucket 2 to bucket `2 + 8 = 10`. Both keep their original hashes. The bucket mask grows from `0111` to `1111`, so it now includes the bit where 2 and 10 differ. In general, doubling sends an entry from bucket `j` to either `j` or `j + oldCapacity`. OpenJDK reuses the stored hashes during this redistribution, also called **rehashing**. It does not call every stored key's `hashCode()` again.
+
+### How the bucket index is calculated
+
+For a non-null key with raw hash `h`, OpenJDK computes `hash = h ^ (h >>> 16)`. The unsigned right shift `>>>` moves the upper half of the 32-bit hash into the lower half and fills from the left with zeros. The shift distance is **always 16 bits**, independent of the default capacity of **16 buckets**. Resizing changes the bucket count and leaves the shift distance alone. Exclusive OR (`^`) sets a bit where its inputs differ.
+
+Take a raw hash of 65,538. Each group below contains 16 bits. Follow the rightmost bit through the XOR.
 
 ```text
-rawHash = key == null ? 0 : key.hashCode()
-hash    = rawHash ^ (rawHash >>> 16)
-index   = (capacity - 1) & hash
+h              0000000000000001 0000000000000010   (65,538)
+h >>> 16       0000000000000000 0000000000000001   (1)
+h ^ (h >>> 16) 0000000000000001 0000000000000011   (65,539)
 ```
 
-Shifting a 32-bit Java `int` by 16 moves its upper half into the lower half. XOR then mixes those original upper bits with the original lower bits. Each group below contains 16 bits:
+The index is `hash & (capacity - 1)`. Bitwise AND (`&`) keeps a bit only where both inputs have a 1. At capacity 8 the mask is `0111`, which keeps the lowest three bits. Using the raw hash would pick bucket **2** (`010`). Using the spread hash picks bucket **3** (`011`). A high bit has now influenced the choice in an eight-bucket table.
 
-```text
-rawHash        = 0000000000000001 0000000000000010
-rawHash >>> 16 = 0000000000000000 0000000000000001
-XOR result     = 0000000000000001 0000000000000011
+Spreading can use differences already present in the raw hashes. If `hashCode()` returns the same number for every key, every spread hash will also be identical, and all entries still collide. A null key uses hash 0 and goes to bucket 0.
+
+### Follow-up questions about sizing
+
+- **When does a bucket become a tree?** On the OpenJDK 26 `put` path, adding a ninth distinct key to an eight-entry list requests conversion. At capacity 64 or greater, the bucket becomes a tree. Below 64, the table grows instead, which may separate colliding keys before the load threshold is reached. Other insertion methods can check at a different count. A small part of a split tree can become a list again.
+- **How would you size a map for 100 routes?** Since Java 19, `HashMap.newHashMap(100)` asks for room for 100 **mappings**. `new HashMap<>(100)` requests initial **bucket capacity**. On the first insertion, OpenJDK allocates 128 buckets and sets the growth threshold to 96 entries. Oversizing also has a cost when you iterate over empty buckets.
+
+## 5. Choose a key that stays findable
+
+**Equal keys must have equal hash codes.** Unequal keys may share a hash because the map can still tell them apart with `equals()`. A class that inherits `Object.equals()` uses object identity for equality. When you define value equality, override `equals()` and `hashCode()` together.
+
+Suppose you override only `equals()` so that two separate route keys compare equal by number. Their inherited hash codes can still differ. When you store one key and look up the other, OpenJDK can search a different bucket and miss the entry. Even if both hashes select the same bucket, a different stored spread hash rules out the entry before `equals()` is called.
+
+### What happens if a stored key changes?
+
+This key uses its route number for both equality and hashing. Predict what happens when that number changes from 1 to 17 after insertion. The `Map` contract leaves behavior unspecified once a key changes in a way that affects equality. The comments show the result for this example in OpenJDK.
+
+```java
+import java.util.HashMap;
+
+class MutableKeyExample {
+    static final class RouteKey {
+        int number;
+
+        RouteKey(int number) { this.number = number; }
+
+        @Override
+        public int hashCode() { return number; }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof RouteKey route && number == route.number;
+        }
+    }
+
+    public static void main(String[] args) {
+        var routes = new HashMap<RouteKey, String>(16);
+        var key = new RouteKey(1);
+        routes.put(key, "stored");
+        key.number = 17;
+
+        System.out.println(routes.get(key));                  // null
+        System.out.println(routes.containsKey(key));          // false
+        System.out.println(routes.size());                    // 1
+        System.out.println(routes.values().iterator().next()); // stored
+    }
+}
 ```
 
-The mask works because capacity is a power of two. A small table uses only low bits to select a bucket, so spreading lets differences in the original high bits affect that choice too. It cannot rescue a `hashCode()` that returns the same or poorly distributed values for most keys.
+Both 1 and 17 select bucket 1 at capacity 16. Lookup still misses the **same object** because it asks for spread hash 17 and the entry holds 1. Changing the key's field never removed the entry. It still counts toward `size()`, and iteration reads its value directly.
 
-For a worked example, suppose unequal keys A and B return hash codes 2 and 10. Their high 16 bits are zero, so spreading leaves these small hashes unchanged. Only four low bits are shown below; all higher bits are zero.
+Use a stable key such as `Integer`, `String`, or `record RouteId(int number) {}`. Two such records with the same number compare equal and produce the same hash. Check the components of a record too. For instance, a `byte[]` uses identity equality, so two separately allocated arrays containing the same bytes are distinct keys even when wrapped in an otherwise unmodified record.
 
-```text
-capacity = 8; mask = 8 - 1 = 7 = 0111 in binary
+## 6. Count trips by route
 
-A: hash  2 = 0010; 0010 & 0111 = 0010 -> bucket 2
-B: hash 10 = 1010; 1010 & 0111 = 0010 -> bucket 2
-```
-
-Both keys select bucket 2 even though their full hashes differ. The mask keeps only the lowest three bits, which are `010` for both keys.
-
-Inside the selected bucket, a node matches only when both conditions hold:
-
-- its cached spread hash equals the incoming spread hash; and
-- the keys are the same reference, or the incoming key is equal to the stored key.
-
-If either condition fails, lookup continues through the list or tree. Equal hash codes do **not** prove that keys are equal; they only place keys in a possible search area. If no node matches, `get` returns `null`.
-
-The `null` key has spread hash `0`, so current OpenJDK searches for it in bucket `0`. A non-null key with spread hash `0` can share that bucket.
-
-## Key correctness: `equals()` and `hashCode()` work together
-
-The required contract is:
-
-```text
-a.equals(b) == true  ⇒  a.hashCode() == b.hashCode()
-```
-
-Unequal objects may share a hash code; that is a normal collision. Equal objects returning different hash codes are broken as hash keys for two reasons: lookup may select a different bucket, and even if it selects the same bucket, the cached spread hash differs. The node fails that first check before key equality can establish a match.
-
-Do not mutate state used by `equals()` or `hashCode()` while an object is a key. If mutation affects key equality, the `Map` contract leaves subsequent behavior unspecified. In current OpenJDK, a changed hash can make `get` return `null` and `containsKey` return `false` while the entry still counts toward `size` and appears during iteration.
-
-This intentionally broken example demonstrates that symptom in OpenJDK. Hashes 1 and 17 both select bucket 1 at capacity 16, so it also shows why finding the right bucket is not enough:
+Given the sequence of route numbers `[10, 2, 10, 10]`, how many trips used each route? Use each **route number as the key** and its **count so far as the value**. A new route starts at zero and each trip adds one.
 
 ```java
 import java.util.HashMap;
 import java.util.Map;
 
-public final class MutableKeyExample {
-    static final class Key {
-        int id;
-
-        Key(int id) { this.id = id; }
-
-        @Override
-        public int hashCode() { return id; }
-
-        @Override
-        public boolean equals(Object other) {
-            return other instanceof Key key && id == key.id;
+class TripCounts {
+    static Map<Integer, Integer> countTrips(int[] routeNumbers) {
+        Map<Integer, Integer> counts = new HashMap<>();
+        for (int route : routeNumbers) {
+            counts.put(route, counts.getOrDefault(route, 0) + 1);
         }
-    }
-
-    public static void main(String[] args) {
-        Key key = new Key(1);
-        Map<Key, String> map = new HashMap<>(16);
-        map.put(key, "stored");
-
-        key.id = 17; // breaks the stored key's hash/equality stability
-
-        System.out.println(map.get(key));         // null
-        System.out.println(map.containsKey(key)); // false
-        System.out.println(map.size());           // 1
-        for (var entry : map.entrySet()) {
-            System.out.println(entry.getValue()); // stored: iteration still finds it
-        }
+        return counts;
     }
 }
 ```
 
-The node still holds cached hash 1, but lookup now computes 17. Even the same key object fails the hash check. Iteration walks stored nodes without looking up their keys, so it still finds the value. Prefer immutable value keys such as records whose components are themselves stable.
+After the first two trips, routes 10 and 2 each have count 1. The next two trips update only route 10, giving it count 3. For **t trips** and **d distinct routes**, the loop takes **expected O(t) time** with well-spread keys and **O(d) space** for the counts. Each trip needs one lookup and one update regardless of how many times its route has appeared.
 
-Arrays are a common trap: Java arrays inherit identity-based `equals()` and `hashCode()`. Two separate `byte[]` objects with identical bytes are different keys unless wrapped in a stable type that implements content equality.
+The loop body can also be written as `counts.merge(route, 1, Integer::sum)`. The first occurrence stores 1. Later occurrences add 1 to the existing count. Choose the update method according to what you need to calculate.
 
-## Null-value ambiguity
-
-Because null values are legal, `map.get(key) == null` has two meanings:
-
-- no mapping exists; or
-- the key exists and maps to `null`.
-
-Use `containsKey(key)` when the distinction matters. `getOrDefault(key, fallback)` returns `null`, not the fallback, when an existing key maps to `null`.
-
-## Collisions and tree bins
-
-Collisions do not overwrite unequal keys. OpenJDK initially stores collided nodes as a linked list. A crowded bin can become a **red-black tree**, a balanced search tree whose height grows logarithmically with its number of nodes.
-
-The current constants include `TREEIFY_THRESHOLD = 8` and `MIN_TREEIFY_CAPACITY = 64`. For the current **`put` insertion path**, a list bin at capacity 64 or above becomes a tree when the **ninth node** is added, not the eighth. Below capacity 64, a conversion attempt grows the table instead. Other insertion methods can check at a different count; the constant alone is not a universal trigger. The structure diagram therefore shows nine tree nodes.
-
-For a bin with `m` mappings, search takes O(log m) when distinct hashes, or usable `Comparable` ordering between equal-hash keys, determine which branch to follow. Here, `Comparable` lets keys supply an order through `compareTo`. For same-class comparable keys, that order must distinguish unequal keys to resolve a hash tie.
-
-Equal-hash keys without usable ordering can force lookup to search both branches, taking O(m) in the worst case even though the tree is balanced. Thus tree bins improve many collision-heavy cases but do not guarantee logarithmic lookup for every key type. Application code must not depend on exact internal thresholds or tree shape.
-
-## Resizing, rehashing, and the one-bit split
-
-**`HashMap` still performs rehashing when it grows:** it rebuilds the bucket organization for a larger capacity. The API calls this rehashing; modern OpenJDK reuses cached hashes instead of calling every stored key's `hashCode()` again. For entries that move: **The hash stays the same; the bucket changes.** Other entries can remain at the same bucket index, as shown below.
-
-### When rehashing happens
-
-In OpenJDK 26u, an allocated table can grow for these reasons:
-
-- **Load threshold exceeded:** `put` adds a mapping and makes `size > threshold`. At capacity 16 and the default load factor `0.75`, the 13th distinct mapping normally grows capacity to 32 and raises the threshold from 12 to 24. Replacing an existing value with `put` does not trigger this.
-- **Crowded bucket in a small table:** a tree-conversion attempt grows the table when capacity is below 64, as explained above. This can happen before the load threshold is exceeded.
-- **Bulk insertion:** `putAll` can grow an existing table in advance based on the source map's size, before inserting its mappings.
-
-Compound methods such as `computeIfAbsent` check `size > threshold` before their main lookup/insertion logic, so their growth timing differs from `put`. Growth stops at OpenJDK's maximum capacity of `1 << 30` buckets. The first table allocation also uses `resize()`, but there are no existing entries to redistribute yet.
-
-### How entries are redistributed
-
-Each growth through `resize()` doubles the bucket array and updates the threshold. The diagram follows keys A and B in one list bin as capacity grows from 8 to 16; other buckets are omitted.
-
-![hashmap-resize-split.svg](images/hashmap-resize-split.svg)
-
-The new mask keeps four low bits instead of three:
-
-```text
-capacity = 16; mask = 16 - 1 = 15 = 1111 in binary
-
-A: 0010 & 1111 = 0010 -> bucket 2
-B: 1010 & 1111 = 1010 -> bucket 10
-```
-
-The extra bit has value 8 (`1000` in binary), exactly the old capacity. A has `0` in that position and stays in bucket 2. B has `1` there and moves to bucket `2 + 8 = 10`.
-
-After doubling, a node formerly in bucket `j` can only:
-
-- remain at `j` when `(node.hash & oldCapacity) == 0`; or
-- move to `j + oldCapacity` otherwise.
-
-Only one newly relevant hash bit is tested. **The cached spread hash stays unchanged; its bucket index may change.** The `rawHash ^ (rawHash >>> 16)` calculation is not repeated for stored nodes during resize. Current OpenJDK preserves the relative order within each resulting low/high list. Tree bins are split by the same old-capacity bit and may become lists again when a side is small.
-
-Ordinary list-bin resizing allocates a larger array, scans the old buckets, and redistributes their nodes: O(capacity + size) work. For normal growth at a fixed load factor, capacity is proportional to size, so this simplifies to O(size). Rebuilding tree bins can add work; O(size) is not an unconditional bound for every internal case.
-
-Resize is one reason an individual `put` is not guaranteed to be constant time. With good hashes, `put` has expected **amortized O(1)** cost: occasional growth is spread over the many insertions that fill the table.
-
-## Initial sizing
-
-The argument to `new HashMap<>(capacity)` requests an initial **bucket capacity**, not a mapping count. Current OpenJDK rounds it to a power of two; with the default load factor, `new HashMap<>(100)` first allocates 128 buckets and has threshold 96.
-
-Since Java 19, use the intent-revealing factory when the expected number of mappings is known:
-
-```java
-// Conceptual fragment: sized for about 100 mappings without an early resize.
-HashMap<String, Integer> counts = HashMap.newHashMap(100);
-```
-
-Do not grossly oversize. Iteration costs time proportional to **capacity + size**, because it examines the table as well as the mappings.
-
-## Useful compound methods
-
-| Method | Important null behavior |
+| When you want to… | Method and behavior |
 |---|---|
-| `putIfAbsent(k, v)` | Writes when absent or currently mapped to `null` |
-| `computeIfAbsent(k, f)` | Runs `f` when absent or mapped to `null`; stores only a non-null result |
-| `compute(k, f)` | Runs for present or absent key; a null result removes/leaves absent |
-| `merge(k, nonNullV, f)` | Installs the supplied value when absent/null; otherwise combines; null result removes |
+| Supply a starting value | `putIfAbsent(k, v)` stores `v` when the key is absent or maps to null. |
+| Build a starting value only when needed | `computeIfAbsent(k, f)` calls `f` for an absent or null-valued key and stores a non-null result. |
+| Calculate from the previous value | `compute(k, f)` passes the key and old value (possibly null). A null result leaves the key absent. |
+| Combine a new value with the old one | `merge(k, v, f)` uses the supplied non-null `v` for an absent or null-valued key. Otherwise it combines both values. A null result removes the mapping. |
 
-Frequency counting is a common `merge` use:
+In `computeIfAbsent`, `compute`, and `merge`, let the function return the desired value and let the method update the map. The function should leave that map untouched, even when updating a different key. Suppose a `computeIfAbsent` function replaces the count for a route already in the map. OpenJDK can finish without throwing `ConcurrentModificationException` because replacing a value leaves `modCount` unchanged. The callback still violates the rule. Exception detection is best effort.
 
-```java
-// Conceptual fragment: counts is a Map<String, Integer>.
-counts.merge(word, 1, Integer::sum);
-```
+## 7. Iteration, order, and thread safety
 
-These methods are convenient on `HashMap`, but they are not made thread-safe or atomic for concurrent callers. A mapping or remapping function should not modify the same map during its computation, including replacing an existing value. Return the desired value and let the method update the mapping. `HashMap` detects some violations and may throw `ConcurrentModificationException`; the absence of that exception does not make a modification valid.
+- **Need both key and value?** Loop over `entrySet()` to read them together. It is a live view, as are `keySet()` and `values()`. For example, `routes.keySet().remove(10)` also removes route 10 from the map. For a separate set of mappings, `new HashMap<>(routes)` makes a shallow copy that shares the key and value objects.
+- **Need a predictable order?** `HashMap` gives no iteration-order guarantee. Even if today's traversal looks sorted, later updates or a resize can change the order. Use a default `LinkedHashMap` to keep insertion order, or a `TreeMap` to visit keys in sorted order.
+- **Removing entries during traversal?** After an iterator returns an entry, use that iterator's `remove()`. Removing one key directly from the map and adding another makes two structural changes, even when the final size is the same. Replacing an existing value leaves the structure intact. An iterator checks `modCount` and may throw `ConcurrentModificationException` after an unexpected structural change. This fail-fast check catches some bugs, even in one thread. A traversal that finishes without an exception can still be invalid.
+- **Several threads updating counts?** `HashMap` is unsynchronized. Two threads can read the same count and lose an increment. A `ConcurrentHashMap` with `merge` makes each per-key update atomic and requires non-null keys and values. Another option is `Collections.synchronizedMap`; when traversing one of its views, hold the returned map's lock for the whole traversal.
 
-## Backed views and iteration
+## Check your understanding
 
-`keySet()`, `values()`, and `entrySet()` return **live views**, not snapshots. Removing through a supported view operation removes the mapping; later map changes appear in the view. Copy explicitly when a snapshot is needed.
+1. Route 10 already maps to `"Lake"`. What does `put(10, "Pier")` return, what does `get(10)` return afterward, and how does the size change?
 
-```java
-// Conceptual fragment.
-var snapshot = new HashMap<>(map);
-```
+   <details>
+   <summary>Answer</summary>
 
-This copies the mapping structure shallowly; the key and value objects are still shared.
+   `put` returns `"Lake"`. The next `get` returns `"Pier"`. Updating the same key leaves the size unchanged.
 
-A **structural modification** adds or removes mappings. A `put` that replaces an existing key's value is not structural; removing one key and adding another is structural even if the final `size` is unchanged. OpenJDK tracks structural changes with the diagram's `modCount`; an iterator remembers the counter and checks for unexpected changes.
+   </details>
 
-An iterator can safely remove its current element through `iterator.remove()`. Structural modification through the map while iterating can produce `ConcurrentModificationException`, but this detection is best effort. It is a bug detector, not a synchronization mechanism or correctness guarantee.
+2. Routes 2 and 10 share bucket 2. Why can a lookup still return the right destination, even if two keys happen to have the same full hash?
 
-Iteration order is unspecified and may change after a resize or other updates. Use `LinkedHashMap` for insertion/access order or `TreeMap` for sorted keys.
+   <details>
+   <summary>Answer</summary>
 
-## Complexity summary
+   The bucket narrows the candidates. Hashes 2 and 10 differ, so lookup can skip the wrong route immediately. When full hashes match, the map still checks object identity or key equality.
 
-Let `m` be the number of mappings in the selected bucket and `c` the capacity.
+   </details>
 
-| Operation | Expected/current cost | Qualification |
-|---|---:|---|
-| `get`, `put`, `remove` | Expected O(1) | Requires good hash dispersion; for `put`, this is amortized across insertions |
-| Search a list bin | O(m) | Scans collided nodes |
-| Search a tree bin with usable ordering | O(log m) | Hashes or comparison ordering select a single branch |
-| Search a tree bin without usable ordering | O(m) worst case | Equal-hash ties can require searching both branches |
-| `containsValue` | O(c + size) | Searches across the table |
-| Iterate views | O(c + size) | Empty buckets are examined |
-| Resize with list bins | O(c + size) | O(size) for normal growth at a fixed load factor; tree-bin rebuilding can add work |
-| `size`, `isEmpty` | O(1) | Reads maintained counters |
+3. A nonempty map has 100 entries and a million buckets. With well-spread hashes, which is cheaper to rule out, a key or a value?
 
-**Worst-case `get` is O(size)** in current OpenJDK: all mappings can occupy one bin whose equal-hash keys lack usable ordering. The tree's balanced shape alone does not prevent a linear search. These bounds assume constant-cost key methods; expensive `hashCode()`, `equals()`, `compareTo()`, or remapping functions add their own cost.
+   <details>
+   <summary>Answer</summary>
 
-## Concurrency
+   `containsKey` examines one bucket in expected O(1) time. `containsValue` must rule out the value across the table, taking O(capacity + size).
 
-`HashMap` is not thread-safe. Its compound methods, views, and fail-fast iterators do not add a safe concurrency contract. If a shared map is mutated, coordinate access externally or choose a concurrent implementation.
+   </details>
 
-```java
-// Conceptual fragment: Map and HashMap are imported.
-Map<String, Integer> synchronizedMap =
-        java.util.Collections.synchronizedMap(new HashMap<>());
-```
+4. Can a miss take linear time even if the crowded bucket is a balanced tree?
 
-Iteration over that wrapper still requires synchronization on the returned map for the entire traversal. For concurrent retrievals and updates, normally use `ConcurrentHashMap`; it is thread-safe and disallows null keys and values.
+   <details>
+   <summary>Answer</summary>
 
-## Common mistakes
+   Yes. With identical hashes and no comparison that distinguishes the keys, lookup can explore both subtrees and visit every entry in the bucket.
 
-- Assuming the current iteration order is stable.
-- Treating `get(key) == null` as proof that the key is absent.
-- Changing equality/hash state while a key is stored.
-- Believing equal hashes mean equal keys.
-- Treating constructor capacity as the number of mappings that fit before resize.
-- Assuming fail-fast iterators or `compute*` make `HashMap` thread-safe.
-- Relying on OpenJDK's thresholds as API guarantees.
+   </details>
 
-## Interview summary
+5. A default map has 12 well-distributed entries in 16 buckets. Would updating an existing key with `put` trigger growth? What about adding a new key? Why can insertion still be amortized O(1)?
 
-> `HashMap` hashes the incoming key, spreads the hash, and masks it into one bucket. It then matches cached hashes and key equality inside that bucket. Current OpenJDK stores collisions as lists and may treeify a crowded bin; growth normally doubles the power-of-two table and splits each old bucket using one additional hash bit. Good immutable keys preserve the `equals`/`hashCode` contract. Basic operations are expected O(1), with amortization for `put`; tree-bin search is logarithmic with usable ordering, but worst-case `get` remains linear. Iteration is O(capacity + size), null keys and values are supported, order is unspecified, and the class is not thread-safe.
+   <details>
+   <summary>Answer</summary>
+
+   Adding the 13th distinct key exceeds the threshold and doubles capacity. The update keeps size at 12. Many new keys fit after each doubling, so the cost of redistributing entries is spread over many insertions.
+
+   </details>
+
+6. A key's route number changes after insertion. Why might lookup miss it in the original bucket while iteration still finds it?
+
+   <details>
+   <summary>Answer</summary>
+
+   OpenJDK checks the stored hash before testing key equality. A changed hash can make both `get` and `containsKey` miss. The entry still counts toward the size, and iteration walks straight to it without looking up the key.
+
+   </details>
+
+7. If one million trips use just three different routes, how many counts does the algorithm store, and how does its running time grow?
+
+   <details>
+   <summary>Answer</summary>
+
+   It stores three counts, one per route, and processes every trip once. With well-spread keys its time is O(t) for t trips and its space is O(d) for d distinct routes.
+
+   </details>
+
+8. Two threads call `merge` on the same plain `HashMap`. What would make each increment atomic?
+
+   <details>
+   <summary>Answer</summary>
+
+   Use `ConcurrentHashMap.merge` or protect the entire update with a shared lock. Calling `merge` on a plain `HashMap` supplies no synchronization.
+
+   </details>
 
 # Sources
 
-- [Java SE 26 `HashMap` API](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/HashMap.html)
-- [Java SE 26 `Map` API](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/Map.html)
-- [Java SE 26 `Object.equals` and `hashCode` contracts](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/lang/Object.html)
-- [Java SE 26 record equality and hashing](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/lang/Record.html)
-- [Java SE 26 `Comparable` and `compareTo` ordering](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/lang/Comparable.html)
-- [Java Language Specification 26: shift operators](https://docs.oracle.com/javase/specs/jls/se26/html/jls-15.html#jls-15.19)
-- [Java Language Specification 26: integer bitwise operators](https://docs.oracle.com/javase/specs/jls/se26/html/jls-15.html#jls-15.22.1)
-- [OpenJDK 26u `HashMap` source](https://github.com/openjdk/jdk26u/blob/master/src/java.base/share/classes/java/util/HashMap.java)
-- [Java SE 26 `Collections.synchronizedMap` API](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/Collections.html#synchronizedMap(java.util.Map))
-- [Java SE 26 `ConcurrentHashMap` API](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html)
+- [Java SE 26 · HashMap](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/HashMap.html)
+- [OpenJDK 26 · HashMap implementation at the release tag](https://github.com/openjdk/jdk/blob/jdk-26-ga/src/java.base/share/classes/java/util/HashMap.java)
+- [OpenJDK 26 · ConcurrentHashMap implementation and bucket terminology](https://github.com/openjdk/jdk/blob/jdk-26-ga/src/java.base/share/classes/java/util/concurrent/ConcurrentHashMap.java)
+- [Java SE 26 · Map contract, views, and compound operations](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/Map.html)
+- [Java SE 26 · Object equality and hashing](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/lang/Object.html#hashCode())
+- [Java SE 26 · Comparable and the natural ordering defined by compareTo](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/lang/Comparable.html)
+- [Java SE 26 · Integer hash codes](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/lang/Integer.html#hashCode())
+- [Java SE 26 · Record equality and hashing](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/lang/Record.html)
+- [Java Language Specification 26 · Array members](https://docs.oracle.com/javase/specs/jls/se26/html/jls-10.html#jls-10.7)
+- [Java Language Specification 26 · Shift operators](https://docs.oracle.com/javase/specs/jls/se26/html/jls-15.html#jls-15.19)
+- [Java Language Specification 26 · Integer bitwise operators](https://docs.oracle.com/javase/specs/jls/se26/html/jls-15.html#jls-15.22.1)
+- [Java SE 26 · LinkedHashMap encounter order](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/LinkedHashMap.html)
+- [Java SE 26 · TreeMap key order](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/TreeMap.html)
+- [Java SE 26 · Collections.synchronizedMap](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/Collections.html#synchronizedMap(java.util.Map))
+- [Java SE 26 · ConcurrentHashMap](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html)
