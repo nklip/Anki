@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1500" height="900" viewBox="0 0 1500 900" role="img" aria-labelledby="title description">
   <title id="title">AtomicLong compared with LongAdder</title>
-  <desc id="description">AtomicLong sends all threads to one linearizable value, while LongAdder spreads updates across cells and combines them during sum. A decision guide shows when each counter is appropriate.</desc>
+  <desc id="description">Both counters have reached 24. AtomicLong holds 24 in one place and can return a new sequence number with each increment. LongAdder can split the same count across a base of 0 and cells holding 6, 5, 7 and 6. It adds the parts when a reader asks for a total.</desc>
 
-  <!-- AtomicLong heads match the blue heads' 16-by-18 footprint and rotate with each shaft. -->
+  <!-- The red tip projects four units past its shaft, keeping the shaft inside the tapered head. -->
   <defs>
-    <marker id="atomic-update-head" markerWidth="16" markerHeight="18" viewBox="0 0 16 18" refX="16" refY="9" orient="auto" markerUnits="userSpaceOnUse">
+    <marker id="atomic-update-head" markerWidth="16" markerHeight="18" viewBox="0 0 16 18" refX="12" refY="9" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M0 0L16 9L0 18Z" fill="#b34a42"/>
     </marker>
   </defs>
@@ -12,106 +12,108 @@
   <!-- Background and title -->
   <rect width="1500" height="900" fill="white"/>
   <text x="750" y="50" text-anchor="middle" font-family="sans-serif" font-size="34" font-weight="bold" fill="black">AtomicLong vs. LongAdder</text>
-  <text x="750" y="82" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#444">Exact single value versus scalable striped sum</text>
+  <text x="750" y="82" text-anchor="middle" font-family="sans-serif" font-size="22" fill="#444">Both counters have reached 24. The arrows show where four threads can add.</text>
 
   <!-- AtomicLong panel -->
-  <rect x="40" y="115" width="690" height="500" rx="8" fill="#fff3f1" stroke="#b34a42" stroke-width="2"/>
+  <rect id="atomiclong-panel" x="40" y="115" width="690" height="500" rx="8" fill="#fff3f1" stroke="#b34a42" stroke-width="2"/>
   <rect x="40" y="115" width="690" height="58" rx="8" fill="#b34a42"/>
   <rect x="40" y="159" width="690" height="14" fill="#b34a42"/>
-  <text x="70" y="153" font-family="sans-serif" font-size="25" font-weight="bold" fill="white">AtomicLong: one hot value</text>
+  <text x="70" y="153" font-family="sans-serif" font-size="25" font-weight="bold" fill="white">AtomicLong updates one value</text>
 
   <!-- AtomicLong threads -->
   <rect x="85" y="215" width="125" height="48" rx="5" fill="white" stroke="#b34a42"/>
   <rect x="235" y="215" width="125" height="48" rx="5" fill="white" stroke="#b34a42"/>
   <rect x="385" y="215" width="125" height="48" rx="5" fill="white" stroke="#b34a42"/>
   <rect x="535" y="215" width="125" height="48" rx="5" fill="white" stroke="#b34a42"/>
-  <text x="147" y="245" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="bold" fill="#9b352f">Thread A</text>
-  <text x="297" y="245" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="bold" fill="#9b352f">Thread B</text>
-  <text x="447" y="245" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="bold" fill="#9b352f">Thread C</text>
-  <text x="597" y="245" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="bold" fill="#9b352f">Thread D</text>
+  <text x="147" y="245" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#9b352f">Thread A</text>
+  <text x="297" y="245" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#9b352f">Thread B</text>
+  <text x="447" y="245" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#9b352f">Thread C</text>
+  <text x="597" y="245" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#9b352f">Thread D</text>
 
-  <!-- Each shaft reaches the box boundary; the marker covers its final segment and rotates with it. -->
-  <path d="M147 265L280 354" fill="none" stroke="#b34a42" stroke-width="3" marker-end="url(#atomic-update-head)"/>
-  <path d="M297 265L350 354" fill="none" stroke="#b34a42" stroke-width="3" marker-end="url(#atomic-update-head)"/>
-  <path d="M447 265L420 354" fill="none" stroke="#b34a42" stroke-width="3" marker-end="url(#atomic-update-head)"/>
-  <path d="M597 265L490 354" fill="none" stroke="#b34a42" stroke-width="3" marker-end="url(#atomic-update-head)"/>
+  <!-- Stop each shaft four units short along its tangent. The visible nose meets the box border. -->
+  <path d="M147 265L276.66 350.79" fill="none" stroke="#b34a42" stroke-width="3" marker-end="url(#atomic-update-head)"/>
+  <path d="M297 265L347.94 349.57" fill="none" stroke="#b34a42" stroke-width="3" marker-end="url(#atomic-update-head)"/>
+  <path d="M447 265L421.17 349.18" fill="none" stroke="#b34a42" stroke-width="3" marker-end="url(#atomic-update-head)"/>
+  <path d="M597 265L493.09 350.46" fill="none" stroke="#b34a42" stroke-width="3" marker-end="url(#atomic-update-head)"/>
 
   <rect x="215" y="354" width="340" height="92" rx="8" fill="#b34a42" stroke="#b34a42" stroke-width="2"/>
   <text x="385" y="389" text-anchor="middle" font-family="monospace" font-size="22" font-weight="bold" fill="white">single value = 24</text>
-  <text x="385" y="421" text-anchor="middle" font-family="sans-serif" font-size="16" fill="white">all updates contend on one CAS location</text>
+  <text x="385" y="421" text-anchor="middle" font-family="sans-serif" font-size="20" fill="white">every increment updates this value</text>
 
   <rect x="85" y="490" width="270" height="82" rx="6" fill="white" stroke="#b34a42"/>
   <rect x="415" y="490" width="270" height="82" rx="6" fill="white" stroke="#b34a42"/>
-  <text x="220" y="520" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="bold" fill="#9b352f">Linearizable reads</text>
-  <text x="220" y="547" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#555">one exact value at one instant</text>
-  <text x="550" y="520" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="bold" fill="#9b352f">Read-modify-write result</text>
-  <text x="550" y="547" text-anchor="middle" font-family="monospace" font-size="15" fill="#555">incrementAndGet() → exact ID</text>
+  <text x="220" y="520" text-anchor="middle" font-family="sans-serif" font-size="21" font-weight="bold" fill="#9b352f">get()</text>
+  <text x="220" y="547" text-anchor="middle" font-family="sans-serif" font-size="19" fill="#555">reads 24 at this instant</text>
+  <text x="550" y="520" text-anchor="middle" font-family="sans-serif" font-size="21" font-weight="bold" fill="#9b352f">incrementAndGet()</text>
+  <text x="550" y="547" text-anchor="middle" font-family="sans-serif" font-size="19" fill="#555">next increment returns 25</text>
 
   <!-- LongAdder panel -->
-  <rect x="770" y="115" width="690" height="500" rx="8" fill="#eef6fc" stroke="#2f6fad" stroke-width="2"/>
+  <rect id="longadder-panel" x="770" y="115" width="690" height="500" rx="8" fill="#eef6fc" stroke="#2f6fad" stroke-width="2"/>
   <rect x="770" y="115" width="690" height="58" rx="8" fill="#2f6fad"/>
   <rect x="770" y="159" width="690" height="14" fill="#2f6fad"/>
-  <text x="800" y="153" font-family="sans-serif" font-size="25" font-weight="bold" fill="white">LongAdder: updates spread across stripes</text>
+  <text x="800" y="153" font-family="sans-serif" font-size="25" font-weight="bold" fill="white">LongAdder can update different cells</text>
 
   <!-- LongAdder threads -->
   <rect x="815" y="215" width="125" height="48" rx="5" fill="white" stroke="#2f6fad"/>
   <rect x="965" y="215" width="125" height="48" rx="5" fill="white" stroke="#2f6fad"/>
   <rect x="1115" y="215" width="125" height="48" rx="5" fill="white" stroke="#2f6fad"/>
   <rect x="1265" y="215" width="125" height="48" rx="5" fill="white" stroke="#2f6fad"/>
-  <text x="877" y="245" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="bold" fill="#1d4f82">Thread A</text>
-  <text x="1027" y="245" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="bold" fill="#1d4f82">Thread B</text>
-  <text x="1177" y="245" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="bold" fill="#1d4f82">Thread C</text>
-  <text x="1327" y="245" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="bold" fill="#1d4f82">Thread D</text>
+  <text x="877" y="245" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#1d4f82">Thread A</text>
+  <text x="1027" y="245" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#1d4f82">Thread B</text>
+  <text x="1177" y="245" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#1d4f82">Thread C</text>
+  <text x="1327" y="245" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="bold" fill="#1d4f82">Thread D</text>
 
-  <!-- Distributed arrows -->
-  <path d="M877 265V317" fill="none" stroke="#2f6fad" stroke-width="4"/>
-  <polygon points="877,333 868,317 886,317" fill="#2f6fad"/>
-  <path d="M1027 265V317" fill="none" stroke="#2f6fad" stroke-width="4"/>
-  <polygon points="1027,333 1018,317 1036,317" fill="#2f6fad"/>
-  <path d="M1177 265V317" fill="none" stroke="#2f6fad" stroke-width="4"/>
-  <polygon points="1177,333 1168,317 1186,317" fill="#2f6fad"/>
-  <path d="M1327 265V317" fill="none" stroke="#2f6fad" stroke-width="4"/>
-  <polygon points="1327,333 1318,317 1336,317" fill="#2f6fad"/>
+  <!-- Two of these example calls target the same cell. The diagonal head follows the shaft tangent. -->
+  <path data-connector="true" d="M877 265V317" fill="none" stroke="#2f6fad" stroke-width="4"/>
+  <polygon points="877,332 868,317 886,317" fill="#2f6fad"/>
+  <path data-connector="true" d="M1027 265L925.4 324.5" fill="none" stroke="#2f6fad" stroke-width="4"/>
+  <polygon points="912,332 922.3,317.9 929.4,329.9" fill="#2f6fad"/>
+  <path data-connector="true" d="M1177 265V317" fill="none" stroke="#2f6fad" stroke-width="4"/>
+  <polygon points="1177,332 1168,317 1186,317" fill="#2f6fad"/>
+  <path data-connector="true" d="M1327 265V317" fill="none" stroke="#2f6fad" stroke-width="4"/>
+  <polygon points="1327,332 1318,317 1336,317" fill="#2f6fad"/>
 
-  <!-- Cells -->
+  <!-- Stored cell counts can include increments from several threads. -->
   <rect x="810" y="333" width="135" height="78" rx="6" fill="#dcebf8" stroke="#2f6fad" stroke-width="2"/>
   <rect x="960" y="333" width="135" height="78" rx="6" fill="#dcebf8" stroke="#2f6fad" stroke-width="2"/>
   <rect x="1110" y="333" width="135" height="78" rx="6" fill="#dcebf8" stroke="#2f6fad" stroke-width="2"/>
   <rect x="1260" y="333" width="135" height="78" rx="6" fill="#dcebf8" stroke="#2f6fad" stroke-width="2"/>
-  <text x="877" y="362" text-anchor="middle" font-family="monospace" font-size="15" font-weight="bold" fill="#1d4f82">cell[0]</text>
+  <text x="877" y="362" text-anchor="middle" font-family="monospace" font-size="19" font-weight="bold" fill="#1d4f82">Cell 0</text>
   <text x="877" y="391" text-anchor="middle" font-family="monospace" font-size="20" fill="#1d4f82">6</text>
-  <text x="1027" y="362" text-anchor="middle" font-family="monospace" font-size="15" font-weight="bold" fill="#1d4f82">cell[1]</text>
+  <text x="1027" y="362" text-anchor="middle" font-family="monospace" font-size="19" font-weight="bold" fill="#1d4f82">Cell 1</text>
   <text x="1027" y="391" text-anchor="middle" font-family="monospace" font-size="20" fill="#1d4f82">5</text>
-  <text x="1177" y="362" text-anchor="middle" font-family="monospace" font-size="15" font-weight="bold" fill="#1d4f82">cell[2]</text>
+  <text x="1177" y="362" text-anchor="middle" font-family="monospace" font-size="19" font-weight="bold" fill="#1d4f82">Cell 2</text>
   <text x="1177" y="391" text-anchor="middle" font-family="monospace" font-size="20" fill="#1d4f82">7</text>
-  <text x="1327" y="362" text-anchor="middle" font-family="monospace" font-size="15" font-weight="bold" fill="#1d4f82">cell[3]</text>
+  <text x="1327" y="362" text-anchor="middle" font-family="monospace" font-size="19" font-weight="bold" fill="#1d4f82">Cell 3</text>
   <text x="1327" y="391" text-anchor="middle" font-family="monospace" font-size="20" fill="#1d4f82">6</text>
 
-  <path d="M1102 413V444" fill="none" stroke="#4d8758" stroke-width="4"/>
-  <polygon points="1102,460 1093,444 1111,444" fill="#4d8758"/>
+  <!-- The stems from all four cell values join before the arrow reaches the total. -->
+  <path id="cell-connectors" d="M877 412V427H1327V412 M1027 412V427 M1177 412V427" fill="none" stroke="#4d8758" stroke-width="2"/>
+  <path data-connector="true" d="M1102 427V445" fill="none" stroke="#4d8758" stroke-width="4"/>
+  <polygon points="1102,461 1093,444 1111,444" fill="#4d8758"/>
   <rect x="930" y="462" width="345" height="62" rx="7" fill="#edf8ef" stroke="#4d8758" stroke-width="2"/>
-  <text x="1102" y="489" text-anchor="middle" font-family="monospace" font-size="19" font-weight="bold" fill="#35623e">sum() = base + all cells</text>
-  <text x="1102" y="513" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#555">higher update throughput under contention</text>
+  <text x="1102" y="489" text-anchor="middle" font-family="monospace" font-size="20" font-weight="bold" fill="#35623e">0 + 6 + 5 + 7 + 6 = 24</text>
+  <text x="1102" y="513" text-anchor="middle" font-family="sans-serif" font-size="17" fill="#555">sum() adds the base (0) and the cells</text>
 
   <rect x="815" y="548" width="590" height="42" rx="6" fill="#fff9e8" stroke="#a47a20"/>
-  <text x="1110" y="575" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="bold" fill="#6f5214">sum() is not an atomic snapshot and returns no unique sequence value</text>
+  <text x="1110" y="575" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold" fill="#6f5214">A cell can change while sum() reads the others.</text>
 
   <!-- Decision guide -->
-  <rect x="40" y="655" width="1420" height="205" rx="8" fill="#fafafa" stroke="#777" stroke-width="2"/>
-  <text x="70" y="697" font-family="sans-serif" font-size="23" font-weight="bold" fill="#333">Practical choice</text>
+  <rect id="use-cases-panel" x="40" y="655" width="1420" height="205" rx="8" fill="#fafafa" stroke="#777" stroke-width="2"/>
+  <text x="70" y="697" font-family="sans-serif" font-size="27" font-weight="bold" fill="#333">What does the caller need?</text>
 
   <!-- Recommendation cards use explicit line breaks to preserve inner padding with fallback fonts. -->
   <rect x="85" y="724" width="610" height="118" rx="7" fill="#fff3f1" stroke="#b34a42" stroke-width="2"/>
-  <text x="115" y="758" font-family="sans-serif" font-size="19" font-weight="bold" fill="#9b352f">Choose AtomicLong when:</text>
-  <text x="115" y="789" font-family="sans-serif" font-size="16" fill="#444">
-    <tspan x="115">You need an exact current value, sequence number, CAS,</tspan>
-    <tspan x="115" dy="25">or a returned increment result.</tspan>
+  <text x="115" y="758" font-family="sans-serif" font-size="19" font-weight="bold" fill="#9b352f">Give each request a sequence number</text>
+  <text x="115" y="789" font-family="sans-serif" font-size="20" fill="#444">
+    <tspan x="115">With AtomicLong, the caller gets the number assigned</tspan>
+    <tspan x="115" dy="25">by its own increment.</tspan>
   </text>
 
   <rect x="805" y="724" width="610" height="118" rx="7" fill="#eef6fc" stroke="#2f6fad" stroke-width="2"/>
-  <text x="835" y="758" font-family="sans-serif" font-size="19" font-weight="bold" fill="#1d4f82">Choose LongAdder when:</text>
-  <text x="835" y="789" font-family="sans-serif" font-size="16" fill="#444">
-    <tspan x="835">Many threads update statistics and occasional</tspan>
-    <tspan x="835" dy="25">non-atomic totals are acceptable.</tspan>
+  <text x="835" y="758" font-family="sans-serif" font-size="19" font-weight="bold" fill="#1d4f82">Count requests for a dashboard</text>
+  <text x="835" y="789" font-family="sans-serif" font-size="20" fill="#444">
+    <tspan x="835">With LongAdder, threads can count requests in parallel.</tspan>
+    <tspan x="835" dy="25">An update during a read may appear in the next total.</tspan>
   </text>
 </svg>

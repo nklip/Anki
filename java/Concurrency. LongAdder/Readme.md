@@ -2,111 +2,94 @@
 
 <sub>[Back to Java](../Readme.md#content)</sub>
 
-**`LongAdder` was introduced in Java 8.**
+**`LongAdder` was added in Java 8 as part of JEP 155.**
 
-`LongAdder` is a thread-safe, scalable **sum** for workloads where many threads update one statistic. Under contention it spreads updates across several internal values and later adds them together.
+Use a `LongAdder` when many threads count events and someone occasionally asks for the total. Think of a web server counting completed requests. Each worker just needs to record “one more.” Workers can add to different parts of the counter, and the dashboard adds those parts together when it calls `sum()`. Once every worker finishes, the total is exact. A dashboard reading taken while workers are active can miss an update made during the read.
 
-The central trade-off is:
+1. [Counting requests from two threads](#1-counting-requests-from-two-threads)
+2. [How striping helps writers](#2-how-striping-helps-writers)
+3. [What a live sum can see](#3-what-a-live-sum-can-see)
+4. [Time complexity](#4-time-complexity)
+5. [Counting requests per route](#5-counting-requests-per-route)
+6. [Choosing a counter in an interview](#6-choosing-a-counter-in-an-interview)
 
-> **Faster expected updates under heavy contention, in exchange for more memory and no atomic snapshot from `sum()`.**
+## 1. Counting requests from two threads
 
-Use it for request counts, event totals, or statistics. Use `AtomicLong` when one authoritative value, compare-and-set (CAS), or the exact value returned by an increment is part of correctness.
-
-## Public API mental model
-
-The API describes “one or more variables” that maintain an initially zero sum:
-
-| Method | Meaning |
-|---|---|
-| `increment()` | Adds `1`; returns `void` |
-| `decrement()` | Adds `-1`; returns `void` |
-| `add(x)` | Adds any `long`; returns `void` |
-| `sum()` / `longValue()` | Reads and combines the maintained values |
-| `reset()` | Sets the maintained values to zero |
-| `sumThenReset()` | Collects the values and resets them |
-
-There is deliberately no `getAndIncrement()`, `incrementAndGet()`, `set()`, or `compareAndSet()`. Such methods need one indivisible value and do not fit a striped sum.
-
-## Current OpenJDK structure
-
-The public behavior does not require a particular layout. Current OpenJDK implements `LongAdder` on the package-private `Striped64` class with:
-
-- a `base` value for the low-contention path;
-- a lazily created power-of-two `Cell[]` for contended updates;
-- padded `Cell` objects whose values can be updated independently;
-- a small `cellsBusy` CAS guard used only while creating or resizing the array and installing cells.
-
-![longadder-striped-cells.svg](images/longadder-striped-cells.svg)
-
-Conceptually, the total is:
-
-```text
-base + cell[0] + cell[1] + ... + cell[n]
-```
-
-`base`, `Cell`, the array size, and the collision policy are implementation details. Code must use only the public methods.
-
-## How an update is distributed
-
-**Compare-and-set (CAS)** changes a value only if it still equals the expected old value. A failed CAS means another updater won the race.
-
-Current OpenJDK follows this broad path:
-
-1. If no cells exist, `add(x)` first attempts `CAS(base, base + x)`.
-2. A failed base CAS reveals contention and sends the update to the accumulation logic.
-3. The implementation lazily creates two cell slots and selects a slot using a probe associated with the current carrier thread.
-4. It attempts CAS on that cell rather than on the shared base.
-5. On collisions, it may change the probe, fill an empty slot, retry, use `base` as a fallback, or double the cells array.
-
-The array expands in powers of two up to a CPU-based bound in the current implementation. There can be more cells than active updaters, empty slots, and cells that later become unused. None of this changes the public sum.
-
-### Why stripes help
-
-With `AtomicLong`, every update targets one memory location. Under heavy write contention, CAS failures and cache-line ownership transfers concentrate on that location.
-
-With `LongAdder`, different workers can update different cells. This reduces the chance that unrelated increments fight over the same cache line. OpenJDK marks each `Cell` with `@Contended` padding to reduce **false sharing**—independent values accidentally occupying the same cache line.
-
-The padding and extra cells consume more memory. Under low contention, the API documentation says `LongAdder` and `AtomicLong` have similar characteristics; striping is valuable only when contention exists.
-
-## What `sum()` guarantees
-
-`sum()` reads `base`, traverses the cells, and adds the values it observes.
-
-- With **no concurrent updates**, the result is accurate.
-- With concurrent updates, an update that occurs while traversal is in progress might not be included.
-- The result is not corrupted; it is simply not a snapshot of all cells at one common instant.
-- After writers become quiescent, a later `sum()` returns the complete maintained total.
-
-Imagine `sum()` reading `cell[0]`, another thread incrementing it, and then `sum()` reading `cell[1]`. The returned combination mixes observations from different moments. That is acceptable for monitoring; it is not an atomic decision point.
-
-Broken hard-limit logic:
+A plain `count++` reads a value, adds one, and writes it back. If two workers both read `40` before either writes, both can write `41`. One request disappears from the count. A shared `LongAdder` keeps both increments.
 
 ```java
-if (inUse.sum() < limit) {
-    inUse.increment(); // check and increment are not one atomic action
+import java.util.concurrent.atomic.LongAdder;
+
+public class RequestCount {
+    public static void main(String[] args) throws InterruptedException {
+        LongAdder requests = new LongAdder();
+        Runnable worker = () -> {
+            for (int i = 0; i < 1_000; i++) {
+                requests.increment();
+            }
+        };
+
+        Thread first = new Thread(worker);
+        Thread second = new Thread(worker);
+        first.start();
+        second.start();
+        first.join();
+        second.join();
+
+        System.out.println(requests.sum()); // 2000
+    }
 }
 ```
 
-Several threads can pass the check together. Use a `Semaphore`, lock, bounded queue, or another mechanism that enforces the invariant atomically.
+The counter starts at zero. Each worker adds 1,000 to the same counter. Each `join()` waits for one worker to finish, so by the time the main thread calls `sum()`, all 2,000 increments are complete. Use `increment()` for one event, `add(n)` for a batch, and `decrement()` to subtract one. All three return `void`.
 
-## `AtomicLong` versus `LongAdder`
+## 2. How striping helps writers
 
-![longadder-vs-atomiclong.svg](images/longadder-vs-atomiclong.svg)
+**Contention** occurs when threads compete to update the same memory location. OpenJDK 25 starts with one value, called `base`. If writers compete, it can spread later additions across several partial counters called **cells**. Splitting one logical counter this way is called **striping**. In the diagram, the first eight requests are already in `base`. Follow the four cell values down to see how `sum()` gets `8 + 5 + 4 + 7 + 2 = 26`.
 
-| Requirement | Better fit | Reason |
+![longadder-striped-cells.svg](images/longadder-striped-cells.svg)
+
+To add one to a cell holding `5`, a writer can use **compare-and-set (CAS)**. It asks to replace `5` with `6` only if the cell still holds `5`. If another writer changed it first, the attempt fails and the writer can retry on another cell. Threads can share cells or change which cell they use.
+
+With `AtomicLong`, every writer needs write access to the same block of cached memory (a **cache line**), so its ownership can pass back and forth between processor cores. With `LongAdder`, two writers that pick different cells can both succeed on their first CAS attempt because neither changes the value the other is checking.
+
+In OpenJDK 25, a failed CAS on `base` prompts `Striped64` to try creating the first two cell slots. Repeated collisions can cause it to double the array, up to a limit based on the available processors. A small internal guard coordinates creating cells and growing the array. OpenJDK also pads cells to reduce **false sharing**, where writes to independent values interfere because the values share a cache line. This layout costs extra memory and can change between JDK versions.
+
+## 3. What a live sum can see
+
+An **atomic snapshot** would give the total as it stood at one instant during the call. `sum()` reads the base and each cell in turn. Consider an adder whose base and two cells all hold zero.
+
+| In time order | Actual total |
+|---|---:|
+| The reader sees `0` in the base and `0` in the first cell. | 0 |
+| A worker adds `10` to the first cell. | 10 |
+| Another worker adds `1` to the second cell. | 11 |
+| The reader sees `1` in the second cell and returns `0 + 0 + 1 = 1`. | 11 |
+
+The total went from 0 to 10 to 11. The reader returned 1 because it saw the first cell early and the second cell late. Both updates are still there. A later `sum()` with no overlapping updates returns 11. `longValue()` has the same behavior as `sum()`.
+
+**Reset between batches.** Once all writers have finished and before the next batch starts, `sumThenReset()` returns the completed total and resets the counter to zero. Use `reset()` when you only want to clear it.
+
+The Java API describes `sumThenReset()` as equivalent in effect to calling `sum()` and then `reset()`. OpenJDK 25 uses an atomic exchange to read and clear the base and each cell it visits. If one reporter calls `sumThenReset()` while workers increment the counter, an overlapping increment is either collected by this call or left for a later one. Each part has its own cutoff, so the report can put a request on the wrong side of a minute boundary.
+
+**Count by arrival time on a live server.** Record when each request arrives and count it in the minute containing that timestamp. Use a metrics library or reporting system that manages those intervals and can update an earlier minute when a request is reported late.
+
+## 4. Time complexity
+
+For **OpenJDK 25**, let **s** be the length of the cell array, counting empty slots. Before the array exists, **s = 0**. These costs describe work per call. The number of requests counted can grow without changing the cost of a read.
+
+| Operation | Time | Where the work goes |
 |---|---|---|
-| Highly contended request or event count | `LongAdder` | Updates can spread across cells |
-| Statistics read occasionally | `LongAdder` | A non-atomic concurrent observation is acceptable |
-| Unique sequence number | `AtomicLong` | `getAndIncrement()` returns one exact distinct value |
-| CAS state transition | `AtomicLong` | One value supports atomic conditional replacement |
-| Exact check-and-update rule | Higher-level synchronizer | Multiple actions must form one invariant-preserving operation |
-| Very low contention and frequent reads | Measure; often `AtomicLong` | Striping may provide no benefit and `sum()` must scan cells |
+| `add(x)`, `increment()`, `decrement()` | **O(1)** on the fast path | One successful update to the base or a selected cell. Under contention, a call can retry any number of times. |
+| Growing the array during an update | **O(s)** per resize | Doubling the array copies the old slot references. |
+| `sum()`, `longValue()` | **O(1 + s)** | Read the base and visit every slot, even an empty one. |
+| `reset()`, `sumThenReset()` | **O(1 + s)** | Visit the same slots and clear each populated cell. |
 
-“Atomic snapshot” does not mean `AtomicLong` freezes every variable in the program. It means an operation on its **single contained value** has the documented atomic semantics. Neither class makes a multi-variable business rule atomic by itself.
+With no cells, a read costs **O(1)**. Once cells exist, the scan is **O(s)**. For example, after a million increments, an adder with eight slots checks eight slots plus the base. The adder itself occupies **O(1 + s)** space. This trade-off favors frequent updates and occasional reads.
 
-## Scalable metrics example
+## 5. Counting requests per route
 
-The API documentation recommends combining `ConcurrentHashMap` and `LongAdder` for a scalable frequency map. This complete Java 8-compatible class keeps a total and a counter per route:
+For separate totals for `/login` and `/search`, use a `ConcurrentHashMap` whose keys are routes and whose values are adders. The map finds or creates the counter for a route. Workers hitting a popular route can then increment that same adder concurrently.
 
 ```java
 import java.util.concurrent.ConcurrentHashMap;
@@ -119,8 +102,8 @@ public final class RequestMetrics {
 
     public void record(String route) {
         total.increment();
-        byRoute.computeIfAbsent(route, key -> new LongAdder())
-                .increment();
+        LongAdder count = byRoute.computeIfAbsent(route, key -> new LongAdder());
+        count.increment();
     }
 
     public long total() {
@@ -134,75 +117,94 @@ public final class RequestMetrics {
 }
 ```
 
-`computeIfAbsent()` safely installs one adder for a missing key. The adder for a hot key can then stripe internally. Reads remain monitoring observations, not transactional snapshots across all keys.
+If two workers record the first requests to `/login`, `computeIfAbsent` installs one adder for the key and returns it to both callers. Once both finish, that route has a count of 2. A live dashboard can see the overall count change before the route count because `record` updates the two adders separately.
 
-For a sequence number, use one atomic value instead:
+## 6. Choosing a counter in an interview
 
-```java
-AtomicLong nextId = new AtomicLong();
-long id = nextId.getAndIncrement();
-```
+**What must each caller get back?** Follow the arrows in the diagram. With `AtomicLong`, all four writers update one value. Starting at 24, `incrementAndGet()` returns 25. Starting at the same 24, `getAndIncrement()` returns 24 and leaves 25 for the next caller. A `LongAdder` writer updates just one part. Once the counter is striped, no single field holds the total, so `LongAdder` has no `incrementAndGet()`, `getAndIncrement()`, or `compareAndSet()` method.
 
-## Resetting requires a quiet boundary
+![longadder-vs-atomiclong.svg](images/longadder-vs-atomiclong.svg)
 
-`reset()` is intrinsically racy and is effective only when no threads update concurrently.
+| Requirement | Choice | Why |
+|---|---|---|
+| Count requests for a dashboard with many writers | `LongAdder` | Spreading writes can increase the number of updates completed per second. |
+| Hand each caller a distinct sequence number | `AtomicLong.getAndIncrement()` | It returns the previous value and increments it in one indivisible operation. |
+| Read one current value frequently, with few writers | `AtomicLong.get()` | Each read looks at one value. There is little writer contention to relieve. |
+| Admit at most ten jobs at once | A `Semaphore` with ten permits | `tryAcquire()` claims an available permit in one operation. Each admitted job releases its permit when finished. |
 
-`sumThenReset()` is equivalent in effect to `sum()` followed by `reset()`. Current OpenJDK atomically exchanges each maintained component with zero, but the **whole traversal is not one atomic operation**. With concurrent writers, its result is not guaranteed to be the final value that occurred before reset.
+Why does `if (inUse.sum() < 10)` followed by `inUse.increment()` fail as a limit? Two workers can both see 9 before either adds one, so both enter. With an `AtomicLong`, a worker can read the count into `seen`, check that it is below 10, and call `compareAndSet(seen, seen + 1)`. Only one caller can claim the last slot this way. A caller whose CAS fails must read the count and check the limit again, as in [the CAS retry-loop pattern](../Concurrency.%20CAS/Readme.md#the-cas-retry-loop-pattern).
 
-Use these operations at a **quiescent point** between computations. For continuously written interval metrics, prefer a design or metrics library that explicitly owns window rotation.
+For a running maximum across workers, use `new LongAccumulator(Long::max, Long.MIN_VALUE)`, and for a sum of `double` values, use `DoubleAdder`.
 
-## Performance checklist
+**A short interview answer.** “I'd choose `LongAdder` for a busy request counter. Writers can update different cells. An increment takes constant time when it succeeds on the first try. Reading the total scans the cells, so a live read can miss a concurrent update. For ticket numbers I'd use `getAndIncrement()` on a shared `AtomicLong` so each caller gets its own number.”
 
-`LongAdder` is promising when:
+## Check your understanding
 
-- many threads frequently update the same logical sum;
-- updates are much more frequent than reads;
-- a concurrent total may omit in-flight updates;
-- extra cells and padding are affordable.
+1. Two workers each call `increment()` 1,000 times. Why does the example always print 2,000?
 
-It is a poor default when:
+   <details>
+   <summary>Answer</summary>
 
-- input is lightly contended;
-- code reads the value far more often than it updates it;
-- every update must return its exact previous or new total;
-- the count controls a limit, state transition, or transaction.
+   Both workers share one adder, which keeps each increment. The main thread joins both workers before reading, so there are no updates in progress.
 
-The API promises **higher expected throughput under high contention**, not that `LongAdder` is faster in every application. Measure representative workloads: thread count, core count, update/read ratio, key distribution, and surrounding work all matter.
+   </details>
 
-## API contract versus implementation detail
+2. Two writers choose the same cell. What stops one increment from overwriting the other?
 
-| Safe to rely on | Current OpenJDK detail |
-|---|---|
-| One or more values maintain a sum | `Striped64`, `base`, and `Cell[]` |
-| High-contention throughput/space trade-off | Two initial slots and power-of-two expansion |
-| `sum()` is not an atomic snapshot | Probe-based cell selection and collision retries |
-| `reset()` requires no concurrent writers | `cellsBusy` structural guard |
-| No value-based `equals()`, `hashCode()`, or `compareTo()` | `@Contended` cell padding |
+   <details>
+   <summary>Answer</summary>
 
-Because instances are mutable and do not define value equality, do not use a `LongAdder` as a collection key whose meaning depends on its count. If the required operation is an associative function other than addition, consider `LongAccumulator`.
+   Each checks the expected cell value as part of its update. Once one changes the value, the other's attempt with the old value fails. It can retry, possibly on another cell.
 
-## One-sentence summary
+   </details>
 
-> `LongAdder` turns one contended counter into a striped sum: updates scale better, but reading or resetting every stripe cannot provide one atomic snapshot.
+3. A dashboard calls `sumThenReset()` every minute while workers keep counting. Can it assign every request to the exact minute it arrived?
+
+   <details>
+   <summary>Answer</summary>
+
+   No. The reporter clears different cells at different times. Group requests by their arrival timestamps so a request received at `12:00:59` counts toward the 12:00 minute even if its worker reports it at `12:01:01`.
+
+   </details>
+
+4. An adder has 16 slots, only three of which contain cells. How much work do one `sum()` and one successful first-attempt increment do?
+
+   <details>
+   <summary>Answer</summary>
+
+   The sum reads the base and checks all 16 slots, so it is linear in the array length. The increment updates one location in constant time. A contended increment may have to retry.
+
+   </details>
+
+5. Two workers record the first two requests for the same route. What does the map protect, and what does the adder protect?
+
+   <details>
+   <summary>Answer</summary>
+
+   The map installs one shared adder for the route. The adder records both increments. Once both workers finish, the route count is 2.
+
+   </details>
+
+6. Two cashiers each call `increment()` and then `sum()` to issue a ticket. Can they print the same number?
+
+   <details>
+   <summary>Answer</summary>
+
+   Yes. Both increments can finish before either cashier reads the total. Have both cashiers call `getAndIncrement()` on the same `AtomicLong` to assign each one a distinct number.
+
+   </details>
 
 # Sources
 
-- [Java SE 25 `LongAdder` API](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/atomic/LongAdder.html)
-
-  Defines the public operations, Java 8 introduction, contention trade-off, frequency-map pattern, and non-atomic `sum()`, `reset()`, and `sumThenReset()` behavior.
-
-- [Java SE 25 `AtomicLong` API](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/atomic/AtomicLong.html)
-
-  Defines atomic single-value reads, updates, CAS operations, and returned increment values.
-
-- [Java SE 25 `java.util.concurrent.atomic` package specification](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/atomic/package-summary.html)
-
-  Explains the single-variable atomic toolkit and sequence-number use case.
-
-- [OpenJDK `LongAdder` source](https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/concurrent/atomic/LongAdder.java)
-
-  Shows the current base/cell update path and the traversal used by `sum()`, `reset()`, and `sumThenReset()`.
-
-- [OpenJDK `Striped64` source](https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/concurrent/atomic/Striped64.java)
-
-  Shows current cell padding, probe selection, initialization, collision retries, structural guard, and expansion policy.
+- [OpenJDK JEP 155 — Concurrency Updates](https://openjdk.org/jeps/155)
+- [Oracle Java Tutorial — Thread Interference](https://docs.oracle.com/javase/tutorial/essential/concurrency/interfere.html)
+- [Java SE 25 — LongAdder](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/atomic/LongAdder.html)
+- [OpenJDK 25 — LongAdder update, sum, and reset implementation](https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/share/classes/java/util/concurrent/atomic/LongAdder.java)
+- [OpenJDK 25 — Striped64 cells, retries, and resizing](https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/share/classes/java/util/concurrent/atomic/Striped64.java)
+- [Apache Beam Programming Guide — Fixed time windows](https://beam.apache.org/documentation/programming-guide/#fixed-time-windows)
+- [Java SE 25 — Thread.join](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Thread.html#join())
+- [Java SE 25 — ConcurrentHashMap.computeIfAbsent](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html#computeIfAbsent(K,java.util.function.Function))
+- [Java SE 25 — AtomicLong](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/atomic/AtomicLong.html)
+- [Java SE 25 — LongAccumulator and the running maximum example](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/atomic/LongAccumulator.html)
+- [Java SE 25 — DoubleAdder](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/atomic/DoubleAdder.html)
+- [Java SE 25 — Semaphore](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/Semaphore.html)
