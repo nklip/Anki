@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="667" viewBox="0 0 800 667" role="img" aria-labelledby="title description">
+  <title id="title">How a volatile flag publishes a message</title>
+  <desc id="description">Two threads share a Message object. Its ordinary integer data starts at zero and its volatile flag ready starts false. The writer sets data to 42 and then sets ready to true. When the reader sees true in the same volatile field, its subsequent read of data must see 42. No one writes to the fields again.</desc>
+
+  <!-- Shared typography and colors distinguish the two threads and their handoff. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #172033; }
+      .title { font-size: 34px; font-weight: 700; }
+      .subtitle { font-size: 21px; }
+      .heading { font-size: 24px; font-weight: 700; }
+      .label { font-size: 19px; }
+      .connector-label { font-size: 19px; font-weight: 700; }
+      .code { font-family: "Courier New", monospace; font-size: 26px; font-weight: 700; }
+      .writer-ink { fill: #1f4e79; }
+      .reader-ink { fill: #246c5a; }
+      .handoff-ink { fill: #835413; }
+    </style>
+  </defs>
+
+  <!-- Initial state and single-writer scope apply to both thread panels. -->
+  <rect width="800" height="667" fill="#ffffff"/>
+  <text x="35" y="52" class="title">How a volatile flag publishes a message</text>
+  <text x="37" y="90" class="subtitle">Both threads use one Message object. The writer publishes once.</text>
+  <text x="37" y="119" class="subtitle">Initially, data is 0 and the volatile flag ready is false.</text>
+
+  <!-- The writer moves left to right; the reader continues from the right. -->
+  <g id="writer-actions">
+    <rect x="32" y="145" width="736" height="150" rx="14" fill="#f6f9fd" stroke="#9db7d1" stroke-width="2"/>
+    <text x="51" y="180" class="heading writer-ink">Writer thread</text>
+    <rect x="51" y="195" width="250" height="82" rx="9" fill="#ffffff" stroke="#9db7d1" stroke-width="2"/>
+    <text x="176" y="225" text-anchor="middle" class="label">1. Write the message</text>
+    <text x="176" y="257" text-anchor="middle" class="code">data = 42;</text>
+    <rect x="499" y="195" width="250" height="82" rx="9" fill="#dce9f7" stroke="#9db7d1" stroke-width="2"/>
+    <text x="624" y="225" text-anchor="middle" class="label">2. Set the volatile flag</text>
+    <text x="624" y="257" text-anchor="middle" class="code">ready = true;</text>
+    <text x="400" y="224" text-anchor="middle" class="connector-label writer-ink">Program order</text>
+    <path id="writer-order-arrow" data-connector="true" d="M302 246 H485" fill="none" stroke="#1f4e79" stroke-width="4"/>
+    <polygon points="484,238 498,246 484,254" fill="#1f4e79"/>
+  </g>
+
+  <!-- The reader follows program order from the observed flag to the ordinary field. -->
+  <g id="reader-actions">
+    <rect x="32" y="383" width="736" height="150" rx="14" fill="#f4fbf9" stroke="#8bbfb1" stroke-width="2"/>
+    <text x="51" y="418" class="heading reader-ink">Reader thread</text>
+    <rect x="499" y="433" width="250" height="82" rx="9" fill="#e0f2eb" stroke="#8bbfb1" stroke-width="2"/>
+    <text x="624" y="463" text-anchor="middle" class="label">3. Read the volatile flag</text>
+    <text x="624" y="495" text-anchor="middle" class="code">ready == true</text>
+    <rect x="51" y="433" width="250" height="82" rx="9" fill="#ffffff" stroke="#8bbfb1" stroke-width="2"/>
+    <text x="176" y="463" text-anchor="middle" class="label">4. Read the message</text>
+    <text x="176" y="495" text-anchor="middle" class="code">return data;</text>
+    <text x="400" y="462" text-anchor="middle" class="connector-label reader-ink">Program order</text>
+    <path id="reader-order-arrow" data-connector="true" d="M498 484 H315" fill="none" stroke="#246c5a" stroke-width="4"/>
+    <polygon points="316,476 302,484 316,492" fill="#246c5a"/>
+  </g>
+
+  <!-- The shaft crosses the lane borders to join exactly the two accesses to ready. -->
+  <g id="volatile-handoff">
+    <path id="volatile-arrow" data-connector="true" d="M624 278 V419" fill="none" stroke="#835413" stroke-width="5"/>
+    <polygon points="615,417 624,432 633,417" fill="#835413"/>
+    <text x="51" y="332" class="heading handoff-ink">Across threads</text>
+    <text x="51" y="361" class="subtitle">The reader sees true from the writer’s volatile write.</text>
+  </g>
+
+  <!-- Combining the three arrows explains why the ordinary field is visible. -->
+  <g id="guaranteed-result">
+    <rect x="32" y="557" width="736" height="87" rx="12" fill="#fff8e9" stroke="#d8b36a" stroke-width="2"/>
+    <text x="51" y="593" class="heading">The reader must get 42.</text>
+    <text x="51" y="622" class="subtitle">Together the arrows show that writing data happens-before reading it.</text>
+  </g>
+</svg>

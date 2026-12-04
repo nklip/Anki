@@ -2,187 +2,140 @@
 
 <sub>[Back to Java](../Readme.md#content)</sub>
 
-The **Java Memory Model (JMM)** specifies which values a thread is allowed to observe when threads read and write shared memory. It gives Java programs rules for reasoning about communication between threads, while allowing compilers and processors to optimize execution within those rules.
+The **Java Memory Model (JMM)** defines which writes a thread may see when it reads a shared variable. Suppose one thread writes a message and then raises a flag. If another thread sees the flag, can it safely read the message? With an ordinary flag it can still see old data. With a correctly placed `volatile` flag, Java guarantees it sees the message.
 
-Start with the distinction between behavior and storage, connect the core concurrency concepts, then examine Java's guarantees and the implementation model behind them.
+That example answers a question about **visibility**. A shared counter raises a different question. Even if two threads can see each other's writes, how do you make sure both increments count?
 
-## Java Memory Model vs. Java Memory Structure
+1. [Java Memory Model vs. Java Memory Structure](#1-java-memory-model-vs-java-memory-structure)
+2. [All JMM concepts in a single example](#2-all-jmm-concepts-in-a-single-example)
+3. [How to find a happens-before guarantee](#3-how-to-find-a-happens-before-guarantee)
+4. [Why two increments can add up to one](#4-why-two-increments-can-add-up-to-one)
+5. [How to share a newly built object](#5-how-to-share-a-newly-built-object)
+6. [Library and runtime follow-ups](#6-library-and-runtime-follow-ups)
 
-The two names answer different questions. The **model** describes allowed behavior; **structure** describes the runtime areas of the **Java Virtual Machine (JVM)**. Read the left side of the diagram as a set of rules and the right side as a map of logical storage areas.
+## 1. Java Memory Model vs. Java Memory Structure
+
+The **Java Memory Model** describes allowed behavior; **Java Memory Structure** describes the runtime areas of the **Java Virtual Machine (JVM)**.
+
+Suppose two threads call a method that takes a `message` parameter. Each call has its own parameter, but both can hold a reference to the **same object**. If one thread changes that object's `data` field, the other can read the field through its own reference. Threads can also share elements of the same array or access a class's static fields.
+
+The diagram pairs two interview questions. *Where does data live?* The right panel shows the **memory structure** of the **Java Virtual Machine (JVM)**. Objects live on the shared heap, and each thread has a private stack for its method calls. Garbage collection reclaims heap storage. *Which value can a reader see?* In the left panel, both threads already have access to the same field. The **Java Memory Model** tells us which writes the reader may observe.
 
 ![jmm-model-vs-structure.svg](images/jmm-model-vs-structure.svg)
 
-For example, “an object is allocated in the heap” describes structure. “Which write to that object's field may another thread read?” is a JMM question. Sharing an object does not by itself establish visibility of later changes to its fields.
+## 2. All JMM concepts in a single example
 
-The diagram shows selected logical areas from the Java Virtual Machine Specification, rather than a required physical memory layout. Heap objects and arrays are shared runtime storage; JVM stacks hold each thread's method frames and local variables. The shared method area holds per-class data, including runtime constant pools. Garbage collection manages storage reclamation; it is not the definition of the JMM.
+| Concept | What it means | In the message example |
+| --- | --- | --- |
+| **Visibility** | Which written value another thread can see. | Once the reader sees `ready == true`, it must read `42` from `data`. |
+| **Ordering** | Which actions Java guarantees come before others. | The writer stores `42` before setting the volatile flag. The reader checks that flag before reading `data`. |
+| **Atomicity** | Whether an operation takes effect in one indivisible step. | Each assignment is atomic on its own. The reader can still run between the two assignments in `publish()`. |
 
-## The concepts in one place
-
-**Shared variables** include instance fields, static fields, and array elements. A method's local variables are private to its execution, but a local reference can point to an object that another thread also accesses.
-
-| Concept | Question it answers | Essential distinction |
-|---|---|---|
-| **Visibility** | Which writes can another thread observe? | An ordinary write alone does not guarantee that another thread will observe the update. |
-| **Ordering** | In what order may memory operations be observed? | Optimizations must preserve each thread's semantics and the JMM's cross-thread guarantees. |
-| **Atomicity** | Is an operation indivisible? | An atomic read or write does not make a read–modify–write sequence atomic. |
-| **Happens-before** | Which actions have a guaranteed visibility and ordering relationship? | It is a relation defined by Java's rules, not just by elapsed time. |
-
-These concepts are connected, but one guarantee does not automatically supply the others. For example, reading and writing an `int` are individually atomic, yet `count++` consists of a read, an addition, and a write. Two threads can read the same old count and overwrite one another's updates.
-
-## The most important JMM concept: happens-before
-
-If action A **happens-before** action B, A is visible to and ordered before B in the sense defined by the JMM. The relation is **transitive**: if A happens-before B and B happens-before C, then A happens-before C.
-
-This connects earlier ordinary writes in one thread to later reads in another thread through a synchronization operation.
-
-| Operation A | Happens-before operation B |
-|---|---|
-| Earlier action in one thread's program order | Later action in that same thread |
-| Unlock of a `synchronized` monitor | Subsequent lock of the **same monitor** |
-| Write to a `volatile` variable | Subsequent read of the **same variable** |
-| Call to `Thread.start()` | Actions in the started thread |
-| All actions in a thread | Another thread detects its termination, for example by returning from `join()` |
-
-A **monitor** is the lock associated with a Java object. “Subsequent” in the monitor and volatile rules refers to synchronization order. Merely waiting, sleeping, or observing that one operation happened earlier by a clock does not create the required relationship. A timed `join` that returns before termination is not enough either.
-
-Happens-before constrains observable behavior; it does not require every machine instruction to execute in that literal order. It also does not promise a particular old value when additional writes can intervene.
-
-## One example connecting it all
-
-In this complete class, both threads use the **same `Message` instance**. Thread A calls `publish()` once; Thread B calls `readIfReady()`. Assume the instance is initialized before either thread starts and there are no other writes.
+Both threads use one `Message` created before either thread starts. One writer calls `publish()` once. One reader calls `readIfReady()` once. They use only the code shown to coordinate. Initially, `data` is `0` and `ready` is `false`. What values can the reader return?
 
 ```java
 final class Message {
-    private int data = 0;
-    private volatile boolean ready = false;
+    private int data;
+    private volatile boolean ready;
 
-    // Thread A
     void publish() {
         data = 42;
         ready = true;
     }
 
-    // Thread B
     int readIfReady() {
         if (ready) {
             return data;
         }
-        return -1; // No message observed by this call.
+        return -1;
     }
 }
 ```
 
-**With `volatile`:**
+### Visibility
 
-- `ready == false` → return `-1`: no message observed.
-- `ready == true` → return `42`: the message data is visible.
+Visibility is about which value another thread can see. Look at `return data`. Could it read the initial `0`? To reach that line, the reader must already have seen `ready == true`. Java then guarantees it sees the writer's `42`. If the reader sees `false`, it skips `data` and returns `-1` immediately. **The only possible return values are `-1` and `42`.**
 
-**Why `42` is guaranteed:** Thread A writes `data = 42` before setting `ready = true`. When Thread B reads that `true`, the volatile write and read establish happens-before. By transitivity, the earlier write to `data` is visible when Thread B reads it.
+### Ordering
 
-**Without `volatile`:**
+Ordering explains *why seeing the flag tells us something about a different field*. Follow the arrows from `data = 42` to `return data`. Within each thread, the arrows follow **program order**. The writer stores the data before setting the flag. The reader checks the flag before reading the data. The arrow between threads comes from the writer setting the **same volatile flag** that the reader sees as `true`.
 
-- Thread B could see `ready == true` but still read `data == 0`.
-- A loop checking `ready` could keep seeing `false`; it is not guaranteed to notice the update.
+![jmm-message-handoff.svg](images/jmm-message-handoff.svg)
 
-## `synchronized` and `volatile` provide different guarantees
+Together, the three arrows form a **happens-before** chain. Each arrow gives an ordering guarantee, and the guarantees carry through the chain. This property is called **transitivity**. It makes the writer's earlier `data = 42` visible to the reader, even though `data` is plain. If the writer swapped its two lines, the reader could see `true` and read `0` before the writer had stored `42`.
 
-**`synchronized`** provides mutual exclusion: only one thread at a time can hold a particular monitor. Its unlock-to-subsequent-lock relationship also provides visibility and ordering.
+**Keep the original order but remove `volatile`**, and the arrow between threads disappears. The reader can see the writer's `true` and still read the initial `0` from `data`. The two ordinary accesses to `ready` form a **data race**. They are in different threads, they access the same variable, at least one writes, and neither happens-before the other. Replacing the single check with a loop can leave the reader waiting forever. Adding `Thread.sleep()` to the loop creates no visibility guarantee.
 
-This complete class protects both accesses with the same instance's monitor:
+### Atomicity
+
+An operation is **atomic** if it takes effect as one indivisible step. A read of the `int` field `data` always gets a whole value, even when the field is plain. Does that make all of `publish()` atomic? Suppose the writer pauses after `data = 42` but before `ready = true`. The reader can run its entire method in that gap, see `false`, and return `-1`. Each assignment is atomic on its own, and the gap between them is enough for another thread to act.
+
+## 3. How to find a happens-before guarantee
+
+Start at the write whose value you need and trace a path to the read. When the path leaves one thread, name the Java operation that connects it to the other. The sending end of a synchronization pair is often called a **release** and the receiving end an **acquire**.
+
+| Mechanism | Where the guarantee comes from |
+| --- | --- |
+| `volatile` | A write to a volatile variable happens-before each subsequent read of that same variable. Two objects' instance fields are distinct variables, even if both are named `ready`. |
+| `synchronized` | Leaving a synchronized block releases its **monitor**, the lock associated with the object. The next thread to acquire that monitor can see the writes made before the release. |
+| `start()` | Work done by the caller before it starts a thread is visible to the started thread. |
+| `join()` | A thread's work is visible to a caller after the caller detects that thread's termination. A normal return from untimed `join()` on a started thread supplies that guarantee. |
+
+“Subsequent” for locks and volatile accesses refers to Java's order for synchronization actions in that execution. A clock reading or a delay alone supplies no such connection.
+
+For example, can a worker return a result through an ordinary field? This program prints `42` whenever `join()` returns normally. The worker is the only writer, and the main thread reads after detecting its termination.
 
 ```java
-final class LockedValue {
-    private int value;
+final class WorkerResult {
+    private int answer;
 
-    synchronized void set() {
-        value = 42;
-    }
-
-    synchronized int get() {
-        return value;
-    }
-}
-```
-
-**How the synchronized version works:**
-
-1. Thread A enters `set()` and acquires this instance's monitor.
-2. A writes `value = 42`, then leaves the method and releases the monitor.
-3. Thread B subsequently enters `get()` and acquires the **same monitor**.
-4. That unlock-to-lock relationship makes A's write visible to B, so B returns `42`.
-
-The unlock is the **release** side of the handoff; the later lock is the matching **acquire** side. Both participate. Synchronizing only the setter would leave an ordinary getter without that handoff.
-
-**What if `get()` runs first?** It returns the initial `0`. The lock controls who may enter the methods together; it does not require the setter to run first.
-
-### Reads without monitor contention: `volatile`
-
-Here, each method only reads or assigns one field. A volatile field supplies the needed visibility and ordering without acquiring the instance's monitor:
-
-```java
-final class VolatileValue {
-    private volatile int value;
-
-    void set() {
-        value = 42;
-    }
-
-    int get() {
-        return value;
+    public static void main(String[] args) throws InterruptedException {
+        WorkerResult result = new WorkerResult();
+        Thread worker = new Thread(() -> result.answer = 42);
+        worker.start();
+        worker.join();
+        System.out.println(result.answer);
     }
 }
 ```
 
-**How the volatile version works:**
+Reading immediately after `start()` would allow `0`. The start guarantee points **from the caller to the worker**. To get the result back, the caller needs the guarantee in the other direction. A timed `join(10)` can return while the worker is still running.
 
-1. Thread A's `value = 42` is a **volatile write**, which acts as a release.
-2. Thread B's `return value` performs a **volatile read**, which acts as an acquire.
-3. The write happens-before every subsequent read of that **same field on the same instance**. A read after this write returns `42`.
+## 4. Why two increments can add up to one
 
-Here, “subsequent” means later in synchronization order. A read before the write returns the initial `0`. If the calls overlap, either result is possible, depending on the order of the field accesses.
+Suppose `count` is a `volatile int` starting at `0`. Two threads each execute `count++` once. An individual `int` read or write is atomic. An increment reads the old value, adds one, and writes the result. Here is one legal order, read from top to bottom.
 
-**Why a lock is unnecessary here:** each method performs only one `int` read or write, which is already atomic. There is no “read the old value, decide, then update” sequence and no group of fields to protect. Volatile supplies the visibility and ordering needed for these independent calls.
+| Thread A | Thread B | Shared count |
+| --- | --- | --- |
+| Reads `0` | | `0` |
+| | Reads `0` | `0` |
+| Writes `1` | | `1` |
+| | Writes `1` | `1` |
 
-**Performance advantage:** synchronized getters on the same instance serialize their protected reads: only one thread can hold that monitor at a time. Volatile getters do not acquire it, so readers can proceed concurrently without waiting for one another to release a lock. This removes monitor contention from the read path and can improve throughput when concurrent readers were competing for that monitor.
+With the plain flag in section 2, a data race can let the reader miss a write. The volatile counter has no such data race. Both reads see the latest value in synchronization order, which is still `0` because neither thread has written `1` yet. Both then write `1`, so **one increment is lost**. If the first increment finishes before the second read, the result is `2`. This dependence on how the two increments interleave is a **race condition**.
 
-**Why this is not an unconditional timing guarantee:** a synchronized call waits only when another thread holds the monitor; an uncontended call does not have that wait. HotSpot can also eliminate locks when it proves an object is confined to one thread. Removing monitor contention is a definite change, while the measured speedup depends on the actual sharing, workload, and generated code.
+Imagine protecting each read and each write separately with the same lock. Both threads could still finish reading `0` before either locks again to write `1`. To count both increments, the read, add, and write must take effect as one operation.
 
-**Limit:** `volatile` does not make a compound operation such as `count++` or “check, then update” atomic. If the class needs those operations or must keep several fields consistent, use suitable locking or an atomic operation such as `AtomicInteger.incrementAndGet()`. Volatile reads and writes of `long` and `double` are also atomic, but compound operations on them still need the same care.
+| What must be guaranteed? | A tool that fits |
+| --- | --- |
+| Readers can tell that a writer has finished preparing a message | Write a `volatile` flag after preparing the data. Read the flag before using the data. |
+| Each increment of one counter counts exactly once | Use `AtomicInteger.incrementAndGet()`. Separate calls such as `counter.set(counter.get() + 1)` recreate the gap. |
+| A check and an update, or changes to several fields, belong together | Put the whole operation under `synchronized` and use the same monitor for all accesses to the protected state. Only one thread can hold that monitor at a time. |
 
-### The article's example: keep the first object
+The counter trace also explains **sequential consistency**. Imagine listing all the individual reads and writes in one order that preserves each thread's program order. Every read sees the last write to its variable on that list. A program is **correctly synchronized** if every sequentially consistent execution is free of data races. Java then guarantees that every execution appears sequentially consistent. The table shows how even that guarantee leaves room for a lost increment.
 
-Shipilëv's quiz applies the same reasoning to a container named `C<T>`, where `T` is the type of object stored. It adds a requirement: **keep the first non-null value and ignore later attempts to replace it**.
+## 5. How to share a newly built object
 
-Assume the container is created and shared before these calls, and callers pass non-null values. The field starts as `null`, meaning “empty.” Passing `null` would leave it empty.
-
-This is the setter from the article, reformatted as a method excerpt; `val` is the container's field:
-
-```java
-public synchronized void set(T v) {
-    if (val == null) {
-        val = v;
-    }
-}
-```
-
-The starting version also synchronizes the getter. That gives it two protections:
-
-- **Between setters:** the lock keeps checking for `null` and assigning the reference together. Another setter cannot enter halfway through.
-- **Between setter and getter:** releasing and later acquiring the same monitor establishes visibility, including earlier writes to the stored object's fields.
-
-### Faster reads: a volatile reference and a synchronized setter
-
-The corrected version lets getters avoid the monitor while setters still use it. This complete adaptation uses descriptive names and an early return for an already-filled container:
+**Safe publication** means another thread can obtain an object and see the writes that prepared it. Suppose we want a box to keep the first non-null value offered to it. A reader should see an empty box or a fully prepared object. Two writers must also agree on a single winner.
 
 ```java
 final class VolatileBox<T> {
     private volatile T value;
 
     synchronized void set(T next) {
-        if (value != null) {
-            return;
+        if (value == null) {
+            value = next;
         }
-        value = next;
     }
 
     T get() {
@@ -191,140 +144,140 @@ final class VolatileBox<T> {
 }
 ```
 
-**Why the getter works without locking:** suppose Thread A prepares a `Payload` object whose ordinary `int answer` field is `42`, then passes it to the empty box.
+Assume the threads share one box before the calls begin and offer only non-null objects. The synchronized instance method locks **this box**. The first writer to find the box empty stores its value while holding the lock. A second writer can check only after the first releases the lock. Without the lock, both could see `null` and the second could overwrite the first.
 
-1. A writes `payload.answer = 42`.
-2. A's setter stores the payload reference in the **volatile `value` field**.
-3. B's getter reads that **same volatile field** and obtains the payload reference.
-4. B can then read `payload.answer` as `42`, assuming no later writes to `answer`.
+The getter uses a different guarantee. Suppose the winning writer sets an ordinary `int` field, `payload.answer = 42`, before calling `set(payload)`. Storing the reference in the volatile `value` field publishes that earlier write. A reader whose `get()` returns the payload must see `42` when it reads `answer`, assuming nobody changes it afterward. A getter that runs early can still return `null`.
 
-The volatile write and read provide the matching release and acquire. The getter's handoff comes from the assignment to `value`; the monitor still coordinates competing setters. Program order and transitivity extend the guarantee from the reference to the object initialization that preceded its publication. This is **safe publication**: making a prepared object available to another thread with its earlier writes visible.
+**Why not synchronize both methods?** That works even with a plain `value` field, but only one caller at a time can hold the box's monitor. Two readers calling a synchronized getter would have to take turns. A box filled once may be read many times. Reading the volatile reference lets getters run concurrently without acquiring the monitor. How much that helps depends on how often callers would otherwise wait for the lock.
 
-A getter that reads before publication may return `null`. Also, making the reference volatile does not make future mutations of the object's fields thread-safe.
+If only the setter synchronizes and `value` is plain, a reader may keep getting `null`. It may also get the payload and still see the default `0` in `answer`. Seeing the reference alone gives the reader no guarantee about that earlier field write. Reading an unrelated volatile field in the getter would leave the same gap.
 
-**Why the setter still needs its lock:** without it, two setters could interleave like this:
+### What a final field guarantees
 
-| Thread A | Thread B |
-|---|---|
-| Reads `value`: it is `null` | |
-| | Reads `value`: it is still `null` |
-| Stores object A | |
-| | Stores object B, replacing A |
+Suppose a server configuration has a `final int port` field and its constructor assigns `this.port = port`. You construct it with `8080` and let the constructor finish before another thread can get a reference to the object. Any thread that then obtains the configuration sees `8080` in that field. This special initialization rule applies even if an ordinary shared reference was used to pass the object. The rule alone cannot make a reader pick up that reference.
 
-Every volatile access can work correctly while the overall “keep the first object” rule fails. The synchronized setter prevents this by allowing only one setter to check and assign at a time. This requirement is absent from the earlier `VolatileValue`, whose setter simply assigns `42`.
+For example, a constructor that registers `this` as a listener before assigning `port` lets the object **escape**. Another thread could invoke the listener immediately and read the default `0`. Registering the listener after construction avoids that early access.
 
-**Performance advantage:** synchronized getters would compete for the same monitor with both other getters and setters. The volatile getter removes readers from that competition: getters do not acquire the monitor, while setters still serialize their check-and-assign operations. This removes a read bottleneck when getters contend for the monitor; the resulting throughput depends on the workload and JVM.
+A `final int[] ports` fixes which array the field refers to. Its initialization guarantee also covers the array contents prepared during construction. If a thread **later** changes `ports[0]`, readers need a separate handoff for that change. The same limit applies to later mutations of the payload in the box.
 
-### Two shortcuts that do not establish the required handoff
+## 6. Library and runtime follow-ups
 
-| Attempt | Why it is unsafe here |
-|---|---|
-| Keep a plain field and synchronize only the setter | The getter never acquires the setter's monitor. It can miss the reference update; even seeing a non-null reference does not guarantee visibility of the object's earlier ordinary field writes. |
-| Read an unrelated volatile field, such as the article's `BARRIER`, before reading the plain field | That read does not match the setter's monitor release. An arbitrary acquire is insufficient; the operations must establish the relevant synchronization relationship. |
+Several library operations already provide the handoff you need. Look for the operation performed by **each** thread.
 
-For this box, **the synchronized setter protects “check, then assign”; the volatile reference publishes the object to readers**. Each mechanism has a specific job.
+| How the work crosses threads | What becomes visible |
+| --- | --- |
+| A producer puts a message into a concurrent queue and a consumer takes that element | The consumer can see the producer's writes made before insertion. |
+| A caller submits work to an executor and retrieves its result with `Future.get()` | Actions before submission are visible to the task. Task actions are visible to the caller after it retrieves the result. |
+| One thread releases a `ReentrantLock` and another acquires the same lock | A successful handoff gives the same visibility guarantee as the corresponding monitor operations. |
 
-## `final` has special initialization semantics
-
-A properly constructed object's **final fields** have an additional guarantee: a thread that obtains the object reference only after construction finishes sees the constructor-initialized final values, even if the reference is passed without ordinary synchronization. Preventing the object from escaping during construction is essential—for example, do not register `this` with another thread from the constructor.
-
-This complete immutable class initializes every final field:
-
-```java
-final class User {
-    private final String name;
-    private final int age;
-
-    User(String name, int age) {
-        this.name = name;
-        this.age = age;
-    }
-
-    String name() {
-        return name;
-    }
-
-    int age() {
-        return age;
-    }
-}
-```
-
-These semantics protect initialization; they do not guarantee that another thread will ever obtain the reference. A final reference also does not make its referent immutable: later changes to a referenced mutable object still need their own concurrency discipline.
-
-## Data race
-
-A **data race** occurs when two threads access the same shared variable, at least one access is a write, and the two accesses are not ordered by happens-before. For example, an ordinary field write in one thread and a read in another can form a data race even if they happen at different wall-clock times.
-
-A correctly synchronized program has no data races in any sequentially consistent execution. The JMM then guarantees that all its executions appear **sequentially consistent**: as if each thread's actions were interleaved into one sequence that respects each thread's program order.
-
-That still does not make a group of actions atomic. Concurrent increments of a volatile counter can lose updates even though the individual volatile accesses do not form a data race. Correct coordination must also protect the application's compound operations.
-
-## Modern Java adds finer-grained memory ordering
-
-Since Java 9, **`VarHandle`** has provided typed access to variables with selectable memory semantics. Its modes give library authors more control than ordinary field access.
-
-| Mode | Main guarantee |
-|---|---|
-| Plain | Ordinary non-volatile access; no ordering for communication between threads |
-| Opaque | Indivisible access with coherent ordering for the same variable; no publication ordering for other variables |
-| Acquire read | Later loads and stores cannot move before the acquire |
-| Release write | Earlier loads and stores cannot move after the release |
-| Volatile | Acquire/release effects plus a total order among volatile operations |
-
-A **load** reads a value; a **store** writes one. When an acquire read observes a matching release write to the same variable, it can make the writes before that release visible to accesses after the acquire. An unrelated acquire and release do not establish this handoff.
-
-The chosen access mode matters even when the underlying field is declared `volatile`: using plain `VarHandle.get()` does not acquire volatile semantics from the declaration.
-
-`VarHandle` also offers atomic updates such as `compareAndSet`, `getAndSet`, and `getAndAdd`, and ordering fences such as `acquireFence`, `releaseFence`, and `fullFence`. A fence constrains reordering; it does not by itself transfer a value to another thread or replace a complete communication protocol.
-
-These tools are most useful when implementing concurrent libraries and low-level algorithms. For application code, prefer a higher-level operation whose documented guarantee matches the task.
-
-## What about locks, atomic classes, and concurrent collections?
-
-The `java.util.concurrent` library exposes operations with defined memory-consistency effects. The guarantee belongs to the operation and its matching use, rather than merely to the class name.
-
-| Tool | Relevant guarantee |
-|---|---|
-| `Lock` / `ReentrantLock` | Successful locking and unlocking provide monitor-like memory effects. Failed or reentrant operations need not add synchronization effects. |
-| `AtomicInteger` | `get()` and `set()` use volatile semantics; `incrementAndGet()` is an atomic update with volatile read/write effects. Methods such as `getPlain()` have weaker semantics. |
-| Concurrent collection | Actions before inserting an element happen-before actions after another thread accesses or removes that element. This does not automatically protect later mutations of the element. |
-| `Executor` and `Future` | Actions before task submission happen-before task execution; task actions happen-before actions after retrieval of its result with `Future.get()`. |
-
-For example, a queue can safely transfer a prepared message, and an atomic increment can avoid lost counter updates. Several individually thread-safe calls do not automatically become one atomic operation when combined.
-
-## What about virtual threads?
-
-**Virtual threads obey the same Java Memory Model as platform threads.** They change how the runtime schedules and scales threads, while shared-state communication still requires the same visibility, ordering, atomicity, and synchronization guarantees.
-
-Replacing a platform thread with a virtual thread therefore does not repair a data race or make an unsafe counter increment atomic.
-
-## A useful modern mental model
-
-Read this diagram from the Java program, through implementation choices, to the results the program can observe. The surrounding JMM boundary is a set of semantic rules that constrains those results; it is not a runtime component that checks each access.
+**What if the interviewer asks about CPU caches?** Read the diagram from the Java program on the left to the values its threads can observe on the right. Seeing `42` in a thousand runs shows one possible outcome. To rule out `0` when the message flag is set, point to the happens-before chain.
 
 ![jmm-legal-behavior-model.svg](images/jmm-legal-behavior-model.svg)
 
-The JVM's **just-in-time (JIT) compiler** and the **central processing unit (CPU)** may optimize execution through instruction reordering, registers, and caches. Java's rules do not require every field access to go directly to **random-access memory (RAM)**, or prescribe one particular cache-flushing strategy.
+The outer box represents the JMM rules that constrain those observed values. A JVM can satisfy happens-before without a runtime check on each access or a flush to main memory. The compiler and processor may keep values in registers or caches and execute instructions in a different order, provided the program can observe only results the rules allow.
 
-To reason about correctness, identify the shared variables, the operations on them, and the relationships that constrain what reads can observe. A conforming implementation may choose different machine instructions on different processors, but it must preserve behavior allowed by the JMM.
+**Do virtual threads change the answer?** Virtual threads and platform threads follow the same JMM. A lost increment remains possible with either kind of thread.
 
-## Interview summary
+**Is every individual field access atomic?** Reads and writes of references and `int` fields are atomic. Java allows an implementation to split an ordinary `long` or `double` access into two halves. Declaring that field `volatile` guarantees an indivisible read or write. An increment still takes multiple operations.
 
-The **JMM describes allowed shared-memory behavior**; JVM memory structure describes runtime storage areas. Visibility, ordering, and atomicity are distinct guarantees. Happens-before connects actions through program order, synchronization, and transitivity. Java language constructs and library operations provide specific ways to establish those guarantees. Final fields have special initialization semantics, and virtual threads follow the same rules as platform threads. The compiler and hardware retain freedom to optimize within the JMM's constraints.
+**Who uses `VarHandle`?** Java 9 introduced variable handles. They are mainly useful to authors of concurrent libraries who need to choose the memory guarantees of each access. For example, `get()` performs a plain read even on a field declared `volatile`. A `setRelease()` write paired with a `getAcquire()` read that sees it can publish earlier writes. A library can implement a counter with the handle's atomic `getAndAdd`. In application code, prefer a higher-level operation that already gives the guarantee you need, such as `AtomicInteger.incrementAndGet()`.
+
+## Check your understanding
+
+1. In an interview, how would you explain the Java Memory Model in two sentences?
+
+   <details>
+   <summary>Answer</summary>
+
+   The JMM tells us which writes a thread is allowed to see when it reads a shared variable. For a one-time message, the writer stores the data and then sets a volatile flag, so a reader that sees the flag set is guaranteed to see the prepared data.
+
+   </details>
+
+2. Two threads receive the same array as a parameter. Each has its own local parameter. Can the threads still race?
+
+   <details>
+   <summary>Answer</summary>
+
+   Yes. Both parameters refer to the same array. If the threads access the same element, at least one writes, and no happens-before rule orders the accesses, there is a data race.
+
+   </details>
+
+3. How can the reader return `-1` after the writer has stored `42`? If the writer swaps its two assignments, what additional result becomes possible?
+
+   <details>
+   <summary>Answer</summary>
+
+   In the original order, the reader can run between the two writes. It sees `false` and returns `-1` without reading `data`. With the lines reversed, the reader can see `true` and return `0` before the writer stores `42`. Only writes that precede the volatile flag write are published by it.
+
+   </details>
+
+4. A colleague replaces the worker's `join()` with a one-second sleep because the task usually finishes in a millisecond. Is `42` still guaranteed?
+
+   <details>
+   <summary>Answer</summary>
+
+   No. Sleep neither detects worker termination nor establishes visibility of its write. Returning from `join()` after the started worker terminates gives both guarantees.
+
+   </details>
+
+5. Two threads increment a counter once each. How could both increments finish with a count of `1`, and how would you fix it?
+
+   <details>
+   <summary>Answer</summary>
+
+   Both can read `0` before either writes, then each writes `1`. Making the counter volatile still permits that order. Use one atomic increment or hold the same lock across each complete increment.
+
+   </details>
+
+6. Could two volatile fields keep a balance and its transaction count consistent for a reader?
+
+   <details>
+   <summary>Answer</summary>
+
+   Two independent writes leave a gap in which the reader can see the new balance with the old count. Guard both the paired update and the paired read with the same lock so the reader observes one complete state.
+
+   </details>
+
+7. In the first-value box, what breaks if you remove `synchronized` from the setter? What breaks if you keep the lock but make the reference plain?
+
+   <details>
+   <summary>Answer</summary>
+
+   Removing the lock lets two setters both claim an empty box. With a plain reference and an unlocked getter, a reader can miss the object entirely or see it while `answer` still reads as `0`.
+
+   </details>
+
+8. A constructor fills an array held in a final field. A reader obtains the properly constructed object. Can the writer later change array elements and rely on `final` to publish those edits?
+
+   <details>
+   <summary>Answer</summary>
+
+   No. The reader gets the construction-time guarantee. A later element write needs its own synchronization if another thread reads it.
+
+   </details>
+
+9. A virtual thread fills a message and puts it into a concurrent queue. Another thread removes that message. Which operation makes its contents visible?
+
+   <details>
+   <summary>Answer</summary>
+
+   Preparing the message precedes insertion. Removing that same element gives the consumer the queue's memory-consistency guarantee. The type of thread used on either side makes no difference.
+
+   </details>
 
 # Sources
 
-- [Aleksey Shipilëv — Java Memory Model Pragmatics: Happens-Before quiz (setter excerpt and adapted box example)](https://shipilev.net/blog/2014/jmm-pragmatics/#_happens_before_test_your_understanding)
-- [Java SE 25 JLS §8.3.1.4 — Volatile fields and their distinction from locking](https://docs.oracle.com/javase/specs/jls/se25/html/jls-8.html#jls-8.3.1.4)
-- [Java SE 25 JLS §17.4 — Memory model, shared variables, data races, and happens-before](https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html#jls-17.4)
-- [Java SE 25 JLS §17.5 — Final-field semantics](https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html#jls-17.5)
-- [Java SE 25 JLS §17.7 — Atomic reads and writes](https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html#jls-17.7)
-- [Java SE 25 JVMS §2.5 — Runtime data areas](https://docs.oracle.com/javase/specs/jvms/se25/html/jvms-2.html#jvms-2.5)
-- [Java SE 25 HotSpot performance enhancements — Escape analysis and lock elimination](https://docs.oracle.com/en/java/javase/25/vm/java-hotspot-virtual-machine-performance-enhancements.html)
-- [Java SE 25 API — VarHandle access modes, atomic updates, and fences](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/invoke/VarHandle.html)
-- [Java SE 25 API — Lock memory-synchronization semantics](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/locks/Lock.html)
-- [Java SE 25 API — AtomicInteger operation-specific semantics](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/atomic/AtomicInteger.html)
-- [Java SE 25 API — java.util.concurrent memory-consistency properties](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/package-summary.html#MemoryVisibility)
-- [Java SE 25 API — Platform and virtual threads](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Thread.html)
-- [OpenJDK State of Loom — Virtual-thread memory consistency (Scheduling section)](https://cr.openjdk.org/~rpressler/loom/loom/sol1_part1.html)
+- [Java Language Specification §17.3–17.4 — Sleep, shared variables, program order, and happens-before](https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html#jls-17.3)
+- [Java Language Specification §17.4.5 — Data races and the definition of a correctly synchronized program](https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html#jls-17.4.5)
+- [JSR-133 expert group discussion — Volatile synchronization order and the intended scope of data races](https://www.cs.umd.edu/~pugh/java/memoryModel/archive/2478.html)
+- [Java Language Specification §17.5 — Final-field initialization and referenced objects](https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html#jls-17.5)
+- [Java Language Specification §17.7 — Atomic accesses and the special case of long and double](https://docs.oracle.com/javase/specs/jls/se25/html/jls-17.html#jls-17.7)
+- [Java Virtual Machine Specification §2.5 — Runtime data areas](https://docs.oracle.com/javase/specs/jvms/se25/html/jvms-2.html#jvms-2.5)
+- [Thread API — Waiting for termination with join](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Thread.html#join(long))
+- [AtomicInteger API — Atomic increments and other operations](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/atomic/AtomicInteger.html#incrementAndGet())
+- [Java concurrency package — Memory-consistency properties of queues, executors, futures, and locks](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/package-summary.html#MemoryVisibility)
+- [Lock API — Memory synchronization](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/locks/Lock.html)
+- [VarHandle API — Access modes and their ordering guarantees](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/invoke/VarHandle.html)
+- [What's New in Oracle JDK 9 — Variable Handles (JEP 193)](https://docs.oracle.com/javase/9/whatsnew/toc.htm)
+- [OpenJDK Project Loom — Virtual threads and memory consistency](https://cr.openjdk.org/~rpressler/loom/loom/sol1_part1.html)
+- [Aleksey Shipilëv, Java Memory Model Pragmatics — The first-value box exercise](https://shipilev.net/blog/2014/jmm-pragmatics/#_happens_before_test_your_understanding)
