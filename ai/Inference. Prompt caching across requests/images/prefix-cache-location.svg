@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1250" viewBox="0 0 900 750" role="img" aria-labelledby="title desc">
+  <title id="title">Where the prefix cache lives</title>
+  <desc id="desc">A museum app keeps its chat history and sends a prompt to one vLLM model server. The server's index maps a matching full block of prefix tokens to block 7 in GPU memory. That block holds the keys and values computed for those tokens. The model worker reads them when answering the new question.</desc>
+  <!-- Shared colors and typography follow the other diagrams in this lesson. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; text-anchor: start; fill: #172033; }
+      .title { font-size: 33px; font-weight: 700; }
+      .subtitle { font-size: 21px; fill: #475569; }
+      .heading { font-size: 26px; font-weight: 700; }
+      .label { font-size: 23px; font-weight: 700; }
+      .body { font-size: 21px; }
+      .detail { font-size: 19px; }
+      .blue { fill: #1d4ed8; }
+    </style>
+  </defs>
+  <rect width="900" height="750" fill="#ffffff"/>
+
+  <!-- Scope the storage location to a concrete deployment with one graphics processor. -->
+  <g id="diagram-heading">
+    <text class="title" x="24" y="43">Where the prefix cache lives</text>
+    <text class="subtitle" x="24" y="76">A museum runs vLLM on one graphics processing unit (GPU).</text>
+  </g>
+
+  <!-- The application owns the message history and chooses what to send. -->
+  <g id="museum-app">
+    <rect x="24" y="100" width="852" height="113" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+    <text class="heading" x="48" y="142">Museum app</text>
+    <text class="body" x="48" y="181">Keeps the visitor’s messages and the assistant’s replies as chat history.</text>
+  </g>
+
+  <!-- The request crosses the app/server boundary; its arrow ends at the outer server border. -->
+  <g id="request">
+    <path data-connector="true" d="M145 214 V298" fill="none" stroke="#475569" stroke-width="3"/>
+    <polygon points="145,311 136,296 154,296" fill="#475569"/>
+    <text class="label" x="171" y="254">Sends the prompt</text>
+    <text class="body" x="171" y="286">Instruction, guide, selected history and new question</text>
+  </g>
+
+  <!-- The engine's lookup index and the physical GPU blocks share the server boundary. -->
+  <g id="model-server">
+    <rect x="24" y="312" width="852" height="414" rx="14" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+    <text class="heading" x="48" y="356">vLLM model server</text>
+
+    <!-- Keep the matching token prefix separate from the block's contents. -->
+    <g id="prefix-index">
+      <rect x="48" y="379" width="344" height="170" rx="11" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+      <text class="label" x="67" y="417">Prefix index</text>
+      <text class="detail" x="67" y="451">Matches full blocks from the start</text>
+      <text class="detail" x="67" y="477">of the prompt, in order.</text>
+      <text class="body" x="67" y="523" font-weight="700">First match points to block 7.</text>
+    </g>
+
+    <!-- Block 7 identifies one example location in the device's KV cache. -->
+    <g id="gpu-cache">
+      <rect x="484" y="379" width="368" height="170" rx="11" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+      <text class="label blue" x="504" y="417">GPU memory</text>
+      <text class="detail" x="504" y="451">Can keep computed blocks after</text>
+      <text class="detail" x="504" y="477">a request finishes.</text>
+      <text class="body blue" x="504" y="523" font-weight="700">Block 7 · saved keys and values</text>
+    </g>
+
+    <!-- The horizontal arrow is an index reference. The downward arrow carries saved state. -->
+    <g id="block-reference">
+      <path data-connector="true" d="M393 515 H470" fill="none" stroke="#2563eb" stroke-width="3"/>
+      <polygon points="483,515 468,506 468,524" fill="#2563eb"/>
+    </g>
+    <g id="cached-state-to-worker">
+      <path data-connector="true" d="M670 550 V589" fill="none" stroke="#2563eb" stroke-width="3"/>
+      <polygon points="670,602 661,587 679,587" fill="#2563eb"/>
+    </g>
+
+    <!-- On a hit the worker reads existing blocks and processes the unmatched suffix. -->
+    <g id="model-worker">
+      <rect x="48" y="603" width="804" height="99" rx="11" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+      <text class="label" x="68" y="641">Model worker</text>
+      <text class="body" x="68" y="679">Uses the saved keys and values while processing the rest of the prompt.</text>
+    </g>
+  </g>
+</svg>

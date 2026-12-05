@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc">
+  <title id="title">How one request stores work for the next</title>
+  <desc id="desc">Time runs downward across three lifelines. The museum app sends the instruction, guide, and opening-time question to the model server. Its local prefix cache is empty. The server processes all input, keeps complete key and value blocks for reuse, and generates the opening-time reply. For the lockers question, the server finds matching blocks, processes the remaining input, and generates the locker location.</desc>
+
+  <!-- The marker tip projects four units beyond the shaft endpoint to meet the receiving lifeline. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #172033; }
+      .title { font-size: 39px; font-weight: 700; }
+      .subtitle { font-size: 25px; fill: #475569; }
+      .actor { font-size: 27px; font-weight: 700; }
+      .context { font-size: 22px; fill: #475569; }
+      .phase { font-size: 26px; font-weight: 700; }
+      .message { font-size: 24px; }
+      .state { font-size: 24px; font-weight: 700; fill: #1e40af; }
+      .lifeline { fill: none; stroke: #94a3b8; stroke-width: 2; stroke-dasharray: 7 6; }
+      .arrow { fill: none; stroke: #334155; stroke-width: 3; marker-end: url(#arrowhead); }
+    </style>
+    <marker id="arrowhead" markerWidth="18" markerHeight="16" viewBox="0 0 18 16" refX="14" refY="8" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L18 8 L0 16 Z" fill="#334155"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="1000" fill="#fff"/>
+
+  <!-- Participants recur in the same columns for both questions. -->
+  <g id="participants">
+    <text class="title" x="30" y="51" text-anchor="start">How one request stores work for the next</text>
+    <text class="subtitle" x="30" y="94" text-anchor="start">Read downward. The shared opening is the instruction and the museum guide.</text>
+    <rect x="30" y="119" width="236" height="71" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+    <rect x="478" y="119" width="244" height="71" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+    <rect x="919" y="119" width="251" height="71" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+    <text class="actor" x="148" y="165" text-anchor="middle">Museum app</text>
+    <text class="actor" x="600" y="165" text-anchor="middle">Model server</text>
+    <text class="actor" x="1045" y="150" text-anchor="middle">Local prefix cache</text>
+    <text class="context" x="1045" y="178" text-anchor="middle">Inside the server</text>
+  </g>
+
+  <!-- Break each lifeline at section dividers and server computation boxes. -->
+  <g id="lifelines">
+    <path class="lifeline" d="M148 191 V210 M148 253 V593 M148 636 V971"/>
+    <path class="lifeline" d="M600 191 V210 M600 253 V412 M600 473 V593 M600 636 V814 M600 895 V971"/>
+    <path class="lifeline" d="M1045 191 V210 M1045 253 V593 M1045 636 V971"/>
+  </g>
+
+  <!-- On the first request the saved value is computed model state. -->
+  <g id="first-request">
+    <rect x="30" y="210" width="1140" height="43" rx="7" fill="#f1f5f9"/>
+    <text class="phase" x="50" y="240" text-anchor="start">First request · The cache is empty</text>
+    <text class="message" x="374" y="286" text-anchor="middle">Shared opening + opening-time question</text>
+    <path class="arrow" d="M149 301 H595"/>
+    <text class="message" x="822" y="331" text-anchor="middle">Look up matching prefix blocks</text>
+    <path class="arrow" d="M601 346 H1040"/>
+    <text class="state" x="822" y="376" text-anchor="middle">Miss · No matching blocks</text>
+    <path class="arrow" d="M1044 391 H605"/>
+    <rect x="282" y="412" width="636" height="61" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+    <text class="message" x="600" y="438" text-anchor="middle">
+      <tspan x="600" dy="0">Process the full prompt and compute</tspan>
+      <tspan x="600" dy="27">keys and values (KV) for its tokens.</tspan>
+    </text>
+    <text class="state" x="822" y="508" text-anchor="middle">Keep full KV blocks for reuse</text>
+    <path class="arrow" d="M601 523 H1040"/>
+    <text class="message" x="374" y="557" text-anchor="middle">Generate and return opening time</text>
+    <path class="arrow" d="M599 572 H153"/>
+  </g>
+
+  <!-- On the second request the retained blocks supply the shared prefix during prefill. -->
+  <g id="second-request">
+    <rect x="30" y="593" width="1140" height="43" rx="7" fill="#eff6ff"/>
+    <text class="phase" x="50" y="623" text-anchor="start">Second request · The saved prefix is still available</text>
+    <text class="message" x="374" y="671" text-anchor="middle">Same opening + lockers question</text>
+    <path class="arrow" d="M149 686 H595"/>
+    <text class="message" x="822" y="721" text-anchor="middle">Look up matching prefix blocks</text>
+    <path class="arrow" d="M601 736 H1040"/>
+    <text class="state" x="822" y="773" text-anchor="middle">Hit · Matching blocks available</text>
+    <path class="arrow" d="M1044 788 H605"/>
+    <rect x="282" y="814" width="636" height="81" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
+    <text class="message" x="600" y="848" text-anchor="middle">
+      <tspan x="600" dy="0">Reuse those keys and values. Process the remaining</tspan>
+      <tspan x="600" dy="29">input, including the lockers question.</tspan>
+    </text>
+    <text class="message" x="374" y="934" text-anchor="middle">Generate and return locker location</text>
+    <path class="arrow" d="M599 949 H153"/>
+  </g>
+</svg>

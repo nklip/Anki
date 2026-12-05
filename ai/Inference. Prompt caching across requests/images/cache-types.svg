@@ -1,117 +1,113 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="825" viewBox="0 0 1120 616" role="img" aria-labelledby="title desc">
-<title id="title">Three caches save different things</title>
-<desc id="desc">A per-request KV cache stores attention state as one answer is generated. Prompt caching reuses prefix state across requests and still generates a new answer. A response cache returns a stored complete answer.</desc>
-<!-- Shared typography; all labels remain editable text. -->
-<defs>
-<style>text{font-family:Arial,Helvetica,sans-serif}</style>
-</defs>
-<rect width="1120" height="616" fill="#ffffff"/>
-<text x="28" y="40" font-size="28" font-weight="700" text-anchor="start" fill="#172033">
-<tspan x="28" dy="0">Three caches save different things</tspan>
-</text>
-<text x="28" y="74" font-size="21" font-weight="400" text-anchor="start" fill="#64748b">
-<tspan x="28" dy="0">KV = keys and values: saved attention data for tokens already processed.</tspan>
-</text>
-<!-- per-request: keep title and arrows in separate vertical bands. -->
-<g id="per-request">
-<rect x="28" y="96" width="1064" height="141" rx="14" fill="#f8fafc" stroke="#cbd5e1"/>
-<text x="50" y="131" font-size="24" font-weight="700" text-anchor="start" fill="#172033">
-<tspan x="50" dy="0">Per-request KV cache: reuse while generating one reply</tspan>
-</text>
-</g>
-<g id="read-prompt">
-<rect x="50" y="151" width="290" height="62" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
-<text x="195.0" y="189.0" font-size="22" font-weight="600" text-anchor="middle" fill="#172033">
-<tspan x="195.0" dy="0">Process prompt</tspan>
-</text>
-</g>
-<g id="keep-kv">
-<path data-connector="true" d="M340 182 H405" fill="none" stroke="#2563eb" stroke-width="2.5"/>
-<polygon points="415,182 403,175 403,189" fill="#2563eb"/>
-</g>
-<g id="ongoing-kv">
-<rect x="415" y="151" width="290" height="62" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
-<text x="560.0" y="189.0" font-size="22" font-weight="600" text-anchor="middle" fill="#172033">
-<tspan x="560.0" dy="0">Keep attention data</tspan>
-</text>
-</g>
-<g id="next-token">
-<path data-connector="true" d="M705 182 H770" fill="none" stroke="#2563eb" stroke-width="2.5"/>
-<polygon points="780,182 768,175 768,189" fill="#2563eb"/>
-</g>
-<g id="continue-reply">
-<rect x="780" y="151" width="290" height="62" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
-<text x="925.0" y="189.0" font-size="22" font-weight="600" text-anchor="middle" fill="#172033">
-<tspan x="925.0" dy="0">Generate next token</tspan>
-</text>
-</g>
-<!-- prompt-cache: keep title and arrows in separate vertical bands. -->
-<g id="prompt-cache">
-<rect x="28" y="255" width="1064" height="141" rx="14" fill="#f8fafc" stroke="#cbd5e1"/>
-<text x="50" y="290" font-size="24" font-weight="700" text-anchor="start" fill="#172033">
-<tspan x="50" dy="0">Prompt cache: reuse prefix attention data in another request</tspan>
-</text>
-</g>
-<g id="earlier-request">
-<rect x="50" y="310" width="290" height="62" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
-<text x="195.0" y="348.0" font-size="22" font-weight="600" text-anchor="middle" fill="#172033">
-<tspan x="195.0" dy="0">Earlier request</tspan>
-</text>
-</g>
-<g id="save-prefix">
-<path data-connector="true" d="M340 341 H405" fill="none" stroke="#2563eb" stroke-width="2.5"/>
-<polygon points="415,341 403,334 403,348" fill="#2563eb"/>
-</g>
-<g id="cross-request-kv">
-<rect x="415" y="310" width="290" height="62" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
-<text x="560.0" y="348.0" font-size="22" font-weight="600" text-anchor="middle" fill="#172033">
-<tspan x="560.0" dy="0">Saved prefix data</tspan>
-</text>
-</g>
-<g id="new-request">
-<path data-connector="true" d="M705 341 H770" fill="none" stroke="#2563eb" stroke-width="2.5"/>
-<polygon points="780,341 768,334 768,348" fill="#2563eb"/>
-</g>
-<g id="new-answer">
-<rect x="780" y="310" width="290" height="62" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
-<text x="925.0" y="348.0" font-size="22" font-weight="600" text-anchor="middle" fill="#172033">
-<tspan x="925.0" dy="0">Later: fresh answer</tspan>
-</text>
-</g>
-<!-- response-cache: keep title and arrows in separate vertical bands. -->
-<g id="response-cache">
-<rect x="28" y="414" width="1064" height="141" rx="14" fill="#f8fafc" stroke="#cbd5e1"/>
-<text x="50" y="449" font-size="24" font-weight="700" text-anchor="start" fill="#172033">
-<tspan x="50" dy="0">Response cache: return a stored answer</tspan>
-</text>
-</g>
-<g id="prior-answer">
-<rect x="50" y="469" width="290" height="62" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
-<text x="195.0" y="507.0" font-size="22" font-weight="600" text-anchor="middle" fill="#172033">
-<tspan x="195.0" dy="0">Generate answer</tspan>
-</text>
-</g>
-<g id="save-response">
-<path data-connector="true" d="M340 500 H405" fill="none" stroke="#2563eb" stroke-width="2.5"/>
-<polygon points="415,500 403,493 403,507" fill="#2563eb"/>
-</g>
-<g id="stored-answer">
-<rect x="415" y="469" width="290" height="62" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
-<text x="560.0" y="507.0" font-size="22" font-weight="600" text-anchor="middle" fill="#172033">
-<tspan x="560.0" dy="0">Save complete answer</tspan>
-</text>
-</g>
-<g id="return-response">
-<path data-connector="true" d="M705 500 H770" fill="none" stroke="#2563eb" stroke-width="2.5"/>
-<polygon points="780,500 768,493 768,507" fill="#2563eb"/>
-</g>
-<g id="same-answer">
-<rect x="780" y="469" width="290" height="62" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
-<text x="925.0" y="507.0" font-size="22" font-weight="600" text-anchor="middle" fill="#172033">
-<tspan x="925.0" dy="0">Later: stored answer</tspan>
-</text>
-</g>
-<text x="28" y="593" font-size="21" font-weight="400" text-anchor="start" fill="#172033">
-<tspan x="28" dy="0">Prompt caching saves computation; it does not teach the model new knowledge.</tspan>
-</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1250" viewBox="0 0 960 800" role="img" aria-labelledby="title desc">
+  <title id="title">How two caches reuse the same museum reply</title>
+  <desc id="desc">A visitor asks “When do you open?” and the model answers “We open at 10 a.m.” On one vLLM GPU, request 1 reads guide keys and values from block 7 while generating that answer. If a prior cache write covered the exact history through the answer, a matching follow-up can reuse the history’s KV state, including the same guide block. With that context the model processes “And when do you close?” and generates “We close at 6 p.m.” When a request ends it releases its references. Other active references protect the block. An idle cached block can still serve a match until eviction. The response cache instead saves the finished opening-time answer at 09:00. At 09:30 the identical opening-time request gets that wording directly from the gateway, so the model provider bills 0 input and 0 output tokens. A one-hour time to live causes the 10:05 request to reach the model again.</desc>
+
+  <!-- Shared typography. Blue identifies references into GPU memory. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #172033; text-anchor: start; }
+      .title { font-size: 32px; font-weight: 700; }
+      .subtitle { font-size: 20px; fill: #475569; }
+      .heading { font-size: 24px; font-weight: 700; }
+      .label { font-size: 20px; font-weight: 700; }
+      .body { font-size: 19px; }
+      .detail { font-size: 18px; fill: #334155; }
+      .block { font-size: 30px; font-weight: 700; fill: #1e40af; }
+      .blue { fill: #1e40af; }
+      .green { fill: #146452; }
+      .header-setting { font-family: Menlo, Consolas, monospace; font-size: 19px; font-weight: 700; fill: #146452; }
+      .panel { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.5; }
+      .card { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.5; }
+    </style>
+  </defs>
+  <rect width="960" height="800" fill="#ffffff"/>
+  <text x="22" y="42" class="title">How two caches reuse the same museum reply</text>
+  <text x="23" y="74" class="subtitle">A visitor asks “When do you open?” and the model answers “We open at 10 a.m.”</text>
+
+  <!-- The index and the active request both reference the guide block. Reply KV lives in additional blocks. -->
+  <g id="vllm-caches">
+    <rect x="18" y="95" width="924" height="431" rx="16" class="panel"/>
+    <g id="per-request">
+      <rect x="36" y="110" width="506" height="81" rx="12" class="card"/>
+      <text x="53" y="137" class="heading">Per-request KV cache</text>
+      <text x="53" y="162" class="body">The model reads the guide’s keys and values (KV)</text>
+      <text x="53" y="184" class="body">while generating the opening-time reply.</text>
+    </g>
+    <g id="prompt-cache">
+      <rect x="36" y="202" width="506" height="85" rx="12" class="card"/>
+      <text x="53" y="230" class="heading">Prompt cache (prefix cache)</text>
+      <text x="53" y="255" class="body">A prior write saved KV through “We open at 10 a.m.”</text>
+      <text x="53" y="278" class="body">An exact prefix match reuses that state as context.</text>
+    </g>
+    <g id="guide-block">
+      <rect x="624" y="122" width="297" height="146" rx="13" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+      <text x="643" y="151" class="label blue">vLLM · One GPU</text>
+      <text x="643" y="188" class="block">Block 7</text>
+      <text x="643" y="219" class="body">The guide’s KV. The prefix</text>
+      <text x="643" y="244" class="body">index points here again.</text>
+    </g>
+    <!-- The two tips stop at the same memory block. -->
+    <g id="references-to-block" fill="#2563eb">
+      <path d="M543 149 H610 M543 243 H610" fill="none" stroke="#2563eb" stroke-width="3" data-connector="true"/>
+      <polygon points="623,149 609,142 609,156"/>
+      <polygon points="623,243 609,236 609,250"/>
+    </g>
+    <!-- A matching history supplies input state for the follow-up; generation still runs. -->
+    <g id="follow-up">
+      <rect x="36" y="300" width="885" height="68" rx="10" fill="#eff6ff" stroke="#bfdbfe"/>
+      <text x="53" y="326" class="label blue">New question after the cached history</text>
+      <text x="53" y="352" class="body">“And when do you close?”</text>
+      <text x="556" y="326" class="label blue">Model generates a fresh reply</text>
+      <text x="556" y="352" class="body">“We close at 6 p.m.”</text>
+      <path d="M465 336 H513" fill="none" stroke="#2563eb" stroke-width="3" data-connector="true"/>
+      <polygon points="526,336 512,329 512,343" fill="#2563eb"/>
+    </g>
+    <!-- Active and idle cases describe a single reference release, independent of the next lookup. -->
+    <g id="request-end">
+      <text x="37" y="398" class="label">When a request ends, vLLM releases its reference to block 7.</text>
+      <rect x="36" y="411" width="396" height="100" rx="10" class="card"/>
+      <text x="53" y="439" class="label">Another request uses the block</text>
+      <text x="53" y="469" class="body">It keeps its reference and continues</text>
+      <text x="53" y="492" class="body">reading the same block.</text>
+      <rect x="444" y="411" width="477" height="100" rx="10" class="card"/>
+      <text x="461" y="439" class="label">No active requests use the block</text>
+      <text x="461" y="469" class="body">vLLM can reclaim the space. A saved prefix can</text>
+      <text x="461" y="492" class="body">still match until vLLM evicts the entry.</text>
+    </g>
+  </g>
+
+  <!-- The app sets its own lifetime for an answer; each later lookup uses the same question. -->
+  <g id="response-cache">
+    <rect x="18" y="533" width="924" height="251" rx="16" fill="#f2f9f6" stroke="#bbd8cd" stroke-width="1.5"/>
+    <text x="37" y="563" class="heading">Response cache</text>
+    <text x="37" y="593" class="body">Cloudflare AI Gateway serves the saved wording directly for an identical request.</text>
+    <text x="37" y="622" class="header-setting">cf-aig-cache-ttl: 3600</text>
+    <text x="311" y="622" class="body">The app sets a one-hour time to live (TTL).</text>
+    <g id="answer-written">
+      <rect x="36" y="641" width="264" height="120" rx="11" class="card"/>
+      <text x="52" y="673" class="label green">09:00 · Save the answer</text>
+      <text x="52" y="704" class="body">“We open at 10 a.m.”</text>
+      <text x="52" y="735" class="detail">Expires at 10:00.</text>
+    </g>
+    <g id="answer-hit">
+      <rect x="347" y="641" width="264" height="120" rx="11" class="card"/>
+      <text x="360" y="667" class="label green">09:30 · Same request</text>
+      <text x="360" y="690" class="detail">“When do you open?”</text>
+      <text x="360" y="711" class="detail">“We open at 10 a.m.”</text>
+      <text x="360" y="733" class="detail">Model provider bills 0 input</text>
+      <text x="360" y="754" class="detail">and 0 output tokens.</text>
+    </g>
+    <g id="answer-expired">
+      <rect x="658" y="641" width="263" height="120" rx="11" class="card"/>
+      <text x="674" y="673" class="label green">10:05 · Identical request</text>
+      <text x="674" y="704" class="body">The entry has expired.</text>
+      <text x="674" y="730" class="body">The model answers again.</text>
+    </g>
+    <!-- Time flows left to right; tips stop on the receiving cards. -->
+    <g id="response-timeline" fill="#28745f">
+      <path d="M301 698 H334 M612 698 H645" fill="none" stroke="#28745f" stroke-width="3" data-connector="true"/>
+      <polygon points="346,698 332,691 332,705"/>
+      <polygon points="657,698 643,691 643,705"/>
+    </g>
+  </g>
 </svg>
