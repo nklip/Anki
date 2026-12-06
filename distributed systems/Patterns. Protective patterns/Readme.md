@@ -2,28 +2,15 @@
 
 <sub>[Back to Distributed Systems](../Readme.md#content)</sub>
 
-1. [Rate Limiter: limiting throughput](#1-rate-limiter-limiting-throughput)
-2. [Bulkhead: isolating resources](#2-bulkhead-isolating-resources)
-3. [Timeout: limiting waiting time](#3-timeout-limiting-waiting-time)
-4. [Fallback: providing an alternative response](#4-fallback-providing-an-alternative-response)
-5. [Circuit Breaker: breaking the call chain](#5-circuit-breaker-breaking-the-call-chain)
+Protective patterns help keep a problem in one service from spreading to others. If service A uses all its threads waiting for a slow service B, even requests that A could handle on its own have to wait. This is how a **cascading failure** can start.
 
-## Introduction: why protective patterns are needed
+1. [Rate Limiter](#1-rate-limiter)
+2. [Bulkhead](#2-bulkhead)
+3. [Timeout](#3-timeout)
+4. [Fallback](#4-fallback)
+5. [Circuit Breaker](#5-circuit-breaker)
 
-In complex distributed systems built with a microservice architecture, the failure or overload of one component can cause a cascading failure throughout the system. For example, if service A depends on service B, and B starts responding very slowly or stops responding altogether, requests to A remain waiting and occupy threads until they time out.
-
-Vinsguru describes a situation in which service D stops responding because of network delays, slowing down the services that depend on it and blocking threads all the way back to service A. Without protective mechanisms, a failure or overload in one microservice exhausts its clients' resources, such as threads and connections, and causes failures in other services. As Microsoft explains, excessive load or a service failure affects its clients: their resources can become exhausted, leaving them unable to call other services.
-
-The main patterns are:
-1. Rate Limiter
-2. Bulkhead
-3. Timeout
-4. Fallback
-5. Circuit Breaker
-
-They contain and isolate problems to protect services from cascading failures.
-
-## 1. Rate Limiter: limiting throughput
+## 1. Rate Limiter
 
 ### Why it is needed
 
@@ -51,7 +38,7 @@ Rate Limiter and Circuit Breaker are sometimes confused, but they address differ
 
 A rate limiter smooths peak load; a circuit breaker stops calls to a failing service.
 
-## 2. Bulkhead: isolating resources
+## 2. Bulkhead
 
 ### Why it is needed
 
@@ -81,7 +68,7 @@ For example, suppose a client has 30 threads, with a bulkhead allowing only 10 o
 
 A bulkhead preserves part of the system's functionality when problems occur. Other services can continue responding even if one dependency becomes unresponsive. This is particularly important in systems with many interdependent services.
 
-## 3. Timeout: limiting waiting time
+## 3. Timeout
 
 ### Why it is needed
 
@@ -107,7 +94,7 @@ A maximum waiting time is set for an operation. For example, if the operation ha
 
 Timeouts prevent requests from holding a caller's resources indefinitely. This helps core services remain responsive when their dependencies are unavailable. During network failures and outages, a timeout allows a prompt failure response instead of leaving requests blocked without a limit.
 
-## 4. Fallback: providing an alternative response
+## 4. Fallback
 
 ### Why it is needed
 
@@ -133,7 +120,7 @@ A fallback can involve another service, static data, or a response stating that 
 
 One option is **silent failure**: returning an empty response when the data is not essential. Another is **failing fast**: immediately returning an error when the required data is unavailable.
 
-## 5. Circuit Breaker: breaking the call chain
+## 5. Circuit Breaker
 
 ### Why it is needed
 
@@ -171,12 +158,59 @@ Circuit Breaker can be combined with Retry and Fallback. For example, a service 
 
 Once the circuit is open, further attempts are stopped immediately instead of waiting for another response timeout. As Azure explains, a circuit breaker prevents repeated attempts at an operation that is likely to fail, allowing the application to continue without waiting for the underlying fault to be fixed.
 
-## Java libraries
+In Java, Resilience4j provides a circuit breaker. Older applications may use Netflix Hystrix, which is in maintenance mode.
 
-Resilience4j and Netflix Hystrix (legacy).
+## Check your understanding
+
+1. An API allows 100 requests per one-second window. What happens if a 101st request arrives in the same window?
+
+   <details>
+   <summary>Answer</summary>
+
+   The **Rate Limiter** rejects the extra request or queues it until a new window begins, depending on its policy.
+
+   </details>
+
+2. How can checkout keep calling the payment service when the recommendation service stalls?
+
+   <details>
+   <summary>Answer</summary>
+
+   Use a **Bulkhead** with separate thread pools for the two services. Calls waiting for recommendations leave the payment threads available.
+
+   </details>
+
+3. An order service can wait at most two seconds for a shipping quote. Which pattern enforces that limit?
+
+   <details>
+   <summary>Answer</summary>
+
+   A **Timeout** ends the wait after two seconds. The order service can then report that the quote is unavailable.
+
+   </details>
+
+4. A product page can use yesterday’s description while the catalog is down. How can it still show the description?
+
+   <details>
+   <summary>Answer</summary>
+
+   A **Fallback** reads the cached description when the catalog call fails.
+
+   </details>
+
+5. A circuit breaker has opened. How does it decide when to let normal traffic through again?
+
+   <details>
+   <summary>Answer</summary>
+
+   After a pause, the **Circuit Breaker** enters the **half-open** state and allows a few trial calls. If those calls are healthy, it closes and normal traffic resumes.
+
+   </details>
 
 # Sources
 
 - [Proselyte — Protective patterns in microservice architecture, sections 1–6](https://proselyte.net/protective-patterns/)
+- [Microsoft Azure Architecture Center — Bulkhead pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/bulkhead)
+- [Microsoft Azure Architecture Center — Circuit Breaker pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker)
 - [Resilience4j — Introduction](https://resilience4j.readme.io/docs/getting-started)
 - [Netflix Hystrix — Project status](https://github.com/Netflix/Hystrix#hystrix-status)
