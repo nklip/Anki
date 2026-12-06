@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1250" viewBox="0 0 1500 1250" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">Ambient mode: Checkout calls Payments through ztunnels and a waypoint, with no sidecars</title>
+  <desc id="desc">A Kubernetes cluster in Istio ambient mode with two nodes. On node 1, the Checkout Pod has only its application container. On node 2, the Payments Pod has only its application container. Each node runs one shared ztunnel proxy that works at Layer 4. A waypoint proxy for Payments runs in its own Pod between the nodes and works at Layer 7. Solid blue arrows show the call: Checkout sends it to the ztunnel on node 1, which tunnels it with mutual TLS to the waypoint; the waypoint applies HTTP rules such as a 90/10 version split and a POST-only rule, then tunnels it with mutual TLS to the ztunnel on node 2, which delivers it to Payments. A grey dashed arrow shows the call without a waypoint, going directly from ztunnel to ztunnel with Layer 4 protection only. istiod configures the proxies but is not drawn.</desc>
+
+  <!-- Shared styles reuse the Istio folder's palette: blue = application call, grey dashed = call without a waypoint. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #18324b; }
+      .title { font-size: 30px; font-weight: 700; }
+      .section { font-size: 23px; font-weight: 700; }
+      .heading { font-size: 22px; font-weight: 700; }
+      .body { font-size: 18px; }
+      .small { font-size: 16px; fill: #52677b; }
+      .payment-label { font-size: 17px; font-weight: 700; fill: #24639a; }
+      .direct-label { font-size: 16px; fill: #5f6b76; }
+      .badge-text { font-size: 18px; font-weight: 700; fill: #ffffff; }
+      .payment { fill: none; stroke: #3279b5; stroke-width: 4; stroke-linejoin: round; }
+      .direct { fill: none; stroke: #8a96a3; stroke-width: 3; stroke-dasharray: 9 6; }
+    </style>
+    <!-- 18x16 heads; refX=16 hides the shaft end inside the head, so each path stops 2 units short of its target. -->
+    <marker id="arrow-blue" viewBox="0 0 18 16" refX="16" refY="8" markerWidth="18" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 L18 8 L0 16 Z" fill="#3279b5"/>
+    </marker>
+    <marker id="arrow-grey" viewBox="0 0 18 16" refX="16" refY="8" markerWidth="18" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 L18 8 L0 16 Z" fill="#8a96a3"/>
+    </marker>
+  </defs>
+
+  <!-- Title states the lesson and the reading order. -->
+  <rect width="1500" height="1250" fill="#ffffff"/>
+  <text x="32" y="48" class="title">Ambient mode: the mesh without sidecars</text>
+  <text x="32" y="82" class="body">Follow the blue call from Checkout to Payments through steps 1, 2, and 3.</text>
+
+  <!-- Cluster frame holds both nodes and the waypoint. -->
+  <rect id="cluster" x="30" y="110" width="1440" height="850" rx="16" fill="#f8fafc" stroke="#9aaebf" stroke-width="2"/>
+  <text x="58" y="148" class="section">Kubernetes cluster</text>
+
+  <!-- Node 1: Checkout Pod and the node's shared ztunnel. -->
+  <g id="node-1">
+    <rect x="60" y="175" width="480" height="760" rx="14" fill="#ffffff" stroke="#b8c4d0" stroke-width="1.5"/>
+    <text x="300" y="208" class="small" text-anchor="middle">Node 1</text>
+    <rect id="checkout-pod" x="100" y="235" width="400" height="190" rx="12" fill="#fff7ed" stroke="#e2c49b" stroke-width="1.5"/>
+    <text x="300" y="278" class="heading" text-anchor="middle">Pod: checkout</text>
+    <text x="300" y="315" class="body" text-anchor="middle">Checkout app container</text>
+    <text x="300" y="352" class="small" text-anchor="middle">No proxy inside the Pod</text>
+    <text x="300" y="384" class="small" text-anchor="middle">READY 1/1</text>
+    <rect id="ztunnel-1" x="100" y="660" width="400" height="210" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.5"/>
+    <circle cx="134" cy="694" r="17" fill="#3279b5"/>
+    <text x="134" y="700" class="badge-text" text-anchor="middle">1</text>
+    <text x="300" y="702" class="heading" text-anchor="middle">ztunnel</text>
+    <text x="300" y="732" class="small" text-anchor="middle">shared, one per node</text>
+    <text x="300" y="790" class="body" text-anchor="middle">Layer 4: opens an mTLS tunnel,</text>
+    <text x="300" y="818" class="body" text-anchor="middle">proves Checkout's identity</text>
+  </g>
+
+  <!-- Node 2: Payments Pod and that node's ztunnel. -->
+  <g id="node-2">
+    <rect x="960" y="175" width="480" height="760" rx="14" fill="#ffffff" stroke="#b8c4d0" stroke-width="1.5"/>
+    <text x="1200" y="208" class="small" text-anchor="middle">Node 2</text>
+    <rect id="payments-pod" x="1000" y="235" width="400" height="190" rx="12" fill="#fff7ed" stroke="#e2c49b" stroke-width="1.5"/>
+    <text x="1200" y="278" class="heading" text-anchor="middle">Pod: payments</text>
+    <text x="1200" y="315" class="body" text-anchor="middle">Payments app container</text>
+    <text x="1200" y="352" class="small" text-anchor="middle">No proxy inside the Pod</text>
+    <text x="1200" y="384" class="small" text-anchor="middle">READY 1/1</text>
+    <rect id="ztunnel-2" x="1000" y="660" width="400" height="210" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.5"/>
+    <circle cx="1034" cy="694" r="17" fill="#3279b5"/>
+    <text x="1034" y="700" class="badge-text" text-anchor="middle">3</text>
+    <text x="1200" y="702" class="heading" text-anchor="middle">ztunnel</text>
+    <text x="1200" y="732" class="small" text-anchor="middle">shared, one per node</text>
+    <text x="1200" y="790" class="body" text-anchor="middle">Layer 4: ends the tunnel,</text>
+    <text x="1200" y="818" class="body" text-anchor="middle">delivers to the Payments Pod</text>
+  </g>
+
+  <!-- Waypoint sits between the nodes: it is its own Pod and can run on any node. -->
+  <g id="waypoint">
+    <rect x="590" y="285" width="320" height="245" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.5"/>
+    <circle cx="624" cy="319" r="17" fill="#3279b5"/>
+    <text x="624" y="325" class="badge-text" text-anchor="middle">2</text>
+    <text x="750" y="327" class="heading" text-anchor="middle">Waypoint</text>
+    <text x="750" y="357" class="small" text-anchor="middle">Envoy in its own Pod</text>
+    <text x="750" y="403" class="body" text-anchor="middle">Layer 7 rules for Payments:</text>
+    <text x="750" y="435" class="body" text-anchor="middle">90/10 version split</text>
+    <text x="750" y="465" class="body" text-anchor="middle">allow only POST</text>
+    <text x="750" y="495" class="body" text-anchor="middle">HTTP metrics</text>
+  </g>
+
+  <!-- Blue call path. Each path ends 2 units before its target edge so the marker tip touches it. -->
+  <g id="call-with-waypoint">
+    <path id="flow-checkout-to-ztunnel" class="payment" d="M300 425 V658" marker-end="url(#arrow-blue)"/>
+    <text x="318" y="530" class="payment-label">Checkout calls</text>
+    <text x="318" y="552" class="payment-label">payments</text>
+    <path id="flow-ztunnel-to-waypoint" class="payment" d="M500 720 H700 V532" marker-end="url(#arrow-blue)"/>
+    <text x="600" y="706" class="payment-label" text-anchor="middle">mTLS</text>
+    <path id="flow-waypoint-to-ztunnel" class="payment" d="M800 530 V720 H998" marker-end="url(#arrow-blue)"/>
+    <text x="900" y="706" class="payment-label" text-anchor="middle">mTLS</text>
+    <path id="flow-ztunnel-to-payments" class="payment" d="M1200 660 V427" marker-end="url(#arrow-blue)"/>
+    <text x="1218" y="545" class="payment-label">deliver</text>
+  </g>
+
+  <!-- Grey dashed path: the same call when no waypoint is configured. -->
+  <g id="call-without-waypoint">
+    <path id="flow-direct" class="direct" d="M500 812 H998" marker-end="url(#arrow-grey)"/>
+    <text x="750" y="850" class="direct-label" text-anchor="middle">Without a waypoint:</text>
+    <text x="750" y="872" class="direct-label" text-anchor="middle">ztunnel to ztunnel, Layer 4 only</text>
+  </g>
+
+  <!-- Caption under the cluster names the main lesson. -->
+  <text x="750" y="1000" class="body" text-anchor="middle">Encryption and identity happen in the ztunnels. HTTP rules happen only in the waypoint.</text>
+
+  <!-- Legend and definitions. -->
+  <g id="legend">
+    <line x1="250" y1="1048" x2="310" y2="1048" class="payment"/>
+    <text x="325" y="1054" class="small">Call through a waypoint (Layer 7 rules apply)</text>
+    <line x1="820" y1="1048" x2="880" y2="1048" class="direct"/>
+    <text x="895" y="1054" class="small">Call without a waypoint (Layer 4 only)</text>
+  </g>
+  <text x="750" y="1102" class="small" text-anchor="middle">Layer 4 = connections, addresses, and identities. Layer 7 = HTTP methods, paths, and headers.</text>
+  <text x="750" y="1132" class="small" text-anchor="middle">mTLS = mutual Transport Layer Security: both ends prove who they are and the traffic is encrypted.</text>
+  <text x="750" y="1162" class="small" text-anchor="middle">istiod configures every ztunnel and waypoint (not drawn). Responses return along the same tunnels.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo5ZGNmMDM5ZC1hZTg3LTRhNGEtOWI4OS1kNDdhZWNhMGM5OGMAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaExUiNpKToqbzsuQ9yyCfLQAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo4MDlmZjcwMi1jZDVhLTQ3MGItYTU5OC0wOGZhNDhkMDM0NWNscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoNxVbULLUlzg1l9UmG0tjAwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggjsRJtRjLIShteJlA23hkE2GXPeUBUXsOoxQh8qIJIOukZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaFIMQ2bW842Dx/YByUDYLDQAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYILIuYxrcKu3CERTdjPfwg+N8eFabaTFeBEK6s0EPqb/bZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSO0Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjlkY2YwMzlkLWFlODctNGE0YS05Yjg5LWQ0N2FlY2EwYzk4Yy9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmRjZGNiZTRhLTMwMGQtNDExMi1hNTg2LThlNDQ0M2YwOWQ0OHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCOxEm1GMshKG14mUDbeGQTYZc95QFRew6jFCHyogkg66JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg2A7o0F5ssMRaOv4PEpboCbQDpWTwuPsSLYZQPB6Fm+WiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggL3K7WNkiBdb1nBWjLDoU/gTvu5xqSdDUJLgh8kOUz610Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQIL1DrRHSEt7/BdUbfuIgnLQGaUZeTV2k9oE4aSnadm+1WP8voDCxk8kH2DK6YwkhZIoB/kg0sZ1oJbun6GLOT0=</c2pa:manifest></metadata></svg>
