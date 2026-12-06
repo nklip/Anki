@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">Load balancing: keep every expert busy</title>
+  <desc id="desc">Eight tokens routed to one of four experts, each with room for three tokens. Without balancing, expert 1 gets five tokens, two overflow and skip the MLP, and expert 4 sits idle. With a balancing pressure, each expert gets two tokens and none are skipped.</desc>
+  <!-- Shared type and palette match the neighbouring MoE diagrams. -->
+  <defs>
+    <style>text { font-family: Arial, Helvetica, sans-serif; } .capacity { fill: none; stroke: #172033; stroke-width: 2; stroke-dasharray: 8 6; }</style>
+  </defs>
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <!-- Title -->
+  <text x="40" y="52" font-size="32" fill="#172033" font-weight="700">Load balancing: keep every expert busy</text>
+  <text x="40" y="90" font-size="20" fill="#64748b">Where: one MoE layer → 8 tokens, 4 experts, each token picks 1 expert, room for 3 tokens per expert</text>
+  <!-- Panel at y=120: Without balancing: the router keeps choosing expert 1 -->
+  <rect x="40" y="120" width="1120" height="380" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="70" y="164" font-size="24" fill="#172033" font-weight="700">Without balancing: the router keeps choosing expert 1</text>
+  <rect x="105" y="400" width="110" height="40" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="160" y="427" font-size="19" text-anchor="middle" fill="#172033">t1</text>
+  <rect x="105" y="352" width="110" height="40" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="160" y="379" font-size="19" text-anchor="middle" fill="#172033">t2</text>
+  <rect x="105" y="304" width="110" height="40" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="160" y="331" font-size="19" text-anchor="middle" fill="#172033">t3</text>
+  <rect x="105" y="256" width="110" height="40" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="160" y="283" font-size="19" text-anchor="middle" fill="#9a3412" font-weight="700">t5 skips</text>
+  <rect x="105" y="208" width="110" height="40" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="160" y="235" font-size="19" text-anchor="middle" fill="#9a3412" font-weight="700">t7 skips</text>
+  <line x1="90" y1="446" x2="230" y2="446" stroke="#64748b" stroke-width="2"/>
+  <text x="160" y="476" font-size="20" text-anchor="middle" fill="#172033" font-weight="700">Expert 1 · 5</text>
+  <rect x="285" y="400" width="110" height="40" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="340" y="427" font-size="19" text-anchor="middle" fill="#172033">t4</text>
+  <rect x="285" y="352" width="110" height="40" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="340" y="379" font-size="19" text-anchor="middle" fill="#172033">t8</text>
+  <line x1="270" y1="446" x2="410" y2="446" stroke="#64748b" stroke-width="2"/>
+  <text x="340" y="476" font-size="20" text-anchor="middle" fill="#172033" font-weight="700">Expert 2 · 2</text>
+  <rect x="465" y="400" width="110" height="40" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="520" y="427" font-size="19" text-anchor="middle" fill="#172033">t6</text>
+  <line x1="450" y1="446" x2="590" y2="446" stroke="#64748b" stroke-width="2"/>
+  <text x="520" y="476" font-size="20" text-anchor="middle" fill="#172033" font-weight="700">Expert 3 · 1</text>
+  <text x="700" y="426" font-size="19" text-anchor="middle" fill="#64748b" font-style="italic">idle</text>
+  <line x1="630" y1="446" x2="770" y2="446" stroke="#64748b" stroke-width="2"/>
+  <text x="700" y="476" font-size="20" text-anchor="middle" fill="#172033" font-weight="700">Expert 4 · 0</text>
+  <!-- Capacity line sits in the gap between slot 3 and slot 4 so it never crosses token text. -->
+  <line class="capacity" x1="90" y1="300" x2="770" y2="300"/>
+  <text x="700" y="290" font-size="18" text-anchor="middle" fill="#172033">capacity: 3</text>
+  <text x="820" y="216" font-size="19" fill="#172033" font-weight="700">What goes wrong</text>
+  <text x="820" y="248" font-size="19" fill="#172033">Experts picked early get more</text>
+  <text x="820" y="280" font-size="19" fill="#172033">training, so they get picked</text>
+  <text x="820" y="312" font-size="19" fill="#172033">again: routing collapse.</text>
+  <text x="820" y="344" font-size="19" fill="#172033">Expert 1 gets 5 tokens but has</text>
+  <text x="820" y="376" font-size="19" fill="#172033">room for 3. Tokens t5 and t7</text>
+  <text x="820" y="408" font-size="19" fill="#172033">skip the MLP and pass on</text>
+  <text x="820" y="440" font-size="19" fill="#172033">unchanged. Expert 4 does no work.</text>
+  <!-- Panel at y=530: With a balancing pressure: every expert gets 2 tokens -->
+  <rect x="40" y="530" width="1120" height="380" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="70" y="574" font-size="24" fill="#172033" font-weight="700">With a balancing pressure: every expert gets 2 tokens</text>
+  <rect x="105" y="810" width="110" height="40" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="160" y="837" font-size="19" text-anchor="middle" fill="#172033">t1</text>
+  <rect x="105" y="762" width="110" height="40" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="160" y="789" font-size="19" text-anchor="middle" fill="#172033">t5</text>
+  <line x1="90" y1="856" x2="230" y2="856" stroke="#64748b" stroke-width="2"/>
+  <text x="160" y="886" font-size="20" text-anchor="middle" fill="#172033" font-weight="700">Expert 1 · 2</text>
+  <rect x="285" y="810" width="110" height="40" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="340" y="837" font-size="19" text-anchor="middle" fill="#172033">t2</text>
+  <rect x="285" y="762" width="110" height="40" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="340" y="789" font-size="19" text-anchor="middle" fill="#172033">t8</text>
+  <line x1="270" y1="856" x2="410" y2="856" stroke="#64748b" stroke-width="2"/>
+  <text x="340" y="886" font-size="20" text-anchor="middle" fill="#172033" font-weight="700">Expert 2 · 2</text>
+  <rect x="465" y="810" width="110" height="40" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="520" y="837" font-size="19" text-anchor="middle" fill="#172033">t3</text>
+  <rect x="465" y="762" width="110" height="40" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="520" y="789" font-size="19" text-anchor="middle" fill="#172033">t6</text>
+  <line x1="450" y1="856" x2="590" y2="856" stroke="#64748b" stroke-width="2"/>
+  <text x="520" y="886" font-size="20" text-anchor="middle" fill="#172033" font-weight="700">Expert 3 · 2</text>
+  <rect x="645" y="810" width="110" height="40" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="700" y="837" font-size="19" text-anchor="middle" fill="#172033">t4</text>
+  <rect x="645" y="762" width="110" height="40" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="700" y="789" font-size="19" text-anchor="middle" fill="#172033">t7</text>
+  <line x1="630" y1="856" x2="770" y2="856" stroke="#64748b" stroke-width="2"/>
+  <text x="700" y="886" font-size="20" text-anchor="middle" fill="#172033" font-weight="700">Expert 4 · 2</text>
+  <!-- Capacity line sits in the gap between slot 3 and slot 4 so it never crosses token text. -->
+  <line class="capacity" x1="90" y1="710" x2="770" y2="710"/>
+  <text x="700" y="700" font-size="18" text-anchor="middle" fill="#172033">capacity: 3</text>
+  <text x="820" y="626" font-size="19" fill="#172033" font-weight="700">How the router is nudged</text>
+  <text x="820" y="658" font-size="19" fill="#172033">Switch Transformer: an extra</text>
+  <text x="820" y="690" font-size="19" fill="#172033">loss term that rewards even</text>
+  <text x="820" y="722" font-size="19" fill="#172033">use of the experts.</text>
+  <text x="820" y="754" font-size="19" fill="#172033">DeepSeek-V3: a per-expert bias</text>
+  <text x="820" y="786" font-size="19" fill="#172033">on the routing scores, raised</text>
+  <text x="820" y="818" font-size="19" fill="#172033">for underused experts.</text>
+  <text x="820" y="850" font-size="19" fill="#172033">No token skips; no expert idles.</text>
+  <!-- Footer: capacity formula from Switch Transformers. -->
+  <text x="600" y="962" font-size="20" text-anchor="middle" fill="#64748b">Capacity = tokens ÷ experts × capacity factor = 8 ÷ 4 × 1.5 = 3</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpiNjcxYTA3Zi03ZGRhLTRiNmQtOGRlYi1iN2IwNDZmOWJhNjgAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaET+HgzQyZmxEx3Xs+gZRJEAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpkNDVjOWY2OS02YWQwLTRhYzgtYWFlZC1jMjQzYTA1MDk2YzBscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo25bYWzhj3quWss+FNmAtgAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggwZplhOR7Yu39WWjVPnyxzuXxQy7ZFrQTyGLQWQJYJqekZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaM4ZnFOYkI1SXewmHgYf2awAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIKe+08kKW50uGy96H0SwDkpkhzD9qEpNEwTm5jqxQyVGZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSJSZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmI2NzFhMDdmLTdkZGEtNGI2ZC04ZGViLWI3YjA0NmY5YmE2OC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjAwYzg3YmNhLWM2YzYtNDUzZi1hNzhkLTA1ODA5MDIwMjFjOXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDBmmWE5Hti7f1ZaNU+fLHO5fFDLtkWtBPIYtBZAlgmp6JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg4zv6OwibAPi48SCxPtBS1F/MYR/C36A5X67QNjhq6MSiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggcdgZC+5z3WXf97g7CdWxzGWKUiiUiO2i//UScHVeyhF0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQDKDOo9AO0xGWV/SgWv5PX4l3dFKkeUqrUhgO2Lg9wFiwACeptsRwCykaDI9fXx9G5bYmh5xgGcf1jXZHqi3Q7Q=</c2pa:manifest></metadata></svg>

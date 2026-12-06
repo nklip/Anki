@@ -23,7 +23,7 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
  * [Internals. Embeddings and position information](./Internals.%20Embeddings%20and%20position%20information/Readme.md) - token and contextual vectors, retrieval embeddings, added position vectors, and RoPE
  * [Internals. Attention](./Internals.%20Attention/Readme.md) - query-key scores, scaling, causal masks, softmax, value mixtures, and parallel heads
  * [Internals. The residual stream and normalization](./Internals.%20The%20residual%20stream%20and%20normalization/Readme.md) - additive updates, pre-norm branches, LayerNorm, and RMSNorm
- * [Internals. MLPs and mixture of experts](./Internals.%20MLPs%20and%20mixture%20of%20experts/Readme.md) - expansion, ReLU, gated MLPs, expert routing, and active versus total parameters
+ * [Internals. MLPs and mixture of experts](./Internals.%20MLPs%20and%20mixture%20of%20experts/Readme.md) - expansion, ReLU, gated MLPs, expert routing, active versus total parameters, and load balancing
  * [Internals. Features and the linear representation hypothesis](./Internals.%20Features%20and%20the%20linear%20representation%20hypothesis/Readme.md) - features, neurons, directions, projections, linear probes, and limits of the evidence
  * [Internals. Superposition and mechanistic interpretability](./Internals.%20Superposition%20and%20mechanistic%20interpretability/Readme.md) - overlapping features, interference, sparse autoencoders, and causal tests of circuits
 
