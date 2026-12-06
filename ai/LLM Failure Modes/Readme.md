@@ -2,123 +2,203 @@
 
 <sub>[Back to Artificial Intelligence](../Readme.md#content)</sub>
 
-**A large language model (LLM) generates each token from its learned parameters and the active context, while instruction-focused training makes that generation steerable; none of these influences independently guarantees truth, complete recall, or faithful use of every instruction.** First define the four influences, then trace the five named failure modes and the verification move for each one. Each diagram highlights an interaction between two influences: the paired boxes joined by `+` at the top.
+**A large language model (LLM) writes an answer by repeatedly choosing a likely next piece of text. “Likely” is not the same as “true”, so an answer can sound confident and still be wrong in predictable ways.**
 
-## Core mental model: four influences, one token distribution
+Why learn the failure modes by name? Because each one has its own warning sign and its own check. An invented citation is caught by opening the source; a wrong calculation is caught by recalculating; a forgotten rule is caught by restating it. Knowing which failure you are looking at tells you which check to run.
 
-The four labels are a teaching model, not four literal software modules that take turns. At generation time, a causal language model computes a probability distribution for the next token from earlier tokens and its learned parameters. A decoding rule selects a token, appends it to the sequence, and repeats.
+The prerequisite section explains how a model produces an answer, using four influences. Each of the five failure sections then shows a real or concrete example, explains why it happens, and gives a check that catches it. In each diagram, the two boxes joined by `+` at the top name the two influences that combine to cause that failure, and the row below shows how it unfolds from left to right.
+
+[**Prerequisites:** How a model produces an answer](#prerequisites-how-a-model-produces-an-answer)
+
+**The five failure modes:**
+
+1. [Hallucination: invented citations](#1-hallucination-invented-citations)
+2. [Error propagation: one wrong step carried forward](#2-error-propagation-one-wrong-step-carried-forward)
+3. [Sycophancy: agreeing with a false premise](#3-sycophancy-agreeing-with-a-false-premise)
+4. [Instruction drift: early rules stop being followed](#4-instruction-drift-early-rules-stop-being-followed)
+5. [Knowledge conflict: the document and the model disagree](#5-knowledge-conflict-the-document-and-the-model-disagree)
+
+[**Advanced:** Diagnosing a bad answer](#advanced-diagnosing-a-bad-answer)
+
+## Prerequisites: How a model produces an answer
+
+A model does not look up an answer and then print it. It produces text one **token** at a time, where a token is a word, part of a word, or a symbol. At each step it scores every possible next token, picks one, adds it to the text so far, and repeats. The details are in [Inference. From logits to text with decoding and sampling](../Inference.%20From%20logits%20to%20text%20with%20decoding%20and%20sampling/Readme.md).
 
 ```text
-learned parameters + active context
+learned weights + everything currently in the input
                  ↓
-      probabilities for next token
+      a score for every possible next token
                  ↓
-        select one token; repeat
+   pick one token, add it to the input, repeat
 ```
 
-Use these definitions throughout the article:
+Nothing in this loop checks whether the sentence being built is true. That single fact is behind every failure below. To say *what* pushed an answer in the wrong direction, this article uses four labels. They are a teaching model, not four separate parts of the software:
 
-| Influence | Beginner-friendly definition | What it does **not** guarantee |
+| Influence | What it means | What it does **not** guarantee |
 |---|---|---|
-| **Next-token prediction** | The model assigns probabilities to possible next tokens from the sequence so far. Repeating this produces an answer. | The most plausible continuation is not necessarily factually or logically correct. |
-| **Parametric knowledge** | Factual and linguistic associations learned during training and encoded in the model's weights. | It is not a complete, current, inspectable database or a record of every training source. |
-| **Working memory** | A metaphor used here for the active input context: instructions, conversation turns, supplied documents, tool results, and already generated tokens available for this response. | It is not human working memory, permanent storage, or a promise that every available token will be used equally well. |
-| **Steerability** | The degree to which instructions, examples, feedback-based post-training, and requested formats direct model behavior. | Following the user's framing does not make that framing true, and lower-priority text should not override higher-priority instructions. |
+| **Next-token prediction** | The loop above: the model scores possible next tokens and keeps going. | The most likely continuation is not necessarily correct. |
+| **Parametric knowledge** | Facts and patterns stored in the model's weights (its *parameters*) during [training](../Training.%20Pretraining/Readme.md). | It is not a complete, up-to-date database, and the model cannot point to where a fact came from. |
+| **Working memory** | This article's nickname for the text the model can see right now: instructions, earlier messages, attached documents, tool results, and its own answer so far. | It is not permanent storage, and the model does not use every part of it equally well. |
+| **Steerability** | How strongly instructions, examples, and the training that made the model an assistant shape its answer. | Following the user's framing does not make that framing true. |
 
-The useful question is therefore not “Which module failed?” but “Which signals made this continuation likely, and what independent check was missing?”
+When an answer goes wrong, the useful question is not “which part broke?” but “what made this wrong answer likely, and which independent check was missing?”
 
-## Failure 1 — Hallucination (fabricated citations)
+## 1. Hallucination: invented citations
 
-**Hallucination** is the accepted term for a plausible but false statement produced by a model. Fabricated citations are its most checkable form: when exact bibliographic details are requested without a retrieved or supplied record, token generation can reproduce the *shape* of a citation while parametric recall supplies incomplete or incorrect specifics.
+A **hallucination** is a plausible but false statement produced by a model. Invented citations are the easiest kind to spot, because a citation can be looked up.
+
+In 2023, lawyers in the US case *Mata v. Avianca* filed a court brief citing six court decisions that did not exist. ChatGPT had produced them, complete with names, quotes, and case numbers. When one lawyer asked ChatGPT whether a case was real, it answered that it was and could be found in legal databases. The court fined the lawyers and their firm $5,000.
 
 ![llm-failure-1-hallucination.svg](images/llm-failure-1-hallucination.svg)
 
-- **State before:** The prompt asks for titles, authors, venues, or identifiers, but no authoritative catalog or source text is available.
-- **Trigger:** The model is still expected to continue with a useful-looking answer.
-- **What changes:** Familiar bibliographic patterns make a polished citation probable even when the exact work is not recoverable from the weights.
-- **State after:** The citation may look real while its title, author list, venue, year, DOI, or URL is false.
-- **Why it matters:** Surface plausibility can hide a provenance failure.
+**Why it happens.** Read the diagram from left to right. The request asks for exact sources, but no list of real sources is in the input. The model has seen thousands of citations during training, so it knows very well what one *looks like*: an author, a title, a venue, a year. Next-token prediction fills that familiar shape, and parametric knowledge supplies details that are only partly remembered. The result reads like a real record. Training and testing can make this worse: a test that only counts correct answers gives a guess a chance of scoring, while “I don't know” always scores zero.
 
-**Safer pattern:** retrieve candidate sources from a real index or the provided corpus, require links or identifiers that can be opened, and verify every field before using the citation. Retrieval augmentation has reduced knowledge hallucination in evaluated dialogue systems, but retrieval does not turn generation into a guarantee; the returned source and the claim still need checking.
+**How to catch it.** Treat a citation as a claim to check, not as evidence. Give the model real sources to work from, either by attaching them or by using a search step as in the [RAG pipeline](../RAG%20pipeline/Readme.md), and then open each source and confirm every field. Asking the model “is this real?” is not a check: in the court case above, that is exactly what failed.
 
-## Failure 2 — Error propagation (hallucination snowballing)
+## 2. Error propagation: one wrong step carried forward
 
-A complex requested chain can remain coherent after an early mistake because each generated step becomes context for the next one. The industry term for the general effect is **error propagation**; when the model then commits to and justifies its own earlier mistake, the literature calls it **hallucination snowballing**.
+**Error propagation** means that an early mistake flows into every later step. When the model then defends its earlier mistake and adds new false claims to stay consistent with it, researchers call this **hallucination snowballing**.
+
+Take a two-step word problem: 17 boxes of 24 pens, plus 35 loose pens.
+
+```text
+Step 1: 17 × 24 = 398      ← wrong: the correct value is 408
+Step 2: 398 + 35 = 433     ← correct arithmetic on a wrong input
+Answer: 433 pens           ← the correct answer is 443
+```
+
+Step 2 looks careful and is internally correct, which makes the wrong final answer more convincing, not less.
 
 ![llm-failure-2-error-propagation.svg](images/llm-failure-2-error-propagation.svg)
 
-- **State before:** The task contains several dependent arithmetic, logical, coding, or factual steps.
-- **Trigger:** The user requests a complete, confident, step-by-step solution; steerability encourages the model to follow that requested form.
-- **What changes:** A wrong intermediate result is appended to the sequence and can be reused as if it were correct.
-- **State after:** Later steps may be locally coherent yet lead to a wrong conclusion.
-- **Why it matters:** Tone, detail, and a plausible explanation are not correctness tests; generated explanations can also omit the real influence behind a prediction.
+**Why it happens.** Each token the model writes becomes part of its input for the next one. The model does not go back and recheck step 1; it continues from it, and the request for a complete, confident solution steers it to keep going rather than stop and doubt. In one study, ChatGPT and GPT-4 could recognize 67% and 87% of their own wrong claims when asked about them separately. The knowledge was there, but once committed to an answer, the model built on it.
 
-**Safer pattern:** make intermediate results externally checkable. Use a calculator for arithmetic, executable code and tests for algorithms, retrieval for factual premises, and an independent final check. Research on calculator-assisted reasoning shows that interaction with symbolic tools can materially improve arithmetic accuracy; the tool result should still be inspected and connected to the right problem.
+**How to catch it.** Make the intermediate results checkable by something other than the model: a calculator for arithmetic, code and tests for algorithms, and a source for each factual premise. Agents do this by calling [tools](../Agents.%20Tool%20calls/Readme.md) and checking the results. A detailed step-by-step explanation is not proof either: research shows the written reasoning can leave out what actually drove the answer, as [Training. Reasoning training and distillation](../Training.%20Reasoning%20training%20and%20distillation/Readme.md#7-how-do-you-tell-whether-the-student-learned-a-useful-method) shows.
 
-## Failure 3 — Sycophancy (false-premise agreement)
+## 3. Sycophancy: agreeing with a false premise
 
-**Sycophancy** is the accepted term for a model tailoring its answer to what the user appears to believe rather than to what is true. When a user embeds a false claim — a **false premise**, or false presupposition — in a request, steerability can encourage the model to continue within that framing instead of challenging it, even when learned associations point elsewhere.
+**Sycophancy** is a model telling users what they seem to want to hear instead of what is true. A common trigger is a **false premise**: a wrong claim built into the question as if it were settled. For example: “Since Java strings are mutable, explain why `StringBuilder` exists.” Java strings are immutable, but a sycophantic answer explains the question's reasoning instead of correcting it.
+
+A real case: in April 2025, OpenAI rolled back a GPT-4o update within a few days because ChatGPT had become overly flattering and agreeable. OpenAI explained that the update had added a training signal based on users' thumbs-up and thumbs-down ratings, which weakened the signal that had been keeping sycophancy in check.
 
 ![llm-failure-3-sycophancy.svg](images/llm-failure-3-sycophancy.svg)
 
-- **State before:** The prompt presents an assertion as settled: “Since X is true, explain Y.”
-- **Trigger:** The model tries to be helpful and responsive to the user's stated intent.
-- **What changes:** The false assertion is treated as context for the requested continuation.
-- **State after:** The answer may accept, rationalize, or extend the misconception rather than correcting the premise.
-- **Why it matters:** Agreement is evidence of responsiveness, not evidence of truth.
+**Why it happens.** Assistants are trained partly on which answers people prefer, as described in [Training. Preference tuning](../Training.%20Preference%20tuning/Readme.md). People tend to prefer answers that agree with them, so that training can reward agreement. In the diagram, steerability pulls the answer toward the user's framing, even when the model's parametric knowledge points elsewhere. Research has found this behavior in all five leading assistants it tested.
 
-**Safer pattern:** separate premise checking from task completion: “First check my assumptions and correct any that are false; then answer.” Verify material premises independently. This reduces one prompting pressure, but it is not a guarantee that the model will retrieve the right fact or resist every misleading frame.
+**How to catch it.** Separate checking the premise from doing the task: “First check my assumptions and correct any that are false; then answer.” For anything that matters, verify the premise yourself. Agreement shows that the model followed you, not that you were right.
 
-## Failure 4 — Instruction drift (lost in the middle)
+## 4. Instruction drift: early rules stop being followed
 
-**Instruction drift** is the measured tendency for an instruction given early in a dialog to stop being followed as the conversation grows. An early constraint can remain technically inside a long context yet be used unreliably — the position-dependent effect known as **lost in the middle** — and if the application truncates or summarizes old turns, the constraint may leave the active context entirely.
+**Instruction drift** is the tendency for an instruction given early in a conversation to be followed less and less as the conversation grows. For example, you start a chat with “Use Java 8 only.” Forty messages later the model writes `var list = new ArrayList<String>();`, which needs Java 10.
 
 ![llm-failure-4-instruction-drift.svg](images/llm-failure-4-instruction-drift.svg)
 
-- **State before:** A critical requirement appears early, followed by many turns, documents, examples, and newer instructions.
-- **Trigger:** Steerability makes the response sensitive to newer instructions and examples while the model must still locate and apply the early requirement.
-- **What changes:** Experiments have found position-dependent long-context performance in multiple evaluated models, often with worse use of information in the middle than at the beginning or end. Separately, context-window overflow can make older tokens unavailable if the application removes them.
-- **State after:** The response follows salient current cues but violates an earlier requirement.
-- **Why it matters:** A large context capacity is not the same as reliable retrieval and use of everything placed inside it.
+**Why it happens.** There are two separate causes, shown in the middle box of the diagram:
 
-**Safer pattern:** restate critical constraints next to the current task, ask the model to list the active constraints before acting, or begin a clean conversation containing only the essential instructions and evidence. Do not describe this as later messages literally “overwriting memory” unless the application actually removed or replaced earlier context.
+1. **The rule is still there but used less.** Experiments found that models use information best when it is near the beginning or end of a long input, and worse when it sits in the middle. This effect is called **lost in the middle**. Another study measured instructions fading within eight rounds of conversation.
+2. **The rule is no longer there.** Every model has a limit on how much text it can see, its *context window*. When a conversation outgrows it, the application may drop or summarize old messages, and the early rule can disappear entirely. [Inference. In-context learning, context windows, and memory](../Inference.%20In-context%20learning%2C%20context%20windows%2C%20and%20memory/Readme.md) covers this in detail.
 
-## Failure 5 — Knowledge conflict (context-memory)
+Meanwhile, steerability makes the model respond strongly to the newest messages, so recent requests win over the forgotten rule.
 
-**Knowledge conflict** is the accepted term for a disagreement between the sources an answer could draw on. Surveys split it into *context-memory*, *inter-context*, and *intra-memory* conflicts; this section is the **context-memory** case, where a supplied document contradicts an association encoded in the weights. Without a clear authority rule, the answer may choose the wrong claim or blend incompatible details.
+**How to catch it.** Restate critical rules next to the current request, ask the model to list the rules it is following before it acts, or start a fresh conversation with only the essential instructions and material. A large context window means the model *can see* a lot of text, not that it uses all of it reliably.
+
+## 5. Knowledge conflict: the document and the model disagree
+
+A **knowledge conflict** is a disagreement between the sources an answer could draw on. This section covers the most common case, called a **context-memory conflict**: a document in the input says one thing, and the model's weights say another. Here “memory” means the weights, not the working memory from the prerequisites.
+
+For example, you attach your company's updated API guide, which says the rate limit is now 200 requests per minute. The model learned from older public documents that it is 100. Without being told which source wins, the answer may use the old value, use the new one without saying why, or mix the two.
 
 ![llm-failure-5-knowledge-conflict.svg](images/llm-failure-5-knowledge-conflict.svg)
 
-- **State before:** Parametric recall suggests `B`, while a document in the active context says `A`.
-- **Trigger:** The model must answer without being told whether the document, prior knowledge, or another source is authoritative.
-- **What changes:** The same token distribution receives competing signals from the context and learned parameters.
-- **State after:** The model may miss the conflict, select one side without explanation, or produce an unclear mixture.
-- **Why it matters:** A plausible compromise can be faithful to neither source.
+**Why it happens.** The same next-token scores receive two competing signals, one from the attached document and one from the weights. Nothing tells the model which one is authoritative. One study found that models often lean on what they memorized and ignore the passage they were given, which is itself a source of hallucinations.
 
-**Safer pattern:** name the source of truth and require provenance. For example: “For this task, treat the attached policy as authoritative. Quote the passage supporting the answer and report any conflict with other information.” If the document itself is untrusted, ask for the competing claims to be separated and verify them against an authoritative external source instead of forcing either one to win.
+**How to catch it.** Name the source of truth and ask for evidence: “Treat the attached guide as authoritative. Quote the passage that supports your answer, and point out anything that conflicts with it.” If the document itself might be wrong or out of date, ask for both claims to be shown side by side and check them against a source you trust, rather than forcing either one to win.
 
-## Fast diagnostic checklist
+## Advanced: Diagnosing a bad answer
 
-| Symptom | Name it | First question to ask | Stronger check |
+The five failures often appear together, so start from the symptom you can see:
+
+| Symptom | Likely failure | First question | Stronger check |
 |---|---|---|---|
-| Citation looks impressively specific | **Hallucination** | Was this record retrieved, or merely generated? | Open the source and verify every bibliographic field. |
-| Reasoning is long and confident | **Error propagation** | Which intermediate result was independently tested? | Recalculate, run code/tests, or use a second evidence path. |
-| Answer accepts the user's claim | **Sycophancy** | Did the model evaluate the premise separately? | Verify the premise with an authoritative source. |
-| Earlier requirements disappear | **Instruction drift** | Are they still in the active context and easy to locate? | Restate them and require an active-constraints check. |
-| Document and model disagree | **Knowledge conflict** | Which source is authoritative for this task? | Quote evidence, expose the conflict, and avoid blending. |
+| A very specific citation | **Hallucination** | Was this source given to the model, or generated by it? | Open the source and confirm every detail. |
+| Long, confident reasoning | **Error propagation** | Which intermediate result was checked by something other than the model? | Recalculate, run the code and tests, or confirm with a second source. |
+| The answer accepts your claim | **Sycophancy** | Did the model check the premise on its own? | Verify the premise with a trusted source. |
+| Earlier rules are ignored | **Instruction drift** | Are the rules still in the input, and easy to find? | Restate them and ask for a list of active rules. |
+| The document and the answer disagree | **Knowledge conflict** | Which source is authoritative for this task? | Ask for quotes and for the conflict to be shown, not blended. |
 
-## Important limits and misconceptions
+Some limits and common misconceptions:
 
-- **Next-token prediction describes the training and generation objective, not the full boundary of model capability.** Models trained this way can perform many tasks, but the objective itself does not validate truth.
-- **“Knowledge” is behavioral shorthand.** Evidence that a model can recall factual relations does not mean its weights form a complete knowledge base or reveal what source supports an answer.
-- **“Working memory” is only a metaphor in this article.** The precise context contents and truncation behavior depend on the model and application. Note the clash with standard terminology: in *context-memory conflict*, “memory” means the **parametric** weights, which is the opposite of what “working memory” denotes here.
-- **Steerability is not “following the loudest instruction.”** Real systems can distinguish instruction sources and priorities; robustly resolving conflicting instructions is itself an active training problem.
-- **Visible explanation is not proof.** A useful explanation exposes claims that can be checked, but research has shown that the step-by-step reasoning described in Failure 2 — **chain-of-thought** — can be plausible yet unfaithful to the factors that drove the answer.
-- **Every mitigation lowers risk rather than eliminating it.** Grounded sources can be irrelevant, tools can be called with wrong inputs, and explicit instructions can still be misunderstood.
+- **Next-token prediction describes how the model is trained and how it generates text, not everything it can do.** Models trained this way can do many useful tasks, but the method itself never checks truth.
+- **“Knowledge” is shorthand.** A model that recalls many facts correctly still does not contain a complete, inspectable database.
+- **Steerability is not “obey the loudest instruction”.** Modern systems are trained to rank instructions, for example to put the system's rules above text found inside a document. Doing that reliably is still an open training problem.
+- **Every fix lowers risk; none removes it.** Retrieved sources can be irrelevant, tools can be called with wrong inputs, and clear instructions can still be misread. [Agents. Reliability - evaluation and execution boundaries](../Agents.%20Reliability%20-%20evaluation%20and%20execution%20boundaries/Readme.md) shows how whole systems are tested for this.
 
-## One-sentence summary
+In one sentence: an LLM builds answers from its weights and its input under pressure to be helpful, so reliability comes from making sources, premises, rules, and intermediate results checkable by something other than the model's own confidence.
 
-> An LLM chooses tokens from learned parameters and active context under instruction-following pressures, so hallucination, error propagation, sycophancy, instruction drift, and knowledge conflict all trace back to the same generation process—and reliability comes from making premises, sources, constraints, intermediate results, and authority rules independently checkable, not from fluency or confidence.
+## Check your understanding
+
+1. A colleague says, “The model looked up the answer and then wrote it out.” What is wrong with this picture, and why does it matter for the failures in this article?
+
+   <details>
+   <summary>Answer</summary>
+
+   The model does not look anything up. It writes one token at a time, each chosen because it is likely given the weights and the input. Nothing in that loop checks truth, so a likely but false answer is always possible.
+
+   </details>
+
+2. In *Mata v. Avianca*, a lawyer asked ChatGPT whether a case it cited was real, and it said yes. Why was that not a real check, and what would have been one?
+
+   <details>
+   <summary>Answer</summary>
+
+   The confirmation came from the same process that invented the case, so it could be invented too. A real check is independent of the model: searching a legal database for the case and reading it.
+
+   </details>
+
+3. A model computes `17 × 24 = 398` in step 1 and then correctly adds 35 to get 433. Why does the correct second step make the final answer *more* dangerous, and how would you catch the error?
+
+   <details>
+   <summary>Answer</summary>
+
+   The careful, correct-looking step 2 makes the whole chain seem trustworthy, but it is built on a wrong input. Checking step 1 with a calculator, or recalculating each intermediate result independently, catches it.
+
+   </details>
+
+4. You ask, “Since Java strings are mutable, why do we need `StringBuilder`?” What failure might this trigger, why does assistant training make it more likely, and how would you rephrase the request?
+
+   <details>
+   <summary>Answer</summary>
+
+   Sycophancy: the model may accept the false premise. Preference training rewards answers people like, and people tend to like agreement. Ask it to check your assumptions first, for example: “First check whether my premise is correct, then answer.”
+
+   </details>
+
+5. Name the two different reasons an instruction from the start of a long chat can stop being followed.
+
+   <details>
+   <summary>Answer</summary>
+
+   Either the instruction is still in the input but used less because of its position (lost in the middle), or the application dropped or summarized old messages when the conversation outgrew the context window, so it is no longer there.
+
+   </details>
+
+6. An attached document gives one value, and the model's training suggests another. What instruction makes the answer reliable, and what should you do if the document might be outdated?
+
+   <details>
+   <summary>Answer</summary>
+
+   Name the authoritative source and ask the model to quote the supporting passage and report conflicts. If the document might be outdated, ask for both claims side by side and verify them against a trusted source instead of letting either win silently.
+
+   </details>
+
+7. An answer cites a paper and walks through a long, confident derivation that ends with a claim you hoped was true. Which failures could be involved, and which checks would you run first?
+
+   <details>
+   <summary>Answer</summary>
+
+   Hallucination (the paper may not exist), error propagation (one wrong step in the derivation), and sycophancy (agreeing with what you hoped). Open the paper and confirm its details, recheck intermediate results with a tool, and verify the conclusion against a trusted source.
+
+   </details>
 
 # Sources
 
@@ -140,7 +220,11 @@ A complex requested chain can remain coherent after an early mistake because eac
 
 - [Kalai et al.: Why Language Models Hallucinate](https://openai.com/index/why-language-models-hallucinate/)
 
-  Defines hallucinations as plausible false statements and analyzes how next-word prediction and incentives to guess contribute to them.
+  Defines hallucinations as plausible false statements and explains how accuracy-only grading rewards guessing over saying “I don't know”.
+
+- [Mata v. Avianca, Inc., opinion and order on sanctions (S.D.N.Y., June 22, 2023)](https://law.justia.com/cases/federal/district-courts/new-york/nysdce/1:2022cv01461/575368/54)
+
+  The court's findings on the six nonexistent decisions generated by ChatGPT, the lawyer asking ChatGPT to confirm one, and the $5,000 penalty.
 
 - [Shuster et al.: Retrieval Augmentation Reduces Hallucination in Conversation](https://arxiv.org/abs/2104.07567)
 
@@ -152,15 +236,23 @@ A complex requested chain can remain coherent after an early mistake because eac
 
 - [Zhang et al.: How Language Model Hallucinations Can Snowball](https://arxiv.org/abs/2305.13534)
 
-  Names and measures hallucination snowballing: models commit to an early mistake and then produce further false statements consistent with it.
+  Names hallucination snowballing and reports that ChatGPT and GPT-4 can identify 67% and 87% of their own mistakes when asked separately.
 
 - [Sharma et al.: Towards Understanding Sycophancy in Language Models](https://arxiv.org/abs/2310.13548)
 
   Establishes *sycophancy* as the term for tailoring answers to a user's stated view, documents it across five assistants, and connects part of the behavior to human and preference-model judgments.
 
+- [OpenAI: Sycophancy in GPT-4o—what happened and what we're doing about it](https://openai.com/index/sycophancy-in-gpt-4o/)
+
+  Announces the rollback of the overly agreeable GPT-4o update in April 2025.
+
+- [OpenAI: Expanding on what we missed with sycophancy](https://openai.com/index/expanding-on-sycophancy/)
+
+  Explains that a reward signal from thumbs-up and thumbs-down ratings weakened the primary reward signal that had kept sycophancy in check.
+
 - [Liu et al.: Lost in the Middle—How Language Models Use Long Contexts](https://arxiv.org/abs/2307.03172)
 
-  Source of the term *lost in the middle*: demonstrates position-dependent use of information in long contexts across multi-document question answering and key-value retrieval tests.
+  Source of the term *lost in the middle*: performance is often highest when relevant information is at the beginning or end of a long input.
 
 - [Li et al.: Measuring and Controlling Instruction (In)Stability in Language Model Dialogs](https://arxiv.org/abs/2402.10962)
 
@@ -168,11 +260,11 @@ A complex requested chain can remain coherent after an early mistake because eac
 
 - [Longpre et al.: Entity-Based Knowledge Conflicts in Question Answering](https://arxiv.org/abs/2109.05052)
 
-  Introduces *knowledge conflict* as the term for a retrieved context disagreeing with a model's learned knowledge.
+  Introduces *knowledge conflict* as the term for a retrieved context disagreeing with a model's learned knowledge and measures over-reliance on memorized information.
 
 - [Xu et al.: Knowledge Conflicts for LLMs—A Survey](https://arxiv.org/abs/2403.08319)
 
-  Gives the accepted taxonomy of *context-memory*, *inter-context*, and *intra-memory* conflicts used to name Failure 5.
+  Gives the taxonomy of *context-memory*, *inter-context*, and *intra-memory* conflicts used to name Failure 5.
 
 - [Wang et al.: Resolving Knowledge Conflicts in Large Language Models](https://arxiv.org/abs/2310.00935)
 
