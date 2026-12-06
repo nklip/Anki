@@ -166,6 +166,78 @@ class CardValidationTests(unittest.TestCase):
             with self.subTest(original=original, replacement=replacement):
                 self.assertTrue(self.errors(article.replace(original, replacement)))
 
+    PRE_LINK = "[**Prerequisites:** Vocabulary](#prerequisites-vocabulary)"
+    ADV_LINK = "[**Advanced:** Comparison](#advanced-comparison)"
+    PRE_SECTION = "## Prerequisites: Vocabulary\n\nA value is what the store holds."
+    ADV_SECTION = "## Advanced: Comparison\n\nSaved values survive; unsaved ones do not."
+
+    def framed_article(self, before: str | None = None, after: str | None = None,
+                       pre: str | None = None, adv: str | None = None) -> str:
+        """An article with an unnumbered Prerequisites and Advanced section."""
+        reviews = "\n\n".join(self.review_item(i, "the saved value") for i in range(3, 5))
+        parts = (
+            self.PRE_LINK if before is None else before, ARTICLE_CONTENTS,
+            self.ADV_LINK if after is None else after,
+            self.PRE_SECTION if pre is None else pre, ARTICLE_SECTIONS,
+            self.ADV_SECTION if adv is None else adv,
+            ARTICLE_REVIEW, FIRST_ITEM, SECOND_ITEM, reviews,
+        )
+        return self.simple_card("\n\n".join(part for part in parts if part))
+
+    def test_article_allows_prerequisites_and_advanced_around_the_numbered_sections(self) -> None:
+        article = self.framed_article()
+        self.assertEqual([], self.errors(article))
+        self.assertEqual([], self.errors(article.replace("\n", "\r\n")))
+        self.assertEqual([], self.errors(self.framed_article(after="", adv="")))
+        self.assertEqual([], self.errors(self.framed_article(before="", pre="")))
+        label_outside_bold = self.PRE_LINK.replace("**Prerequisites:**", "**Prerequisites**:")
+        self.assertEqual([], self.errors(self.framed_article(before=label_outside_bold)))
+
+    def test_unnumbered_sections_need_their_role_prefix(self) -> None:
+        variants = {
+            "opening": self.framed_article(before="[Vocabulary](#vocabulary)",
+                                           pre="## Vocabulary\n\nTerms."),
+            "closing": self.framed_article(after="[Comparison](#comparison)",
+                                           adv="## Comparison\n\nTrade-offs."),
+            "swapped": self.framed_article(
+                before="[**Advanced:** Vocabulary](#advanced-vocabulary)",
+                pre="## Advanced: Vocabulary\n\nTerms."),
+        }
+        for name, text in variants.items():
+            with self.subTest(name=name):
+                self.assert_error(self.errors(text), "unnumbered section", "must start with")
+
+    def test_unnumbered_sections_need_own_line_links_around_the_numbered_contents(self) -> None:
+        variants = {
+            "missing opening link": self.framed_article(before=""),
+            "missing closing link": self.framed_article(after=""),
+            "opening link as bullet": self.framed_article(before="- " + self.PRE_LINK),
+            "link inside a sentence": self.framed_article(before=f"Start with {self.PRE_LINK}."),
+            "opening link after the list": self.framed_article(
+                before="", after=self.PRE_LINK + "\n\n" + self.ADV_LINK),
+            "closing link before the list": self.framed_article(
+                before=self.PRE_LINK + "\n\n" + self.ADV_LINK, after=""),
+            "wrong anchor": self.framed_article(
+                before=self.PRE_LINK.replace("#prerequisites-vocabulary", "#advanced-comparison")),
+        }
+        for name, text in variants.items():
+            with self.subTest(name=name):
+                self.assert_error(self.errors(text), "unnumbered section", "own plain line")
+        numbered_closing = self.framed_article(after="3. " + self.ADV_LINK)
+        self.assert_error(self.errors(numbered_closing), "numbered contents list")
+
+    def test_unnumbered_sections_only_frame_the_numbered_ones(self) -> None:
+        article = self.framed_article()
+        middle = article.replace("## 2. What survives?", "## What survives?").replace(
+            "2. [What survives?](#2-what-survives)\n", "")
+        self.assertTrue(self.errors(middle))
+        two_openings = self.framed_article(
+            pre=self.PRE_SECTION + "\n\n## Prerequisites: Notation\n\nSymbols.")
+        self.assert_error(self.errors(two_openings), "at most one unnumbered")
+        reordered = self.framed_article(adv="").replace(
+            "## 2. What survives?", self.ADV_SECTION + "\n\n## 2. What survives?")
+        self.assert_error(self.errors(reordered), "2.", "unnumbered closing section")
+
     def test_article_requires_the_final_check_your_understanding_section(self) -> None:
         article = self.article_example()
         review = "\n\n".join((ARTICLE_REVIEW, FIRST_ITEM, SECOND_ITEM))

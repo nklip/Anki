@@ -20,6 +20,32 @@ Requirements:
 
 After the introduction, add an ordered contents list with one link per numbered `##` teaching section. Number these headings consecutively from 1. Use each section title as the link text and its numbered heading's Markdown anchor as the target. Keep the opening title, nested `###` subsections, `## Check your understanding`, and `# Sources` outside the numbered outline.
 
+When the user asks for it, an article may add **one unnumbered `## Prerequisites: <Title>` section before the numbered sections**, for background the whole article needs such as vocabulary, and **one unnumbered `## Advanced: <Title>` section after them**, immediately before `## Check your understanding`, for material that builds on all of them such as a closing comparison. Keep both out of the numbered list, so it counts only the core sections. In the contents, put each one's link on its own line, not as a list item: the Prerequisites link before the numbered list and the Advanced link after it. Make the whole line the link and bold the role label inside it. A short bold lead-in above the numbered list can state how many core items there are. For example:
+
+```markdown
+[**Prerequisites:** Vocabulary](#prerequisites-vocabulary)
+
+**The three queue operations:**
+
+1. [Enqueue](#1-enqueue)
+2. [Dequeue](#2-dequeue)
+3. [Peek](#3-peek)
+
+[**Advanced:** Comparing queue types](#advanced-comparing-queue-types)
+
+## Prerequisites: Vocabulary
+
+...
+
+## 3. Peek
+
+...
+
+## Advanced: Comparing queue types
+```
+
+Unnumbered sections still need review questions, like every teaching section.
+
 Within a section, use a numbered list when the reader should follow stages, actions, or diagram elements in order. Start each list at 1. For example, the [fine-tuning article](../../../../ai/Training.%20Supervised%20fine-tuning/Readme.md) walks the reader through one diagram with three short bold labels, **Predict**, **Score**, and **Adjust**. Use paragraphs for a continuous explanation.
 
 An article with two teaching sections has two contents entries.

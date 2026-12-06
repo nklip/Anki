@@ -26,7 +26,11 @@ NAVIGATION_RE = re.compile(
 STEP_LABEL_RE = re.compile(r"^(?:\*\*|__)?Step[ \t]+\d+\b")
 SECTION_NUMBER_RE = re.compile(r"^([0-9]+)\.[ \t]+")
 CONTENTS_ITEM_RE = re.compile(r" {0,3}([0-9]+)\.[ \t]+\[(.+)\]\(#([^\s)]+)\)[ \t]*")
+LOCAL_LINK_RE = re.compile(r"\[([^\]]+)\]\(#([^\s)]+)\)")
+LIST_MARKER_RE = re.compile(r" {0,3}(?:[-*+]|[0-9]+[.)])[ \t]")
 REVIEW_TITLE = "Check your understanding"
+PREREQUISITES_PREFIX = "Prerequisites: "
+ADVANCED_PREFIX = "Advanced: "
 REVIEW_ITEM_RE = re.compile(r"^( {0,3})([0-9]+)\.[ \t]+(?=\S)", re.MULTILINE)
 DETAILS_BLOCK_RE = re.compile(
     r"^[ \t]*<details\b[^>\r\n]*>[ \t]*\r?\n.*?(?:^[ \t]*</details>[ \t]*\r?$|\Z)",
@@ -158,11 +162,19 @@ def review_question_errors(review: str, required: int) -> list[str]:
 
 
 def article_section_errors(article: str, headings: list[re.Match[str]]) -> list[str]:
-    """Check the article outline and review count. Topic coverage needs an author."""
+    """Check the article outline and review count. Topic coverage needs an author.
+
+    Numbered teaching sections run consecutively from 1. An article may also have
+    one unnumbered '## Prerequisites: <Title>' section before them and one
+    unnumbered '## Advanced: <Title>' section after them. The contents links to
+    each on its own line, outside any list, before and after the numbered list.
+    """
     errors = []
     generated: set[str] = set()
     sections = []
     expected = []
+    leading: list[tuple[str, str]] = []
+    trailing: list[tuple[str, str]] = []
     reviews = []
     last_main_heading = None
     for section in headings:
@@ -183,32 +195,68 @@ def article_section_errors(article: str, headings: list[re.Match[str]]) -> list[
         if not in_article:
             continue
         sections.append(section)
-        number = len(sections)
-        if not prefix or prefix[1] != str(number):
+        if not prefix:
+            (trailing if expected else leading).append((title, fragment))
+            continue
+        number = len(expected) + 1
+        if trailing:
+            errors.append(f"article section {label!r} must start with '## {number}. ' and "
+                          "come before any unnumbered closing section")
+        elif prefix[1] != str(number):
             errors.append(f"article section {label!r} must start with '## {number}. '")
         expected.append((str(number), title, fragment))
+
+    for name, group, role in (("before the first", leading, PREREQUISITES_PREFIX),
+                              ("after the last", trailing, ADVANCED_PREFIX)):
+        if len(group) > 1:
+            errors.append(f"allow at most one unnumbered ## section {name} numbered section; "
+                          f"number {group[1][0]!r} or merge it")
+        if group and not group[0][0].startswith(role):
+            errors.append(f"unnumbered section {group[0][0]!r} {name} numbered section must "
+                          f"start with '## {role}'")
 
     if len(reviews) != 1 or reviews[0] != last_main_heading:
         errors.append(f"place exactly one '## {REVIEW_TITLE}' section immediately before '# Sources'")
     else:
         errors.extend(review_question_errors(article[reviews[0].end():], len(sections)))
-    if not sections:
+    if not expected:
         errors.append("include a numbered ## teaching section before Check your understanding")
         return errors
 
     list_items = re.findall(r"^ {0,3}[0-9]+[.)][ \t]+([^\r\n]+)", article, re.MULTILINE)
     if any(plain_heading(item).strip() == REVIEW_TITLE for item in list_items):
         errors.append(f"omit '{REVIEW_TITLE}' from numbered lists, including the contents")
-    intro = article[:sections[0].start()]
-    links = (CONTENTS_ITEM_RE.fullmatch(line) for line in intro.splitlines() if line.strip())
+    intro_lines = [line for line in article[:sections[0].start()].splitlines() if line.strip()]
+    links = [CONTENTS_ITEM_RE.fullmatch(line) for line in intro_lines]
+    position = 0
     for is_link_list, group in groupby(links, key=bool):
+        items = list(group)
         if is_link_list:
-            contents = [(link[1], plain_heading(link[2]), unquote(link[3])) for link in group]
+            contents = [(link[1], plain_heading(link[2]), unquote(link[3])) for link in items]
             if contents == expected:
                 break
+        position += len(items)
     else:
         errors.append("include a numbered contents list before the first ## section with "
-                      "one matching title and anchor per teaching section, in order")
+                      "one matching title and anchor per numbered teaching section, in order")
+        return errors
+
+    def plain_links(lines: list[str]) -> set[tuple[str, str]]:
+        return {
+            (plain_heading(link[1]), unquote(link[2]))
+            for line in lines if not LIST_MARKER_RE.match(line)
+            if (link := LOCAL_LINK_RE.fullmatch(line.strip()))
+        }
+
+    before = plain_links(intro_lines[:position])
+    after = plain_links(intro_lines[position + len(expected):])
+    for (title, fragment), links_found, where in (
+        *((entry, before, "before") for entry in leading[:1]),
+        *((entry, after, "after") for entry in trailing[:1]),
+    ):
+        if (title, fragment) not in links_found:
+            errors.append(f"link unnumbered section {title!r} on its own plain line, not a "
+                          f"list item, {where} the numbered contents: [{title}](#{fragment})")
     return errors
 
 
