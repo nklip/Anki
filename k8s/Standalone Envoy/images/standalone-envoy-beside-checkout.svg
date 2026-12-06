@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">Standalone Envoy beside Checkout: a local proxy for outgoing calls</title>
+  <desc id="desc">Inside the Checkout Pod, the Checkout app container sends its call to Payments to localhost port 9001, where an Envoy container in the same Pod listens. Envoy applies a 2-second timeout and retries only when it cannot connect, then forwards the call through a headless Service named payments-headless. Because the headless Service's DNS name returns each Pod's IP address, Envoy sees two Payments Pods and chooses between them. A dashed purple arrow shows a ConfigMap supplying envoy.yaml to the Envoy container as a mounted file, read at startup. A note explains what you would observe if Payments is too slow: Checkout receives a 504 response from Envoy and the upstream_rq_timeout counter grows on Envoy's admin page.</desc>
+
+  <!-- Same typography and blue/purple conventions as standalone-envoy-in-kubernetes-cluster.svg. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #18324b; }
+      .title { font-size: 30px; font-weight: 700; }
+      .section { font-size: 23px; font-weight: 700; }
+      .heading { font-size: 21px; font-weight: 700; }
+      .body { font-size: 18px; }
+      .small { font-size: 16px; fill: #52677b; }
+      .mono { font-family: Menlo, Consolas, monospace; font-size: 15px; fill: #18324b; }
+      .payment-label { font-size: 16px; font-weight: 700; fill: #24639a; }
+      .config-label { font-size: 16px; font-weight: 700; fill: #5f4787; }
+      .payment { fill: none; stroke: #3279b5; stroke-width: 4; stroke-linejoin: round; }
+      .configuration { fill: none; stroke: #8066a5; stroke-width: 2.5; stroke-dasharray: 7 5; stroke-linejoin: round; }
+      .configuration-join { fill: none; stroke: #8066a5; stroke-width: 2.5; }
+    </style>
+  </defs>
+
+  <!-- Title and reading guide -->
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <text x="32" y="44" class="title">Standalone Envoy beside Checkout</text>
+  <text x="32" y="77" class="body">Blue follows Checkout’s call to Payments. Envoy in the same Pod adds a timeout, a retry rule, and metrics.</text>
+  <rect id="kubernetes-cluster" x="32" y="104" width="1136" height="640" rx="16" fill="#f8fafc" stroke="#9aaebf" stroke-width="2"/>
+  <text x="56" y="140" class="section">Kubernetes cluster</text>
+
+  <!-- Checkout Pod: two containers share one network namespace, so localhost reaches Envoy. -->
+  <g id="checkout-pod">
+    <rect x="56" y="164" width="580" height="330" rx="14" fill="#fff7ed" stroke="#d8b991" stroke-width="1.5"/>
+    <text x="346" y="200" class="heading" text-anchor="middle">Pod: checkout</text>
+    <rect id="checkout-app" x="80" y="226" width="200" height="236" rx="10" fill="#ffffff" stroke="#d8b991" stroke-width="1.5"/>
+    <text x="180" y="266" class="heading" text-anchor="middle">Checkout</text>
+    <text x="180" y="290" class="small" text-anchor="middle">app container</text>
+    <text x="180" y="350" class="payment-label" text-anchor="middle">1. Calls Payments</text>
+    <text x="180" y="398" class="small" text-anchor="middle">No retry or timeout</text>
+    <text x="180" y="420" class="small" text-anchor="middle">code needed here</text>
+    <rect id="envoy-proxy" x="412" y="226" width="200" height="236" rx="10" fill="#eef5fc" stroke="#7fa9d3" stroke-width="1.5"/>
+    <text x="512" y="266" class="heading" text-anchor="middle">Envoy</text>
+    <text x="512" y="290" class="small" text-anchor="middle">proxy container</text>
+    <text x="512" y="350" class="payment-label" text-anchor="middle">2. Forwards call</text>
+    <text x="512" y="382" class="small" text-anchor="middle">2 s timeout</text>
+    <text x="512" y="404" class="small" text-anchor="middle">retry if connect fails</text>
+    <text x="512" y="426" class="small" text-anchor="middle">counts every call</text>
+  </g>
+
+  <!-- App to Envoy: label sits above the shaft in the 132 px gap between the containers. -->
+  <g id="app-to-envoy">
+    <text x="346" y="320" class="payment-label" text-anchor="middle">localhost</text>
+    <text x="346" y="340" class="payment-label" text-anchor="middle">:9001</text>
+    <path id="app-envoy-shaft" class="payment" data-connector="true" d="M280 360 H404"/>
+    <polygon id="app-envoy-head" points="412,360 398,352 398,368" fill="#3279b5"/>
+  </g>
+
+  <!-- Payments Pods behind a headless Service; Envoy sees each Pod IP as its own host. -->
+  <g id="payments-pods">
+    <text x="1004" y="146" class="heading" text-anchor="middle">Headless Service</text>
+    <text x="1004" y="169" class="small" text-anchor="middle">payments-headless</text>
+    <text x="1004" y="191" class="small" text-anchor="middle">DNS returns each Pod’s IP</text>
+    <rect id="payments-pod-1" x="860" y="206" width="288" height="118" rx="14" fill="#fff7ed" stroke="#d8b991" stroke-width="1.5"/>
+    <text x="1004" y="246" class="heading" text-anchor="middle">Pod: payments-1</text>
+    <text x="1004" y="274" class="small" text-anchor="middle">app container</text>
+    <text x="1004" y="302" class="small" text-anchor="middle">10.1.0.7</text>
+    <rect id="payments-pod-2" x="860" y="376" width="288" height="118" rx="14" fill="#fff7ed" stroke="#d8b991" stroke-width="1.5"/>
+    <text x="1004" y="416" class="heading" text-anchor="middle">Pod: payments-2</text>
+    <text x="1004" y="444" class="small" text-anchor="middle">app container</text>
+    <text x="1004" y="472" class="small" text-anchor="middle">10.1.0.9</text>
+  </g>
+
+  <!-- Envoy to each Pod: the fork at x=700 shows load balancing across individual hosts. -->
+  <g id="envoy-to-payments">
+    <path id="envoy-pod1-shaft" class="payment" data-connector="true" d="M612 330 H720 V265 H852"/>
+    <polygon id="envoy-pod1-head" points="860,265 846,257 846,273" fill="#3279b5"/>
+    <path id="envoy-pod2-shaft" class="payment" data-connector="true" d="M612 390 H720 V435 H852"/>
+    <polygon id="envoy-pod2-head" points="860,435 846,427 846,443" fill="#3279b5"/>
+    <text x="790" y="355" class="payment-label" text-anchor="middle">3. One Pod</text>
+    <text x="790" y="375" class="small" text-anchor="middle">per request</text>
+  </g>
+
+  <!-- ConfigMap mounted into the Envoy container only; the arrow crosses the Pod border on purpose. -->
+  <g id="envoy-configuration">
+    <rect id="envoy-configmap" x="56" y="560" width="580" height="150" rx="12" fill="#f5f3ff" stroke="#b7a4de" stroke-width="1.5"/>
+    <text x="346" y="594" class="heading" text-anchor="middle">ConfigMap: checkout-envoy</text>
+    <text x="346" y="620" class="small" text-anchor="middle">envoy.yaml — written by your team</text>
+    <text x="346" y="652" class="mono" text-anchor="middle">listener 127.0.0.1:9001</text>
+    <text x="346" y="676" class="mono" text-anchor="middle">→ route "/" (timeout 2s)</text>
+    <text x="346" y="700" class="mono" text-anchor="middle">→ cluster payments (STRICT_DNS)</text>
+    <path id="config-file-shaft" class="configuration" data-connector="true" d="M512 560 V476"/>
+    <path id="config-file-join" class="configuration-join" data-connector="true" d="M512 476 V472"/>
+    <polygon id="config-file-head" points="512,462 506,473 518,473" fill="#8066a5"/>
+    <text x="534" y="530" class="config-label">read at startup</text>
+  </g>
+
+  <!-- What a learner would see when Payments is slow. -->
+  <g id="observe-timeout">
+    <rect x="700" y="560" width="448" height="150" rx="12" fill="#ffffff" stroke="#9aaebf" stroke-width="1.5"/>
+    <text x="924" y="594" class="heading" text-anchor="middle">If Payments takes longer than 2 s</text>
+    <text x="924" y="628" class="small" text-anchor="middle">Envoy stops waiting and Checkout gets</text>
+    <text x="924" y="650" class="small" text-anchor="middle">HTTP 504 Gateway Timeout.</text>
+    <text x="924" y="684" class="small" text-anchor="middle">Envoy’s admin page counts it in upstream_rq_timeout.</text>
+  </g>
+
+  <!-- Legend and notes -->
+  <path id="payment-legend-shaft" class="payment" data-connector="true" d="M32 800 H82"/>
+  <text x="98" y="805" class="small">Checkout → its own Envoy → a Payments Pod</text>
+  <path id="configuration-legend-shaft" class="configuration" data-connector="true" d="M600 800 H650"/>
+  <text x="666" y="805" class="small">Mounted configuration file</text>
+  <text x="600" y="870" class="small" text-anchor="middle">Containers in one Pod share a network address, so Checkout reaches Envoy at localhost.</text>
+  <text x="600" y="900" class="small" text-anchor="middle">You add the Envoy container and its ConfigMap to each Pod yourself; Istio automates this step.</text>
+  <text x="600" y="930" class="small" text-anchor="middle">Responses return along the same connections. Pod IP addresses are examples.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTplZjVkMmU2MC00OWU1LTQzODUtOWQ2Mi04NDExZmQ1Y2M5NzgAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaEzYg8TMC+ErdeQqW+nXjt8AAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo3ODg5Nzg3YS1hOGNhLTQ5ZTQtYWE3MC1kOWE1M2IwZDI5YTFscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNolDAQcHCg78VfrEFlTxP8pQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggVVwFjI4dRpulHyt66dMPqz85DcbQSSt74neaJLhJk+mkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaIgXKx9r+ylsREqw7/w5REkAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIKdhH5QbeqQSgngbgCI5sRZjlInvsoU5cnrVNH0RQJCAZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSLlZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmVmNWQyZTYwLTQ5ZTUtNDM4NS05ZDYyLTg0MTFmZDVjYzk3OC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmUwYzAwMDNlLTBiOWUtNGQ0OS04YjMwLWM0NmZiYzE5MDJlM3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBVXAWMjh1Gm6UfK3rp0w+rPzkNxtBJK3vid5okuEmT6aJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggRznEc7eZ/C6lyDYeWeqH30XVTVBRkTEL12FTykSKDbSiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgge0mBB4bunmIViTAc6QHfboLFtu4nB+8ekQlDArodHMx0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQGi2XMEZC4whPu24ABJNM83CewWM3vTT+oWyTbNsvEtMyjgwucVkvkSJT5MjVGQ5/ds/DtKzI+5nnkAV5DnmJ3k=</c2pa:manifest></metadata></svg>
