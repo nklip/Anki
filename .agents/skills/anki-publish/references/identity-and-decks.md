@@ -29,7 +29,7 @@ Suggested schema (values are illustrative, not defaults):
       "path": "java/Syntax. Record classes/Readme.md",
       "profile": "User 1",
       "noteId": 1234567890123,
-      "modelName": "Repository Markdown v1",
+      "modelName": "Basic",
       "deck": "Computer Science::Java",
       "fields": {"front": "Front", "back": "Back"},
       "lastPublishedFieldHashes": {"Front": "sha256:...", "Back": "sha256:..."},
@@ -40,13 +40,13 @@ Suggested schema (values are illustrative, not defaults):
 }
 ```
 
-Allocate an immutable UUID per source. Do not derive identity only from a title, filename, absolute checkout path, or content hash. New notes get `SourceId = <repositoryId>:<sourceUUID>` in a dedicated field; the field is not displayed. Do not add metadata to Markdown prose. An adopted existing note can be tracked entirely in the binding file so that only its intended content fields change.
+Assign each source a stable UUID in the local binding file. Bind the repository path to the profile, Anki note and card IDs, and last-published content hashes. This applies to newly created and adopted notes alike.
 
 On each run:
 
 - Confirm profile and note ID against fresh `notesInfo`; an ID alone is not enough across profiles. Validate model, field mapping, source identity when present, and prior published field hashes.
-- Search the `SourceId` collection-wide and compare its returned field value **exactly**. Search syntax is a candidate filter, not proof of identity. Escape search literals. Two exact identity matches are a conflict.
-- For a rename/move, reuse the binding and UUID using Git rename evidence or a confirmed source mapping. A byte-identical copy may be a new note; do not merge it automatically. If the manifest is lost, search SourceId and legacy candidates before creating.
+- A legacy note may already have a source field or tag. Use it as additional matching evidence where available and preserve it on refresh.
+- For a move or rename, reuse the binding and UUID using Git rename evidence or a confirmed source mapping. If the binding is missing, follow the adoption procedure below before creating a note.
 - Compare current mapped fields to their last-published hashes. If they differ and the user has not already authorized overwriting those edits, show the source-versus-Anki conflict and ask which version to keep. A fresh pre-write snapshot also detects edits made during this publication.
 
 ## Adopt an existing note
@@ -59,6 +59,8 @@ On first adoption there is no prior published hash. Compare the existing rendere
 
 ## Journal and retry
 
-Before creating, record the generated SourceId, intended fields, destination, and a pending operation locally. If `addNote` times out, search that exact SourceId and inspect the result before another attempt. Zero results after one read is not proof of failure while Anki is still handling the request: wait for completion/connectivity and reconcile again. If the outcome remains unknown, stop and report it.
+Before creating, journal the source UUID and path, profile, deck, note type, exact Front and Back hashes, and candidate note IDs from the collection-wide search. Save the returned note ID immediately after creation. Verify it with `notesInfo` and `cardsInfo`, then persist the binding. Check for a pending journal on subsequent runs.
+
+If creation times out or returns no ID, reconnect to the same profile and repeat the collection-wide search for the intended Front. Compare candidate IDs against the pre-write results. Reconcile only a single new candidate matching the exact field hashes, note type, card count and deck. A title match or a single empty search cannot resolve an uncertain write. If the outcome remains ambiguous, retain the journal and stop before another creation attempt.
 
 For an update timeout, read the note and compare it with both the old snapshot and the intended fields. If the intended content is already present, use the helper's `verify` command against the **original pre-write checkpoint**, then finish the binding. A fresh no-op is not evidence that the original scheduling survived. If only the old content is present, confirm its review state still matches the original and obtain a new snapshot before a retry. Any third state is a conflict. Never replay a whole batch of mixed successes.

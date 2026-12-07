@@ -36,7 +36,7 @@ python3 .agents/skills/anki-publish/scripts/anki_connect.py update 1234567890123
 {"Front":"Text of the first level-one heading","Back":"<style>...</style><div class=\"anki-publish-example-back\">Rendered answer body, images and sources</div>"}
 ```
 
-Use the prepared standard-text Front and rendered Back in place of the illustrative contents, following the rendering reference's title and spacing rules. Preserve the template's normal FrontSide, answer divider, and Anki margins; do not add field CSS that changes them by default. Omit unchanged or unmapped fields; never send empty placeholders. Keep SourceId immutable. The helper reads the expected state again, rejects stale snapshots and unsafe/unsupported templates, saves pre-write and after-write checkpoints, sends only `updateNoteFields`, and compares the result. An identical field map returns a no-op without a write.
+Use the prepared standard-text Front and rendered Back in place of the illustrative contents, following the rendering reference's title and spacing rules. Preserve the template's normal FrontSide, answer divider, and Anki margins; do not add field CSS that changes them by default. Omit unchanged or unmapped fields; never send empty placeholders. Preserve any legacy identity field. The helper reads the expected state again, rejects stale snapshots and unsafe/unsupported templates, saves pre-write and after-write checkpoints, sends only `updateNoteFields`, and compares the result. An identical field map returns a no-op without a write.
 
 Anki template behavior determines card generation. The guarded workflow handles existing ordinary unconditional front/back templates with all expected card ordinals present. It rejects cloze, conditional/filtered expressions, missing cards, formerly blank generation fields being populated, and blank replacements. Do not loosen those checks to update cloze or optional reverse notes. Assess such a note separately and explain the structural constraint; do not migrate it as a side effect of publication.
 
@@ -54,19 +54,7 @@ Substitute the actual checkpoint filename. This compares the intended content an
 
 ## New note: explicit creation
 
-Search/reconcile before creating. Use one note per source. For a new dedicated model, a suitable `createModel` parameter file is:
-
-```json
-{
-  "modelName": "Repository Markdown v1",
-  "inOrderFields": ["SourceId", "Front", "Back"],
-  "css": "",
-  "isCloze": false,
-  "cardTemplates": [{"Name":"Card 1","Front":"{{Front}}","Back":"{{Back}}"}]
-}
-```
-
-These are suggested names: discover and inspect any existing model of that name first. Reuse it only if its fields and single-card template fit. If it is incompatible, choose a new dedicated name rather than overwriting it. SourceId is the first field to provide stable duplicate checking, but is absent from the visible templates. Separate front/back display avoids duplicating an article title and content via FrontSide.
+Resolve the source using the local binding and collection-wide search. Inspect the existing Basic model using `modelFieldNames` and `modelTemplates`. Confirm Front and Back are its only fields, in that order, with one ordinary front/back template. Use the existing formatting and put lesson-specific styles inside Back.
 
 After verifying media, prepare `addNote`:
 
@@ -74,9 +62,8 @@ After verifying media, prepare `addNote`:
 {
   "note": {
     "deckName": "Computer Science::Java",
-    "modelName": "Repository Markdown v1",
+    "modelName": "Basic",
     "fields": {
-      "SourceId": "repository-uuid:source-uuid",
       "Front": "Text of the first level-one heading",
       "Back": "<style>...</style><div class=\"anki-publish-example-back\">Rendered answer without repeated question/title</div>"
     },
@@ -86,14 +73,13 @@ After verifying media, prepare `addNote`:
 }
 ```
 
-Use actual discovered names and generated UUIDs. With SourceId first, duplicate checking is useful, but it does not replace collection-wide matching of older unmanaged notes. Do not append arbitrary tags. The helper also supports an `anki-publish::source::<id>` identity tag for an established compatible scheme; prefer the SourceId field for new publisher-owned models.
+Use the verified deck name. Leave tags empty unless the user requested study tags. Journal the pending creation locally before calling the helper.
 
 ```bash
-python3 .agents/skills/anki-publish/scripts/anki_connect.py write createModel --params .anki-publish/run/new-model.json
 python3 .agents/skills/anki-publish/scripts/anki_connect.py write addNote --params .anki-publish/run/new-note.json
 ```
 
-Run the first command only if that model is absent. A new explicitly resolved deck can be created with `write createDeck` and `{"deck":"Exact::Deck"}`. The `write` command permits only `createModel`, `createDeck`, `addNote`, and `storeMediaFile`; it is not a generic escape hatch. Its creation commands are not transactional or automatically idempotent: use the pending-operation journal and reconciliation rules in the identity reference.
+Follow the [journal and retry procedure](identity-and-decks.md#journal-and-retry) if the result is uncertain. A new explicitly resolved deck can be created with `write createDeck`.
 
 Read the new note and cards back, verify exact fields, identity, expected card count and actual destination, inspect Anki Preview, then commit its binding locally. New notes receive Anki's normal new-card state; do not assign a due date to imitate another note.
 

@@ -41,7 +41,7 @@ For an older source with one complete, ordered `# Front` / `# Back` pair outside
 
 ### Scope the rendered answer
 
-Wrap the Back in a uniquely named class, such as `.anki-publish-<sourceUUID>-back`, with its scoped styles. Include all answer styles on the Back itself, since a back template may omit FrontSide. Example shape:
+Wrap the Back in a uniquely named class, such as `.anki-publish-<content-hash>-back`, with its scoped styles. Include all answer styles on the Back itself, since a back template may omit FrontSide. Example shape:
 
 ```html
 <style>

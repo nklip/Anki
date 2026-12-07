@@ -351,22 +351,49 @@ class TransportAndWriteTests(unittest.TestCase):
 
     def test_generic_writer_has_small_allowlist(self):
         client = FakeClient()
-        for action in ('deleteNotes', 'updateNoteFields', 'changeDeck', 'setDueDate'):
+        for action in ('deleteNotes', 'updateNoteFields', 'changeDeck', 'setDueDate', 'createModel'):
             with self.subTest(action=action), self.assertRaises(ac.PublishError):
                 ac.generic_write(client, action, {})
         self.assertEqual(client.writes, [])
 
-    def test_add_note_requires_no_duplicates_and_source_identity(self):
+    def basic_note(self):
+        return {'deckName': 'Study', 'modelName': 'Basic',
+                'fields': {'Front': 'Softmax', 'Back': '<p>Probabilities</p>'},
+                'options': {'allowDuplicate': False}, 'tags': []}
+
+    def test_creates_basic_note_with_only_content_fields(self):
         client = FakeClient()
-        bad = [{}, {'note': {'options': {'allowDuplicate': True}, 'fields': {'SourceId': 'abc'}}},
-               {'note': {'options': {'allowDuplicate': False}, 'fields': {'Front': 'Question'}}}]
-        for params in bad:
-            with self.subTest(params=params), self.assertRaises(ac.PublishError):
-                ac.generic_write(client, 'addNote', params)
+        note = self.basic_note()
+        ac.generic_write(client, 'addNote', {'note': note})
+        self.assertEqual(client.writes, [('addNote', {'note': note})])
+
+    def test_rejects_publisher_metadata_and_unsafe_creation(self):
+        for changes in (
+            {'options': {'allowDuplicate': True}},
+            {'modelName': 'Repository Markdown v1'},
+            {'fields': {'Front': 'Question', 'Back': 'Answer', 'SourceId': ''}},
+            {'tags': ['anki-publish::source::abc']},
+            {'fields': {'Front': 'Question'}},
+            {'fields': {'Front': 'Question', 'Back': '<p></p>'}},
+        ):
+            with self.subTest(changes=changes):
+                client = FakeClient()
+                note = self.basic_note()
+                note.update(changes)
+                with self.assertRaises(ac.PublishError):
+                    ac.generic_write(client, 'addNote', {'note': note})
+                self.assertEqual(client.writes, [])
+
+    def test_checks_actual_basic_schema_before_creation(self):
+        client = FakeClient()
+        client.names.append('SourceId')
+        with self.assertRaises(ac.PublishError):
+            ac.generic_write(client, 'addNote', {'note': self.basic_note()})
+        client.names = ['Front', 'Back']
+        client.templates['Reverse'] = {'Front': '{{Back}}', 'Back': '{{Front}}'}
+        with self.assertRaises(ac.PublishError):
+            ac.generic_write(client, 'addNote', {'note': self.basic_note()})
         self.assertEqual(client.writes, [])
-        for identity in ({'fields': {'SourceId': 'abc'}}, {'tags': ['anki-publish::source::abc']}):
-            ac.generic_write(client, 'addNote', {'note': {'options': {'allowDuplicate': False}, **identity}})
-        self.assertEqual(len(client.writes), 2)
 
 
 if __name__ == '__main__':

@@ -16,7 +16,7 @@ import urllib.request
 import uuid
 
 READ_ACTIONS = frozenset('version apiReflect getActiveProfile deckNamesAndIds modelFieldNames modelTemplates modelStyling findNotes notesInfo cardsInfo getReviewsOfCards retrieveMediaFile'.split())
-WRITE_ACTIONS = frozenset('addNote createModel createDeck storeMediaFile'.split())
+WRITE_ACTIONS = frozenset('addNote createDeck storeMediaFile'.split())
 CARD_REQUIRED = frozenset('cardId note ord due queue type interval factor reps lapses left deckName'.split())
 CARD_CONTENT = frozenset('answer question fields css mod'.split())
 
@@ -276,11 +276,21 @@ def generic_write(client, action, params):
         note = params.get('note', {})
         if note.get('options', {}).get('allowDuplicate') is not False:
             raise PublishError('addNote requires options.allowDuplicate=false.')
-        fields, tags = note.get('fields', {}), note.get('tags', [])
-        field_identity = isinstance(fields, dict) and meaningful(fields.get('SourceId'))
-        tag_identity = isinstance(tags, list) and any(isinstance(t, str) and re.fullmatch(r'anki-publish::source::[A-Za-z0-9_-]+', t) for t in tags)
-        if not field_identity and not tag_identity:
-            raise PublishError('addNote requires a nonblank SourceId field or anki-publish::source::<id> tag.')
+        if note.get('modelName') != 'Basic':
+            raise PublishError('Publication creates new notes using Basic.')
+        fields = note.get('fields')
+        if not isinstance(fields, dict) or set(fields) != {'Front', 'Back'} or not all(
+                meaningful(value) for value in fields.values()):
+            raise PublishError('Basic requires exactly two nonblank fields: Front and Back.')
+        tags = note.get('tags', [])
+        if not isinstance(tags, list) or any(
+                not isinstance(tag, str) or tag.casefold().startswith('anki-publish::source::')
+                for tag in tags):
+            raise PublishError('Use study tags only. Store publisher identity in the local binding.')
+        if client.call('modelFieldNames', modelName='Basic') != ['Front', 'Back']:
+            raise PublishError('The installed Basic model must have only Front and Back, in that order.')
+        if len(client.call('modelTemplates', modelName='Basic')) != 1:
+            raise PublishError('The installed Basic model must have one card template.')
     return client.call(action, **params)
 
 
