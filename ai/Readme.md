@@ -50,9 +50,11 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
  * [Codex commands](./Codex%20commands/Readme.md) - ten built-in slash commands for software engineering, learning, and writing
  * [Cosine Similarity](./Cosine%20similarity/Readme.md) - the geometry behind similarity scores and its role in retrieval
  * [LLM Failure Modes](./LLM%20Failure%20Modes/Readme.md) - hallucination, error propagation, sycophancy, instruction drift, and knowledge conflict
+ * [Logit](./Logit/Readme.md) - raw model scores, softmax probabilities, why only the gaps between scores matter, and the log-odds origin of the name
  * [Markov table](./Markov%20table/Readme.md) - transition probabilities, n-gram models, and a worked text generator
  * [Prompt-writing guidelines](./Prompt-writing%20guidelines/Readme.md) - what makes a prompt specific, testable, and stable
  * [RAG pipeline](./RAG%20pipeline/Readme.md) - components and numbered walkthroughs of RAG and agentic RAG
+ * [Softmax](./Softmax/Readme.md) - turning scores into probabilities, why it is a soft version of max, where it appears, and the overflow trap
 
 ## AI agents learning plan
 
