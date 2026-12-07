@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1250" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">A reply needs one forward pass for each new token</title>
+  <desc id="desc">Three passes for the toy prompt The cat. Pass 1 processes both prompt tokens and the rule chooses sat. Pass 2 processes only sat, reusing cached keys and values for The and cat, and chooses on. Pass 3 processes only on and chooses the. The KV cache grows by one token each pass.</desc>
+  <!-- Shared typography; editable geometry and real text. -->
+  <defs>
+    <style>text {font-family:Arial, Helvetica, sans-serif;}</style>
+  </defs>
+  <rect width="1200" height="1000" fill="#fff"/>
+  <text x="28" y="44" font-size="28" font-weight="700" fill="#172033" text-anchor="start">A reply needs one forward pass for each new token</text>
+  <text x="28" y="78" font-size="20" font-weight="400" fill="#64748b" text-anchor="start">Toy prompt “The cat”. Read each row left to right, then follow the arrow down.</text>
+  <!-- Row 1: Pass 1 · prefill: process the whole prompt -->
+  <text x="28" y="137" font-size="21" font-weight="700" fill="#172033" text-anchor="start">Pass 1 · prefill: process the whole prompt</text>
+  <rect x="28" y="155" width="270" height="100" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="338" y="155" width="240" height="100" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <rect x="618" y="155" width="250" height="100" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="908" y="155" width="264" height="100" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="163" y="191" font-size="18" font-weight="400" fill="#64748b" text-anchor="middle">New input</text>
+  <text x="163" y="221" font-size="22" font-weight="700" fill="#172033" text-anchor="middle">The · cat</text>
+  <text x="458" y="195" font-size="21" font-weight="700" fill="#172033" text-anchor="middle">Forward pass</text>
+  <text x="458" y="225" font-size="18" font-weight="400" fill="#172033" text-anchor="middle">embed → blocks → scores</text>
+  <text x="743" y="195" font-size="19" font-weight="700" fill="#172033" text-anchor="middle">Scores at last position</text>
+  <text x="743" y="225" font-size="18" font-weight="400" fill="#172033" text-anchor="middle">sat 7 · slept 6 · ran 2</text>
+  <text x="1040" y="195" font-size="19" font-weight="700" fill="#172033" text-anchor="middle">Decoding rule</text>
+  <text x="1040" y="227" font-size="22" font-weight="700" fill="#2563eb" text-anchor="middle">chosen: sat</text>
+  <path data-connector="true" d="M298 205 L329 205" fill="none" stroke="#2563eb" stroke-width="2"/>
+  <polygon points="338,205 328,209 328,201" fill="#2563eb"/>
+  <path data-connector="true" d="M578 205 L609 205" fill="none" stroke="#2563eb" stroke-width="2"/>
+  <polygon points="618,205 608,209 608,201" fill="#2563eb"/>
+  <path data-connector="true" d="M868 205 L899 205" fill="none" stroke="#2563eb" stroke-width="2"/>
+  <polygon points="908,205 898,209 898,201" fill="#2563eb"/>
+  <text x="28" y="290" font-size="18" font-weight="400" fill="#64748b" text-anchor="start">KV cache after this pass: The, cat</text>
+  <!-- Append arrow: chosen token returns as the next pass's input; vertical drop at x=163 stays left of the next row heading (x=338). -->
+  <path data-connector="true" d="M1040 255 L1040 330 L163 330 L163 416" fill="none" stroke="#64748b" stroke-width="2"/>
+  <polygon points="163,425 159,415 167,415" fill="#64748b"/>
+  <text x="1028" y="318" font-size="18" font-weight="700" fill="#64748b" text-anchor="end">append sat</text>
+  <!-- Row 2: Pass 2 · decoding phase: process only the new token -->
+  <text x="338" y="407" font-size="21" font-weight="700" fill="#172033" text-anchor="start">Pass 2 · decoding phase: process only the new token</text>
+  <rect x="28" y="425" width="270" height="100" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="338" y="425" width="240" height="100" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <rect x="618" y="425" width="250" height="100" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="908" y="425" width="264" height="100" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="163" y="461" font-size="18" font-weight="400" fill="#64748b" text-anchor="middle">New input</text>
+  <text x="163" y="491" font-size="22" font-weight="700" fill="#172033" text-anchor="middle">sat</text>
+  <text x="163" y="515" font-size="16" font-weight="400" fill="#64748b" text-anchor="middle">plus cached The, cat</text>
+  <text x="458" y="465" font-size="21" font-weight="700" fill="#172033" text-anchor="middle">Forward pass</text>
+  <text x="458" y="495" font-size="18" font-weight="400" fill="#172033" text-anchor="middle">embed → blocks → scores</text>
+  <text x="743" y="465" font-size="19" font-weight="700" fill="#172033" text-anchor="middle">Scores at last position</text>
+  <text x="743" y="495" font-size="18" font-weight="400" fill="#172033" text-anchor="middle">next after “The cat sat”</text>
+  <text x="1040" y="465" font-size="19" font-weight="700" fill="#172033" text-anchor="middle">Decoding rule</text>
+  <text x="1040" y="497" font-size="22" font-weight="700" fill="#2563eb" text-anchor="middle">chosen: on</text>
+  <path data-connector="true" d="M298 475 L329 475" fill="none" stroke="#2563eb" stroke-width="2"/>
+  <polygon points="338,475 328,479 328,471" fill="#2563eb"/>
+  <path data-connector="true" d="M578 475 L609 475" fill="none" stroke="#2563eb" stroke-width="2"/>
+  <polygon points="618,475 608,479 608,471" fill="#2563eb"/>
+  <path data-connector="true" d="M868 475 L899 475" fill="none" stroke="#2563eb" stroke-width="2"/>
+  <polygon points="908,475 898,479 898,471" fill="#2563eb"/>
+  <text x="28" y="560" font-size="18" font-weight="400" fill="#64748b" text-anchor="start">KV cache after this pass: The, cat, sat</text>
+  <!-- Append arrow: chosen token returns as the next pass's input; vertical drop at x=163 stays left of the next row heading (x=338). -->
+  <path data-connector="true" d="M1040 525 L1040 600 L163 600 L163 686" fill="none" stroke="#64748b" stroke-width="2"/>
+  <polygon points="163,695 159,685 167,685" fill="#64748b"/>
+  <text x="1028" y="588" font-size="18" font-weight="700" fill="#64748b" text-anchor="end">append on</text>
+  <!-- Row 3: Pass 3 · decoding phase: process only the new token -->
+  <text x="338" y="677" font-size="21" font-weight="700" fill="#172033" text-anchor="start">Pass 3 · decoding phase: process only the new token</text>
+  <rect x="28" y="695" width="270" height="100" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="338" y="695" width="240" height="100" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <rect x="618" y="695" width="250" height="100" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="908" y="695" width="264" height="100" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="163" y="731" font-size="18" font-weight="400" fill="#64748b" text-anchor="middle">New input</text>
+  <text x="163" y="761" font-size="22" font-weight="700" fill="#172033" text-anchor="middle">on</text>
+  <text x="163" y="785" font-size="16" font-weight="400" fill="#64748b" text-anchor="middle">plus cached The, cat, sat</text>
+  <text x="458" y="735" font-size="21" font-weight="700" fill="#172033" text-anchor="middle">Forward pass</text>
+  <text x="458" y="765" font-size="18" font-weight="400" fill="#172033" text-anchor="middle">embed → blocks → scores</text>
+  <text x="743" y="735" font-size="19" font-weight="700" fill="#172033" text-anchor="middle">Scores at last position</text>
+  <text x="743" y="765" font-size="18" font-weight="400" fill="#172033" text-anchor="middle">next after “The cat sat on”</text>
+  <text x="1040" y="735" font-size="19" font-weight="700" fill="#172033" text-anchor="middle">Decoding rule</text>
+  <text x="1040" y="767" font-size="22" font-weight="700" fill="#2563eb" text-anchor="middle">chosen: the</text>
+  <path data-connector="true" d="M298 745 L329 745" fill="none" stroke="#2563eb" stroke-width="2"/>
+  <polygon points="338,745 328,749 328,741" fill="#2563eb"/>
+  <path data-connector="true" d="M578 745 L609 745" fill="none" stroke="#2563eb" stroke-width="2"/>
+  <polygon points="618,745 608,749 608,741" fill="#2563eb"/>
+  <path data-connector="true" d="M868 745 L899 745" fill="none" stroke="#2563eb" stroke-width="2"/>
+  <polygon points="908,745 898,749 898,741" fill="#2563eb"/>
+  <text x="28" y="830" font-size="18" font-weight="400" fill="#64748b" text-anchor="start">KV cache after this pass: The, cat, sat, on</text>
+  <!-- Footer -->
+  <text x="28" y="920" font-size="21" font-weight="700" fill="#172033" text-anchor="start">Prefill reads the whole prompt in one pass; each later pass reads one new token.</text>
+  <text x="28" y="956" font-size="19" font-weight="400" fill="#64748b" text-anchor="start">Generation stops when the rule chooses an end-of-sequence token or a length limit is reached.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo1ZDQ0NDZhYi1mNjg4LTRmOGQtOWUxYi0xZTdjOGJhNmE5NDgAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaEkzhom1WwH1nHInxhgHVQoAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo4YjkyNzY1Ni1kZTdkLTQ4MTQtYjI3My1hN2ZhYTQ5YzVjN2RscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoS39BTA9J5+jHi3unsAm5SwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggKzY1RMyvpPmXiMjIqiRQrHikt8QM3XIXHz1Wz4qpYKqkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaCj8OAZvchtAF9GlSYMPJl0AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYICEAFaNgirwoiNZPWdxXO99EfKuIuxwFTZ3of758MXJlZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSQWZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjVkNDQ0NmFiLWY2ODgtNGY4ZC05ZTFiLTFlN2M4YmE2YTk0OC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjQ2Y2E2MDM2LWVkYTMtNDBlMS1hYmU2LTI3YTQ4NGVlOWYyNXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCArNjVEzK+k+ZeIyMiqJFCseKS3xAzdchcfPVbPiqlgqqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggWzfnNDpP31p3JtjOpOq3cFrshaG908wzgfs6EN/URteiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggsTD47UOJR+hqGEgUtyxwlG7SYGhQ+P6GEHWgOhmLXZV0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQB07ERuCy6GSyNo8AKCtpQ/NlcsLorT0JZbLnduNxy5//JyInEwMcy3BsUBaFQ2cgqgzJ4u9ocxwrIkRaIx1P0w=</c2pa:manifest></metadata></svg>

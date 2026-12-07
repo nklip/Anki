@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1250" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">Grouped-query attention shares keys and values</title>
+  <desc id="desc">Top: in multi-head attention, each of 8 query heads has its own key and value, so 8 key/value pairs are stored per token. Bottom: in grouped-query attention, each group of 4 query heads shares one key and value, so only 2 pairs are stored per token, 4 times less cache. Llama 3 8B uses 32 query heads sharing 8 key/value heads in every block.</desc>
+  <!-- Shared type and palette match the other attention diagrams; arrows use separate triangular heads over the shaft end. -->
+  <defs>
+    <style>text { font-family: Arial, Helvetica, sans-serif; } .connector { fill: none; stroke: #64748b; stroke-width: 2; } </style>
+  </defs>
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <text x="30" y="52" font-size="34" text-anchor="start" fill="#172033" font-weight="700">Grouped-query attention shares keys and values</text>
+  <text x="30" y="90" font-size="22" text-anchor="start" fill="#64748b">Where: attention in one block → what the KV cache must keep for every token</text>
+  <!-- Panel A: multi-head attention, one key/value per query head. -->
+  <rect x="30" y="120" width="1140" height="350" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="60" y="164" font-size="26" text-anchor="start" fill="#172033" font-weight="700">Multi-head attention: each query head has its own key and value</text>
+  <rect x="90" y="190" width="100" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="140" y="227" font-size="24" text-anchor="middle" fill="#172033" font-weight="700">Q1</text>
+  <rect x="220" y="190" width="100" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="270" y="227" font-size="24" text-anchor="middle" fill="#172033" font-weight="700">Q2</text>
+  <rect x="350" y="190" width="100" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="400" y="227" font-size="24" text-anchor="middle" fill="#172033" font-weight="700">Q3</text>
+  <rect x="480" y="190" width="100" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="530" y="227" font-size="24" text-anchor="middle" fill="#172033" font-weight="700">Q4</text>
+  <rect x="610" y="190" width="100" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="660" y="227" font-size="24" text-anchor="middle" fill="#172033" font-weight="700">Q5</text>
+  <rect x="740" y="190" width="100" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="790" y="227" font-size="24" text-anchor="middle" fill="#172033" font-weight="700">Q6</text>
+  <rect x="870" y="190" width="100" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="920" y="227" font-size="24" text-anchor="middle" fill="#172033" font-weight="700">Q7</text>
+  <rect x="1000" y="190" width="100" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="1050" y="227" font-size="24" text-anchor="middle" fill="#172033" font-weight="700">Q8</text>
+  <line class="connector" x1="140" y1="246" x2="140" y2="321" style="stroke:#64748b"/>
+  <polygon points="140,330 134,320 146,320" fill="#64748b"/>
+  <rect x="90" y="330" width="100" height="56" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="140.0" y="367" font-size="22" text-anchor="middle" fill="#172033" font-weight="700">K, V</text>
+  <line class="connector" x1="270" y1="246" x2="270" y2="321" style="stroke:#64748b"/>
+  <polygon points="270,330 264,320 276,320" fill="#64748b"/>
+  <rect x="220" y="330" width="100" height="56" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="270.0" y="367" font-size="22" text-anchor="middle" fill="#172033" font-weight="700">K, V</text>
+  <line class="connector" x1="400" y1="246" x2="400" y2="321" style="stroke:#64748b"/>
+  <polygon points="400,330 394,320 406,320" fill="#64748b"/>
+  <rect x="350" y="330" width="100" height="56" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="400.0" y="367" font-size="22" text-anchor="middle" fill="#172033" font-weight="700">K, V</text>
+  <line class="connector" x1="530" y1="246" x2="530" y2="321" style="stroke:#64748b"/>
+  <polygon points="530,330 524,320 536,320" fill="#64748b"/>
+  <rect x="480" y="330" width="100" height="56" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="530.0" y="367" font-size="22" text-anchor="middle" fill="#172033" font-weight="700">K, V</text>
+  <line class="connector" x1="660" y1="246" x2="660" y2="321" style="stroke:#64748b"/>
+  <polygon points="660,330 654,320 666,320" fill="#64748b"/>
+  <rect x="610" y="330" width="100" height="56" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="660.0" y="367" font-size="22" text-anchor="middle" fill="#172033" font-weight="700">K, V</text>
+  <line class="connector" x1="790" y1="246" x2="790" y2="321" style="stroke:#64748b"/>
+  <polygon points="790,330 784,320 796,320" fill="#64748b"/>
+  <rect x="740" y="330" width="100" height="56" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="790.0" y="367" font-size="22" text-anchor="middle" fill="#172033" font-weight="700">K, V</text>
+  <line class="connector" x1="920" y1="246" x2="920" y2="321" style="stroke:#64748b"/>
+  <polygon points="920,330 914,320 926,320" fill="#64748b"/>
+  <rect x="870" y="330" width="100" height="56" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="920.0" y="367" font-size="22" text-anchor="middle" fill="#172033" font-weight="700">K, V</text>
+  <line class="connector" x1="1050" y1="246" x2="1050" y2="321" style="stroke:#64748b"/>
+  <polygon points="1050,330 1044,320 1056,320" fill="#64748b"/>
+  <rect x="1000" y="330" width="100" height="56" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="1050.0" y="367" font-size="22" text-anchor="middle" fill="#172033" font-weight="700">K, V</text>
+  <text x="600" y="436" font-size="22" text-anchor="middle" fill="#172033">8 key/value pairs to store for every token</text>
+  <!-- Panel B: grouped-query attention; vertical drops join a horizontal bus per group, then one arrow to the shared pair. -->
+  <rect x="30" y="500" width="1140" height="400" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="60" y="544" font-size="26" text-anchor="start" fill="#172033" font-weight="700">Grouped-query attention: 4 query heads share one key and value</text>
+  <rect x="90" y="570" width="100" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="140" y="607" font-size="24" text-anchor="middle" fill="#172033" font-weight="700">Q1</text>
+  <rect x="220" y="570" width="100" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="270" y="607" font-size="24" text-anchor="middle" fill="#172033" font-weight="700">Q2</text>
+  <rect x="350" y="570" width="100" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="400" y="607" font-size="24" text-anchor="middle" fill="#172033" font-weight="700">Q3</text>
+  <rect x="480" y="570" width="100" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="530" y="607" font-size="24" text-anchor="middle" fill="#172033" font-weight="700">Q4</text>
+  <rect x="610" y="570" width="100" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="660" y="607" font-size="24" text-anchor="middle" fill="#172033" font-weight="700">Q5</text>
+  <rect x="740" y="570" width="100" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="790" y="607" font-size="24" text-anchor="middle" fill="#172033" font-weight="700">Q6</text>
+  <rect x="870" y="570" width="100" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="920" y="607" font-size="24" text-anchor="middle" fill="#172033" font-weight="700">Q7</text>
+  <rect x="1000" y="570" width="100" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="1050" y="607" font-size="24" text-anchor="middle" fill="#172033" font-weight="700">Q8</text>
+  <line x1="140" y1="626" x2="140" y2="666" stroke="#64748b" stroke-width="2"/>
+  <line x1="270" y1="626" x2="270" y2="666" stroke="#64748b" stroke-width="2"/>
+  <line x1="400" y1="626" x2="400" y2="666" stroke="#64748b" stroke-width="2"/>
+  <line x1="530" y1="626" x2="530" y2="666" stroke="#64748b" stroke-width="2"/>
+  <line x1="139" y1="666" x2="531" y2="666" stroke="#64748b" stroke-width="2"/>
+  <line class="connector" x1="335" y1="666" x2="335" y2="731" style="stroke:#64748b"/>
+  <polygon points="335,740 329,730 341,730" fill="#64748b"/>
+  <rect x="225" y="740" width="220" height="56" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="335.0" y="777" font-size="22" text-anchor="middle" fill="#172033" font-weight="700">Shared K, V</text>
+  <text x="335" y="830" font-size="20" text-anchor="middle" fill="#64748b">Group 1: Q1–Q4</text>
+  <line x1="660" y1="626" x2="660" y2="666" stroke="#64748b" stroke-width="2"/>
+  <line x1="790" y1="626" x2="790" y2="666" stroke="#64748b" stroke-width="2"/>
+  <line x1="920" y1="626" x2="920" y2="666" stroke="#64748b" stroke-width="2"/>
+  <line x1="1050" y1="626" x2="1050" y2="666" stroke="#64748b" stroke-width="2"/>
+  <line x1="659" y1="666" x2="1051" y2="666" stroke="#64748b" stroke-width="2"/>
+  <line class="connector" x1="855" y1="666" x2="855" y2="731" style="stroke:#64748b"/>
+  <polygon points="855,740 849,730 861,730" fill="#64748b"/>
+  <rect x="745" y="740" width="220" height="56" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="855.0" y="777" font-size="22" text-anchor="middle" fill="#172033" font-weight="700">Shared K, V</text>
+  <text x="855" y="830" font-size="20" text-anchor="middle" fill="#64748b">Group 2: Q5–Q8</text>
+  <text x="600" y="878" font-size="22" text-anchor="middle" fill="#172033">2 key/value pairs to store for every token: 4 times less cache</text>
+  <text x="600" y="950" font-size="20" text-anchor="middle" fill="#64748b">Llama 3 8B: 32 query heads share 8 key/value heads in every block. Each query still scores on its own.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpiYjg0NDk5YS01ZTE0LTRiZTUtYTVlOS1hOTdkNTQ2MmQ2ODQAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaINs5pmpGsxdUSg5zThe5jYAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDoyYWQ3N2IwYS1iYzljLTQ3MDctYWE5Mi1hZDZiM2E2ZGFmMzFscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNokGkiukgKKR+ltERvsR8K6gAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggNhcZR5xU4XVUk49G4N2bTfSaPLdxqg1yeiCKy4Gi6sGkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaJyxqxmiJsdlLEemWnlJR9cAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIF0LKoKfRCwSnSGbAaKA0UvivrDEGghQ8rVR06r9KRUsZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSkCZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmJiODQ0OTlhLTVlMTQtNGJlNS1hNWU5LWE5N2Q1NDYyZDY4NC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjEyY2YwNjJlLWU5YzgtNDhjMy1hNjVkLTNlN2EwMWYzYjRkOHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCA2FxlHnFThdVSTj0bg3ZtN9Jo8t3GqDXJ6IIrLgaLqwaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggeDlUTDx+aSngo4tBmNXCoNiR5yEe5jgkV8AEqy5MUMuiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggKe76iTRYHp6cVajjPlI1PiP8753rRjftN3g0+ips3mh0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQK5ZazM+/PrUHrQEKcO9Dql8U8aajvo8JCTUinZm1ualmrPBsJCAEq2JO8zcW/NG7XtaajdsrnkFUyN0tcrlTdc=</c2pa:manifest></metadata></svg>

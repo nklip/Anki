@@ -1,38 +1,53 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="617.5" viewBox="0 0 1200 494" role="img" aria-labelledby="title desc">
-  <title id="title">Turning scores into probabilities is different from choosing a token</title>
-  <desc id="desc">Toy vocabulary: only A and B. No temperature or probability filtering is applied.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="700" viewBox="0 0 1200 560" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">Softmax turns scores into probabilities; a decoding rule then chooses one token</title>
+  <desc id="desc">Toy vocabulary of three tokens. Logits sat 7, slept 6, ran 2 become probabilities 72.7%, 26.8%, and 0.5%. Greedy decoding chooses sat; sampling draws using the probabilities.</desc>
   <!-- Shared typography; editable geometry and real text. -->
   <defs>
     <style>text {font-family:Arial, Helvetica, sans-serif;}</style>
   </defs>
-  <rect width="1200" height="494" fill="#fff"/>
-  <text x="28" y="44" font-size="28" font-weight="700" fill="#172033" text-anchor="start">Turning scores into probabilities is different from choosing a token</text>
-  <text x="28" y="78" font-size="20" font-weight="400" fill="#64748b" text-anchor="start">Toy vocabulary: only A and B. No temperature or probability filtering is applied.</text>
-  <!-- Two-token toy vocabulary makes exact softmax probabilities easy to check. -->
-  <rect x="28" y="112" width="350" height="270" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
-  <rect x="422" y="112" width="350" height="270" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
-  <rect x="816" y="112" width="356" height="270" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+  <rect width="1200" height="560" fill="#fff"/>
+  <text x="28" y="44" font-size="28" font-weight="700" fill="#172033" text-anchor="start">Softmax turns scores into probabilities; a rule then picks one token</text>
+  <text x="28" y="78" font-size="20" font-weight="400" fill="#64748b" text-anchor="start">Toy vocabulary: only sat, slept, and ran. No temperature or probability filtering is applied.</text>
+  <!-- Three panels: logits, softmax arithmetic, decoding rule. Numbers continue the article's sat/slept/ran example. -->
+  <rect x="28" y="112" width="330" height="338" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="402" y="112" width="390" height="338" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="836" y="112" width="336" height="338" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
   <text x="52" y="151" font-size="23" font-weight="700" fill="#172033" text-anchor="start">LOGITS</text>
-  <text x="446" y="151" font-size="23" font-weight="700" fill="#172033" text-anchor="start">SOFTMAX</text>
-  <text x="840" y="151" font-size="23" font-weight="700" fill="#172033" text-anchor="start">DECODING RULE</text>
-  <text x="52" y="191" font-size="22" font-weight="400" fill="#172033" text-anchor="start">A: ln(3) ≈ 1.10</text>
-  <text x="52" y="225" font-size="22" font-weight="400" fill="#172033" text-anchor="start">B: ln(1) = 0</text>
-  <text x="52" y="270" font-size="19" font-weight="400" fill="#64748b" text-anchor="start">Raw preference scores</text>
-  <text x="446" y="191" font-size="21" font-weight="400" fill="#172033" text-anchor="start">Exponentiate: [3, 1]</text>
-  <text x="446" y="225" font-size="21" font-weight="400" fill="#172033" text-anchor="start">Divide by sum: 4</text>
-  <rect x="446" y="253" width="225" height="24" rx="0" fill="#2563eb" stroke="#2563eb" stroke-width="0"/>
-  <text x="690" y="273" font-size="19" font-weight="400" fill="#172033" text-anchor="start">75%</text>
-  <rect x="446" y="297" width="75" height="24" rx="0" fill="#94a3b8" stroke="#94a3b8" stroke-width="0"/>
-  <text x="540" y="317" font-size="19" font-weight="400" fill="#172033" text-anchor="start">25%</text>
-  <text x="446" y="356" font-size="19" font-weight="400" fill="#172033" text-anchor="start">Probabilities sum to 100%.</text>
-  <text x="840" y="196" font-size="22" font-weight="700" fill="#172033" text-anchor="start">Greedy: choose A.</text>
-  <text x="840" y="239" font-size="21" font-weight="400" fill="#172033" text-anchor="start">Sampling: draw using</text>
-  <text x="840" y="268" font-size="21" font-weight="400" fill="#172033" text-anchor="start">75% for A, 25% for B.</text>
-  <text x="840" y="329" font-size="21" font-weight="700" fill="#172033" text-anchor="start">One selected token ID</text>
-  <path data-connector="true" d="M378 246 L413.0 246.0" fill="none" stroke="#2563eb" stroke-width="2"/>
-  <polygon points="422,246 412.0,250.0 412.0,242.0" fill="#2563eb"/>
-  <path data-connector="true" d="M772 246 L807.0 246.0" fill="none" stroke="#2563eb" stroke-width="2"/>
-  <polygon points="816,246 806.0,250.0 806.0,242.0" fill="#2563eb"/>
-  <text x="28" y="428" font-size="21" font-weight="700" fill="#172033" text-anchor="start">Where it fits: scores leave the forward pass; the generation routine chooses the next token.</text>
-  <text x="28" y="464" font-size="20" font-weight="400" fill="#64748b" text-anchor="start">ln means natural logarithm. Greedy decoding can compare logits directly without softmax.</text>
-</svg>
+  <text x="426" y="151" font-size="23" font-weight="700" fill="#172033" text-anchor="start">SOFTMAX</text>
+  <text x="860" y="151" font-size="23" font-weight="700" fill="#172033" text-anchor="start">DECODING RULE</text>
+  <!-- Logits panel -->
+  <text x="52" y="195" font-size="22" font-weight="400" fill="#172033" text-anchor="start">sat: 7</text>
+  <text x="52" y="231" font-size="22" font-weight="400" fill="#172033" text-anchor="start">slept: 6</text>
+  <text x="52" y="267" font-size="22" font-weight="400" fill="#172033" text-anchor="start">ran: 2</text>
+  <text x="52" y="330" font-size="19" font-weight="400" fill="#64748b" text-anchor="start">Raw scores from the</text>
+  <text x="52" y="356" font-size="19" font-weight="400" fill="#64748b" text-anchor="start">output projection</text>
+  <!-- Softmax panel: exponentials, sum, then one bar per token (bar width = probability x 200 px). -->
+  <text x="426" y="191" font-size="20" font-weight="400" fill="#172033" text-anchor="start">e^7 ≈ 1096.6</text>
+  <text x="426" y="222" font-size="20" font-weight="400" fill="#172033" text-anchor="start">e^6 ≈ 403.4</text>
+  <text x="426" y="253" font-size="20" font-weight="400" fill="#172033" text-anchor="start">e^2 ≈ 7.4</text>
+  <text x="426" y="286" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Divide each by the sum, 1507.5</text>
+  <text x="426" y="323" font-size="19" font-weight="400" fill="#172033" text-anchor="start">sat</text>
+  <rect x="490" y="304" width="145.5" height="24" fill="#2563eb"/>
+  <text x="649.5" y="323" font-size="19" font-weight="400" fill="#172033" text-anchor="start">72.7%</text>
+  <text x="426" y="359" font-size="19" font-weight="400" fill="#172033" text-anchor="start">slept</text>
+  <rect x="490" y="340" width="53.5" height="24" fill="#94a3b8"/>
+  <text x="557.5" y="359" font-size="19" font-weight="400" fill="#172033" text-anchor="start">26.8%</text>
+  <text x="426" y="395" font-size="19" font-weight="400" fill="#172033" text-anchor="start">ran</text>
+  <rect x="490" y="376" width="3" height="24" fill="#94a3b8"/>
+  <text x="507" y="395" font-size="19" font-weight="400" fill="#172033" text-anchor="start">0.5%</text>
+  <text x="426" y="428" font-size="19" font-weight="400" fill="#172033" text-anchor="start">Probabilities sum to 100%.</text>
+  <!-- Decoding panel -->
+  <text x="860" y="196" font-size="22" font-weight="700" fill="#172033" text-anchor="start">Greedy: choose sat,</text>
+  <text x="860" y="226" font-size="21" font-weight="400" fill="#172033" text-anchor="start">the highest score.</text>
+  <text x="860" y="272" font-size="21" font-weight="400" fill="#172033" text-anchor="start">Sampling: a weighted</text>
+  <text x="860" y="301" font-size="21" font-weight="400" fill="#172033" text-anchor="start">random draw. About 1</text>
+  <text x="860" y="330" font-size="21" font-weight="400" fill="#172033" text-anchor="start">draw in 4 picks slept.</text>
+  <text x="860" y="404" font-size="21" font-weight="700" fill="#172033" text-anchor="start">One selected token ID</text>
+  <!-- Connectors: panel to panel at mid-height; shaft ends under the triangle base. -->
+  <path data-connector="true" d="M358 281 L393 281" fill="none" stroke="#2563eb" stroke-width="2"/>
+  <polygon points="402,281 392,285 392,277" fill="#2563eb"/>
+  <path data-connector="true" d="M792 281 L827 281" fill="none" stroke="#2563eb" stroke-width="2"/>
+  <polygon points="836,281 826,285 826,277" fill="#2563eb"/>
+  <text x="28" y="494" font-size="21" font-weight="700" fill="#172033" text-anchor="start">Where it fits: scores leave the forward pass; the generation routine chooses the next token.</text>
+  <text x="28" y="530" font-size="20" font-weight="400" fill="#64748b" text-anchor="start">Greedy decoding can compare logits directly, because softmax keeps their order.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo0MDA3MWQzNS1jOTEwLTQ3YTItYjI4Ni1mODVlMzkzMGY3NDIAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaH0yXuG5Gkt7Y+DxaBsGi3UAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDphYTZlODUzYy1kM2Y1LTQyM2QtYjBlYS1lNWYxOWZiYzgwNTdscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoNVv7FVpooRe0c+M7DPliRgAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgg2mI5BeEwYSRnNGLsUHSZPNUsFL7hlaQUxrkyE0d+8PekZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaCLQyValZH++rlEBpqcolhAAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYICoUUj+hbRw7kuNyMy3VA+x+TLEDokZ2uZCIwFrfqMrsZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GRVQZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjQwMDcxZDM1LWM5MTAtNDdhMi1iMjg2LWY4NWUzOTMwZjc0Mi9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjVkNTdmODljLTRlNmYtNDMzYS1hNWU0LTQ4Zjk2YzY3MmVkM3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDaYjkF4TBhJGc0YuxQdJk81SwUvuGVpBTGuTITR37w96JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgguNYre40qYUMWcMQ3zeiMe8nkxxkw585SIBym+kSW4NyiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgghqAC1tU6u8g7FlPHbbedZArBQTbbWG4p5V8No4sKVBl0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQE5C+t6MQR747/o+7zLjIsoHypeMpe7AxgK5MHOiTOOuZrowehuOp0hqrf6/XimkSMgZ7dZVqBLzS4MAjhxKtrI=</c2pa:manifest></metadata></svg>
