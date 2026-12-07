@@ -2,34 +2,97 @@
 
 <sub>[Back to Distributed Systems](../Readme.md#content)</sub>
 
-**Apache Flink is an open-source engine that processes streams of events and can remember information from one event to the next.** A record of one payment is an **event**. A sequence of payment records is a **stream**.
+**Apache Flink is an open-source engine that processes streams of events as they arrive and remembers information from one event to the next.** A record of one payment is an **event**, and a sequence of events is a **stream**.
 
-A live feed of shop payments is **unbounded**. It has no planned end, so Flink processes payments as they arrive. Yesterday’s payments form a **bounded** dataset with a known end. Flink can process that set as a **batch**.
+Why does that matter? A dashboard fed by an hourly recount is up to an hour old, and each run rereads payments it already counted. Flink updates the result the moment each payment arrives.
 
-## How does a shop keep a live sales total?
+1. [Keeping a live sales total](#1-keeping-a-live-sales-total)
+2. [The same total in Java](#2-the-same-total-in-java)
+3. [Surviving a crash](#3-surviving-a-crash)
+4. [Where Flink fits](#4-where-flink-fits)
 
-A Flink program keeps a separate total for each shop and minute. Suppose one shop’s first payment this minute is **£12**. When a **£5** payment follows, the program adds it to the £12 it remembers and gets **£17**. The information a program keeps between events is called **state**. Here, keeping the running total saves Flink from rereading earlier payments.
+## 1. Keeping a live sales total
 
-Follow the payments from left to right. Kafka stores the payment records. In the Flink program, the **source** reads those records from Kafka and the **sink** writes the updated total to a database. The dashboard reads the total from that database.
+Flink keeps a separate total for each shop and minute. A shop’s first payment this minute is **£12**; when **£5** follows, Flink adds it to the £12 it remembers and gets **£17**. What a program keeps between events is its **state**, so Flink never rereads earlier payments.
+
+In the diagram, Kafka, a log that stores events, holds the payments. Flink’s **source** reads them, and its **sink** writes each new total to a database that the dashboard reads.
 
 ![flink-system-context.svg](images/flink-system-context.svg)
 
-## Where else is Flink useful?
+## 2. The same total in Java
 
-- **Fraud detection.** A program can remember recent payments on a card and flag an unusual pattern when the next payment arrives.
-- **Continuous data pipelines.** A shop can use Flink to clean incoming sales records, combine them with product details, and send them to a reporting database as they arrive.
+You can write Flink programs in Java, Python, or SQL (Structured Query Language). `kafkaSource` and `databaseSink` are connectors configured elsewhere.
 
-## How do you use Flink?
+```java
+record Payment(String shopId, long minute, long pence) {}
 
-You can write the sales calculation in Java or Python, or express it as a query in SQL (Structured Query Language). In a typical deployment, a Flink cluster runs the calculation and can share the work across several computers. Flink itself is written mainly in Java, with some Scala.
+env.fromSource(kafkaSource, WatermarkStrategy.noWatermarks(), "payments")
+    .keyBy(p -> p.shopId() + "/" + p.minute())   // one total per shop and minute
+    .reduce((total, next) -> new Payment(
+        total.shopId(), total.minute(), total.pence() + next.pence()))
+    .sinkTo(databaseSink);
+```
 
-## When would you choose another tool?
+`keyBy` sends every payment with the same key to the same place, and each key gets its own state. `reduce` adds each payment to the remembered total and emits the new one: 1200, then 1700 pence.
 
-- **Kafka Streams** fits when your application reads from Kafka and writes its results back to Kafka. The library runs inside your application, so you can deploy it without a separate processing cluster.
-- **Spark Structured Streaming** fits when your team already runs batch reports with Apache Spark, an engine for processing large datasets. You can write streaming queries much like your existing batch queries. By default, Spark handles incoming records in small batches.
+## 3. Surviving a crash
+
+Flink regularly saves a **checkpoint**: a snapshot of every key’s state together with how far it had read in Kafka. After a failure it loads the last checkpoint and rereads Kafka from that position. In the diagram, record 3 is read twice, but its £8 lands in the total once.
+
+![flink-checkpoint-recovery.svg](images/flink-checkpoint-recovery.svg)
+
+The database may get the same total twice, which is harmless when each write overwrites that shop’s row for the minute.
+
+## 4. Where Flink fits
+
+During Alibaba’s Double 11 shopping festival in 2020, Flink processed up to four billion records per second and helped keep the live sales figure on Alibaba’s dashboard up to date.
+
+- [Kafka Streams](../Apache%20Kafka.%20Streams/Readme.md) fits when you read from Kafka and write back to Kafka. It is a library inside your application, so there is no cluster to run.
+- [Apache Spark](../Apache%20Spark/Readme.md) Structured Streaming fits teams that already write Spark batch jobs; by default it processes records in small batches.
+
+## Check your understanding
+
+1. Why does Flink not reread the shop’s earlier payments when £5 arrives?
+
+   <details>
+   <summary>Answer</summary>
+
+   It keeps the £12 total as state and adds £5 to it.
+
+   </details>
+
+2. What does `keyBy` decide in the Java example?
+
+   <details>
+   <summary>Answer</summary>
+
+   Which payments share one running total: those with the same shop and minute.
+
+   </details>
+
+3. Flink adds a payment, then crashes before the next checkpoint. Is that payment lost or counted twice?
+
+   <details>
+   <summary>Answer</summary>
+
+   Neither. Flink restores the older total and rereads the payment, so it is counted once.
+
+   </details>
+
+4. Your app reads Kafka, filters records, and writes back to Kafka. Flink or Kafka Streams?
+
+   <details>
+   <summary>Answer</summary>
+
+   Kafka Streams: it runs inside your app with no separate cluster.
+
+   </details>
 
 # Sources
 
+- [Flink DataStream operators: keyBy and reduce](https://nightlies.apache.org/flink/flink-docs-stable/docs/dev/datastream/operators/overview/) and [Kafka connector](https://nightlies.apache.org/flink/flink-docs-stable/docs/connectors/datastream/kafka/)
+- [Flink checkpoints](https://nightlies.apache.org/flink/flink-docs-stable/docs/ops/state/checkpoints/)
+- [Four billion records per second: Flink at Alibaba Double 11 (Alibaba Cloud, 2020)](https://www.alibabacloud.com/blog/four-billion-records-per-second-stream-batch-integration-implementation-of-alibaba-cloud-realtime-compute-for-apache-flink-during-double-11_596962)
 - [Apache Flink architecture](https://flink.apache.org/what-is-flink/flink-architecture/) and [stateful stream processing](https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/stateful-stream-processing/#what-is-state)
 - [Flink DataStream programming guide](https://nightlies.apache.org/flink/flink-docs-stable/docs/dev/datastream/overview/#anatomy-of-a-flink-program)
 - [Apache Flink use cases](https://flink.apache.org/what-is-flink/use-cases/)
