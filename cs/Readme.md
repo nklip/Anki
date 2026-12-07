@@ -6,7 +6,7 @@ Anki-ready cards on general computer-science and interview-preparation topics, e
 Every card lives in its own folder as `Readme.md`, with its diagrams in a sibling `images/` directory.
 
 ## Content
- * [ACID vs BASE](./ACID%20vs%20BASE/Readme.md) — every ACID and BASE property, synchronous versus asynchronous replication, and the CAP theorem's partition trade-off.
+ * [ACID vs BASE](./ACID%20vs%20BASE/Readme.md) — ACID's four transaction promises in JDBC and Spring, synchronous versus asynchronous replication, BASE in Amazon's shopping cart and DynamoDB reads, the CAP theorem's partition trade-off, and choosing guarantees per operation.
  * [AES](./AES/Readme.md) - how the same secret key encrypts and decrypts a 16-byte block, and what the number in AES-256 means
  * [Bitwise operations](./Bitwise%20operations/Readme.md) - binary place values, XOR and AND, masks, flags, and beginner-friendly Java examples
  * [Caching strategies](./Caching%20strategies/Readme.md) - who fills a cache after a miss and when writes reach the database: Cache Aside, Read Through, Write Through, Write Back, and Write Around, each with a sequence diagram and production examples (Facebook memcache, Spring, CloudFront, DAX, Linux page cache, Kafka)
