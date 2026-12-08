@@ -33,7 +33,7 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
  * [Inference. From logits to text with decoding and sampling](./Inference.%20From%20logits%20to%20text%20with%20decoding%20and%20sampling/Readme.md) - softmax, greedy decoding, temperature, top-k, top-p, stopping, and reproducibility
  * [Inference. Prefill and KV cache](./Inference.%20Prefill%20and%20KV%20cache/Readme.md) - prompt processing, cached keys and values, token-by-token reuse, cache growth, and latency
  * [Inference. Prompt caching across requests](./Inference.%20Prompt%20caching%20across%20requests/Readme.md) - shared prefixes, cache hits and misses, stable prompt layout, boundaries, and provider rules
- * [Inference. In-context learning, context windows, and memory](./Inference.%20In-context%20learning%2C%20context%20windows%2C%20and%20memory/Readme.md) - learning from examples, token budgets, saved history, external memory, retrieval, and compaction
+ * [Inference. In-context learning, context windows, and memory](./Inference.%20In-context%20learning%2C%20context%20windows%2C%20and%20memory/Readme.md) - why the model forgets between calls, learning from examples and induction heads, token budgets and context rot, CLAUDE.md and the memory tool, RAG as an application pattern, compaction, and when to fine-tune instead
 
 ### Agents
 
