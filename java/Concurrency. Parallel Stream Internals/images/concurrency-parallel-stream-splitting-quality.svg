@@ -42,7 +42,7 @@
   <rect x="610" y="325" width="130" height="54" rx="11" fill="#fff8eb" stroke="#bd7823" stroke-width="3"/>
   <text x="675" y="359" text-anchor="middle" class="code" fill="#7b4d16">chunk 4</text>
   <rect x="610" y="395" width="130" height="36" rx="9" fill="#fff8eb" stroke="#bd7823" stroke-width="3"/>
-  <text x="675" y="420" text-anchor="middle" class="code" fill="#7b4d16">4</text>
+  <text x="675" y="420" text-anchor="middle" class="code" fill="#7b4d16">chunk 4</text>
 
   <!-- Worker lanes are aligned with the four leaf chunks. -->
   <rect x="950" y="175" width="420" height="250" rx="16" fill="#ffffff" stroke="#43804c" stroke-width="3"/>

@@ -6,82 +6,81 @@
 
 In one sentence: **a parallel stream cuts the source into chunks, runs the same pipeline over each chunk on a shared pool of threads, and merges the partial results.**
 
-Three things follow from that sentence, and they are what interviews probe:
+Picture four friends adding up a shoebox of receipts. Nobody hands out receipts one at a time. Instead the pile is split into four stacks, each friend totals their own stack, and the four subtotals are added at the end. A parallel stream works the same way, and almost every rule in this article comes from one of those three moves: **split**, **work on your own stack**, **combine**.
 
-1. Nothing runs while you chain `filter()` and `map()`. The **last** call — `sum()`, `collect()`, `forEach()` — starts everything.
-2. Elements do **not** get one thread each. Chunks get tasks, and a small pool of threads runs those tasks.
-3. `parallel()` is **not** a promise of speed. Cutting, scheduling and merging all cost something.
-
-![concurrency-parallel-stream-execution-pipeline.svg](images/concurrency-parallel-stream-execution-pipeline.svg)
-
-## Vocabulary, before anything else
-
-These six words carry the whole article. Each one is defined properly at the level named on its right; the table is only so that no term appears before you have met it.
-
-| Term | What it means | Taught in |
-|---|---|---|
-| **Pipeline** | The chain of calls you write. A recipe, not a running computation | Level 2 |
-| **Terminal operation** | The last call. It starts the work and decides what the result is | Level 2 |
-| **Spliterator** | The object that walks a source and can cut it in two | Level 3 |
-| **Chunk / leaf task** | One slice of the source, and the unit of work that processes it | Level 3 |
-| **Sink** | One pipeline stage at run time, wired to the stage after it | Level 4 |
-| **Fork/join** | The scheduler that runs leaf tasks on a shared pool of threads | Level 5 |
-
-## How this article is organised
-
-Each level answers one question and assumes only the levels above it.
-
-| Level | The question it answers |
-|---|---|
-| 1 | What is the short answer? |
-| 2 | What are the moving parts, and why does laziness matter? |
-| 3 | How does one source become a tree of chunks? |
-| 4 | What actually executes inside a single chunk? |
-| 5 | Which threads run those chunks, and who schedules them? |
-| 6 | Why does the parallel answer equal the sequential answer? |
-| 7 | What happens to encounter order and short-circuiting? |
-| 8 | When is parallel execution actually faster? |
-
-Every number below was measured on one 12-core machine. The **counts** — 11 workers, 64 leaf tasks, `41` versus `76` — are deterministic and come out the same on JDK 25 and JDK 26. The **timings** are from JDK 25 and illustrate the mechanism; they are not constants.
-
-## Level 1 — The short answer
-
-Four sentences, in this order:
-
-1. A stream pipeline is a **recipe**. Intermediate operations such as `filter()` and `map()` only record what to do.
-2. The terminal operation starts the work, and the pipeline's **most recent** `parallel()` or `sequential()` call decides the mode for the whole pipeline.
-3. In parallel mode a `Spliterator` cuts the source into chunks, and fork/join tasks apply the recorded stages to each chunk.
-4. The terminal operation defines how the partial results are merged — or, if it only causes side effects, what ordering you get instead.
-
-Three claims that sound right and are wrong:
-
-- *"Each element gets its own thread."* No. Chunks get tasks; tasks share a small pool of threads.
-- *"`parallel()` makes it faster."* It adds splitting, scheduling and merging. Whether that pays back depends on the source, the work per element, and the machine.
-- *"The calling thread just waits."* It runs the first task itself and then helps finish the rest.
-
-## Level 2 — The moving parts, and why laziness matters
-
-Four parts, and one job each:
-
-| Part | Job |
-|---|---|
-| **Source** | Supplies elements: an array, an `ArrayList`, a range, a generator |
-| **Pipeline** | Records the intermediate operations. It is lazy and single-use |
-| **Spliterator** | Walks the source and, when it can, cuts it in two |
-| **Terminal operation** | Starts the work and defines the result: a reduction, a collection, a search, or a side effect |
+Why does Java bother? A modern server has many cores, but an ordinary loop uses one of them. Before Java 8, spreading a loop across cores meant writing thread pools, task splitting and result merging yourself. A parallel stream lets you keep the same pipeline you would write anyway and ask the library to do that work:
 
 ```java
-long total = orders.parallelStream()
+long total = orders.parallelStream()          // was: orders.stream()
         .filter(Order::isCompleted)
         .mapToLong(Order::amountInCents)
         .sum();
 ```
 
-Before `sum()` runs, no element has been read and no thread has been touched. `sum()` triggers all of it.
+This **running example** — the total of all completed orders, in cents — appears throughout the article. The diagram follows it from start to finish. Read the top row first: you write a recipe, and `sum()` starts it. Then read the bottom row left to right: the source is cut into chunks **A** to **D**, each chunk runs `filter → map → local sum` on its own, and the four local sums `10`, `15`, `20` and `5` are combined in pairs into `50`.
+
+![concurrency-parallel-stream-execution-pipeline.svg](images/concurrency-parallel-stream-execution-pipeline.svg)
+
+Three things follow from the picture, and they are what interviews probe:
+
+1. Nothing runs while you chain `filter()` and `map()`. The **last** call — `sum()`, `collect()`, `forEach()` — starts everything.
+2. Elements do **not** get one thread each. Chunks get tasks, and a small pool of threads runs those tasks.
+3. `parallel()` is **not** a promise of speed. Cutting, scheduling and merging all cost something.
+
+The numbers in this article were measured on one 12-core machine. The **counts** — 11 workers, 64 leaf tasks, `41` versus `76` — are deterministic and come out the same on JDK 25 and JDK 26. The **timings** are from JDK 25 and illustrate the mechanism; they are not constants your machine will reproduce.
+
+[**Prerequisites:** Vocabulary](#prerequisites-vocabulary)
+
+**Eight sections, following the work from the first call to the final answer:**
+
+1. [The pipeline is a lazy recipe](#1-the-pipeline-is-a-lazy-recipe)
+2. [Splitting the source into chunks](#2-splitting-the-source-into-chunks)
+3. [What runs inside one chunk](#3-what-runs-inside-one-chunk)
+4. [Which threads run the chunks](#4-which-threads-run-the-chunks)
+5. [Merging partial results into one answer](#5-merging-partial-results-into-one-answer)
+6. [Encounter order and stopping early](#6-encounter-order-and-stopping-early)
+7. [When parallel is actually faster](#7-when-parallel-is-actually-faster)
+8. [Putting it together](#8-putting-it-together)
+
+[**Advanced:** API guarantee versus implementation detail](#advanced-api-guarantee-versus-implementation-detail)
+
+## Prerequisites: Vocabulary
+
+These six words carry the whole article. Each is explained properly in the section named on its right; the table is here so that no word surprises you before then.
+
+| Term | Plain meaning | In the receipts picture | Explained in |
+|---|---|---|---|
+| **Pipeline** | The chain of calls you write. A recipe, not a running computation | The instructions "total the paid receipts" | [§1](#1-the-pipeline-is-a-lazy-recipe) |
+| **Terminal operation** | The last call. It starts the work and decides what the result is | Saying "go" and naming what you want back | [§1](#1-the-pipeline-is-a-lazy-recipe) |
+| **Spliterator** | A "splittable iterator": an object that walks a source and can cut it in two | The person who divides the shoebox | [§2](#2-splitting-the-source-into-chunks) |
+| **Chunk / leaf task** | One slice of the source, and the unit of work that processes it | One stack of receipts | [§2](#2-splitting-the-source-into-chunks) |
+| **Sink** | One pipeline stage at run time, wired to the stage after it | One step a friend does to each receipt | [§3](#3-what-runs-inside-one-chunk) |
+| **Fork/join** | The scheduler that runs leaf tasks on a shared pool of threads | The friends, and how they share out stacks | [§4](#4-which-threads-run-the-chunks) |
+
+## 1. The pipeline is a lazy recipe
+
+**Why this comes first:** everything a parallel stream does happens at one moment — when the terminal operation is called. If you think `filter()` filters on the spot, the rest of the article will not make sense.
+
+A stream pipeline has four parts, and each has one job:
+
+| Part | Job |
+|---|---|
+| **Source** | Supplies elements: an array, an `ArrayList`, a range, a generator |
+| **Pipeline** | Records the intermediate operations such as `filter()` and `map()`. It is lazy and single-use |
+| **Spliterator** | Walks the source and, when it can, cuts it in two |
+| **Terminal operation** | Starts the work and defines the result: a reduction, a collection, a search, or a side effect |
+
+In the running example, before `sum()` runs no order has been read and no thread has been touched. `sum()` triggers all of it, and it is also `sum()` that decides how the partial results are merged.
+
+Three claims sound right and are wrong:
+
+- *"Each element gets its own thread."* No. Chunks get tasks; tasks share a small pool of threads ([§4](#4-which-threads-run-the-chunks)).
+- *"`parallel()` makes it faster."* It adds splitting, scheduling and merging. Whether that pays back depends on the source, the work per element, and the machine ([§7](#7-when-parallel-is-actually-faster)).
+- *"The calling thread just waits."* It runs the first task itself and then helps finish the rest ([§4](#4-which-threads-run-the-chunks)).
 
 ### Laziness has two consequences interviews like
 
-**A pipeline is consumed once.**
+**A pipeline is consumed once.** It is a one-shot recipe, not a reusable collection:
 
 ```java
 Stream<Order> pipeline = orders.stream().filter(Order::isCompleted);
@@ -93,7 +92,7 @@ long b = pipeline.count();
 java.lang.IllegalStateException: stream has already been operated upon or closed
 ```
 
-**The mode belongs to the pipeline, not to the position where you set it.** The last of `parallel()` / `sequential()` wins, and it applies to every stage — including the ones written before it. Both directions are worth seeing:
+**The mode belongs to the pipeline, not to the position where you set it.** Because nothing runs until the end, the library only looks at the mode once, when the terminal operation starts. So the last of `parallel()` / `sequential()` wins, and it applies to every stage — including the ones written before it. Both directions are worth seeing:
 
 ```java
 Set<String> threads = ConcurrentHashMap.newKeySet();
@@ -113,11 +112,13 @@ numbers.stream().sequential()
 // threads = 10 distinct names on one run of 1000 elements
 ```
 
-That is why `parallel()` is often called a *flag on the pipeline* rather than an operation in it.
+That is why `parallel()` is often called a *flag on the pipeline* rather than an operation in it. You cannot make "just the expensive `map()`" parallel; the whole pipeline is one or the other.
 
-## Level 3 — From one source to a tree of chunks
+## 2. Splitting the source into chunks
 
-A `Spliterator` is a "splittable iterator": it walks a source **and** can hand away part of it. That second ability is the whole basis of parallel streams.
+**Why this matters:** splitting is the first cost a parallel stream pays, and the one you control most directly by choosing the source. If the source splits badly, the extra threads have nothing useful to do.
+
+A `Spliterator` is a "splittable iterator": it walks a source **and** can hand away part of it. That second ability is the whole basis of parallel streams. In the receipts picture, it is the person who keeps halving the shoebox until the stacks are small enough to hand out.
 
 It has four jobs:
 
@@ -136,7 +137,7 @@ It has four jobs:
 
 ### How many chunks does it make?
 
-The implementation picks a **target chunk size**, then keeps splitting while a chunk is bigger than that target.
+When the terminal operation starts, the implementation picks a **target chunk size**, then keeps splitting while a chunk is bigger than that target.
 
 ```text
 leafTarget = 4 x parallelism           // deliberately more tasks than threads
@@ -146,7 +147,7 @@ while (chunkSize > targetSize && trySplit() != null) { split again }
 
 ![concurrency-parallel-stream-leaf-sizing.svg](images/concurrency-parallel-stream-leaf-sizing.svg)
 
-Read the diagram left to right. Parallelism here means the size of the shared fork/join thread pool that will run the tasks — the *common pool*, covered at Level 5. It defaults to `availableProcessors() - 1`, so 12 cores give 11 worker threads — plus the calling thread, which also runs work. The target is four leaves per worker: 44 leaves for 100 000 elements means about 2272 elements each. An `ArrayList` halves cleanly, so splitting continues to the next power of two at or above that target — **64 leaf tasks**.
+Read the diagram left to right. Parallelism here means the size of the shared fork/join thread pool that will run the tasks — the *common pool*, covered in [§4](#4-which-threads-run-the-chunks). It defaults to `availableProcessors() - 1`, so 12 cores give 11 worker threads — plus the calling thread, which also runs work. The target is four leaves per worker: 44 leaves for 100 000 elements means about 2272 elements each. An `ArrayList` halves cleanly, so splitting continues to the next power of two at or above that target — **64 leaf tasks**.
 
 You can count them. A non-concurrent collector creates one container per leaf, so counting containers counts leaves:
 
@@ -171,7 +172,7 @@ distinct threads       = 12      // 11 workers + main, on this run
 
 The leaf count is deterministic; the thread count is not. Twelve is the **ceiling** — 11 workers plus the caller — and most runs use fewer, because a worker that never receives a task never creates a container. Over 300 runs on this machine the count ranged from 6 to 12. That is the point of the section: leaves are planned up front, but which threads run them is decided at run time.
 
-**Over-partitioning is deliberate.** One chunk per worker would mean a worker that finishes early has nothing to do, while a worker with a slow chunk holds up the answer. The surplus tasks are what makes rebalancing possible.
+**Over-partitioning is deliberate.** Why make 64 chunks for 12 threads? One chunk per worker would mean a worker that finishes early has nothing to do, while a worker with a slow chunk holds up the answer. The surplus tasks are what makes rebalancing possible.
 
 ### Watch a source split
 
@@ -200,9 +201,11 @@ ArrayList  SIZED=true SUBSIZED=true   LinkedList  SIZED=true SUBSIZED=true
 
 The `ArrayList` halves: its split is index arithmetic, so it costs nothing and both sides are equal. The `LinkedList` cannot jump to the middle of a chain, so its `trySplit()` **walks the list and copies elements into a fresh array**, in batches that grow 1024, 2048, 3072 … The same batching applies to any iterator-backed spliterator.
 
-Notice that `LinkedList` reports `SIZED` and `SUBSIZED` and still splits badly.
+Notice that `LinkedList` reports `SIZED` and `SUBSIZED` and still splits badly. Those bits describe what the source *knows* about its size, not how cheaply it can be cut.
 
 ### Good splitting versus bad splitting
+
+The diagram compares two sources of 16 elements. In the top panel each split halves the remaining work, so four workers end up with four elements each. In the bottom panel each split peels off one element and leaves a big remainder, so the tiny leaves finish at once while one thread is still stuck with the rest — a **long serial tail**.
 
 ![concurrency-parallel-stream-splitting-quality.svg](images/concurrency-parallel-stream-splitting-quality.svg)
 
@@ -212,7 +215,9 @@ A source is a good parallel input when `trySplit()` is **cheap** and its childre
 
 **`SIZED` does not promise balanced splitting, and `SUBSIZED` does not promise a cheap one.** Splitting quality is a property of the source's implementation, not of its characteristic bits.
 
-## Level 4 — What runs inside one chunk
+## 3. What runs inside one chunk
+
+**Why this matters:** once you know a chunk is processed by an ordinary loop, the cost model becomes simple. Parallelism only changes *how many* such loops run at once, not what each loop does.
 
 A leaf task runs **every stage over its own chunk** — the same code path a sequential stream uses. At run time each stage is a `Sink`, and the sinks are chained.
 
@@ -296,11 +301,15 @@ Knowing *how* each barrier is implemented is what separates a vague answer from 
 | `limit()` / `skip()` while `SIZED` and `SUBSIZED` | Cheap: the slice comes straight from source indexes |
 | `limit()` / `skip()` on an **ordered** stream that is no longer sized (say, after `filter()`) | Runs a slice task that **buffers leaf output** so the correct prefix can be chosen. This is where ordered `limit()` gets expensive |
 
-That last row is the classic trap, measured at Level 8.
+That last row is the classic trap, measured in [§7](#7-when-parallel-is-actually-faster).
 
-## Level 5 — Who runs the chunks
+## 4. Which threads run the chunks
+
+**Why this matters:** the threads come from a pool that the whole JVM shares. That single fact explains both the best trick (the caller helps) and the worst production incident (one slow pipeline stalls unrelated code).
 
 The public Stream API specifies results and behavioural rules. It never exposes an `Executor`. Underneath, the implementation builds a tree of `CountedCompleter` tasks and, when the terminal operation is called from an ordinary thread, runs that tree on `ForkJoinPool.commonPool()`.
+
+The diagram has three parts. On the left is one task tree: the calling thread keeps one half of each split and a worker steals the other. On the right, each thread owns a queue of tasks, and an idle worker steals from the far end of someone else's queue. The three boxes at the bottom are the facts to remember: the caller helps, there are far more tasks than threads, and the common pool is the default.
 
 ![concurrency-parallel-stream-work-stealing.svg](images/concurrency-parallel-stream-work-stealing.svg)
 
@@ -341,7 +350,7 @@ data.parallelStream().forEach(v -> threads.add(Thread.currentThread().getName())
 
 How many worker names appear varies from run to run, and 12 is the ceiling rather than a constant. What does not vary is that `main` is one of them: across 300 runs on this machine the caller appeared every single time. The caller running work is the reliable fact; the exact head count is not.
 
-**2. The common pool is JVM-wide, and it is a default rather than the only option.** A terminal operation called from an ordinary thread goes to `ForkJoinPool.commonPool()`, and every such pipeline in the process shares it — so one that blocks delays unrelated work. Its parallelism defaults to `availableProcessors() - 1` and can be set with the `java.util.concurrent.ForkJoinPool.common.parallelism` system property.
+**2. The common pool is JVM-wide, and it is a default rather than the only option.** A terminal operation called from an ordinary thread goes to `ForkJoinPool.commonPool()`, and every such pipeline in the process shares it — so one that blocks delays unrelated work. The pool is shared beyond streams, too: `CompletableFuture.supplyAsync(...)` and the other async methods called **without** an explicit executor run on the same common pool. In a web service, a request handler that does blocking I/O inside `parallelStream()` can therefore slow down unrelated `CompletableFuture` work in other requests — a classic production incident that no single code path looks guilty of. Its parallelism defaults to `availableProcessors() - 1` and can be set with the `java.util.concurrent.ForkJoinPool.common.parallelism` system property.
 
 **3. Submitting inside another pool keeps the work there.** `fork()` pushes into the current thread's own queue when that thread is a `ForkJoinWorkerThread`, and only otherwise reaches for the common pool:
 
@@ -362,9 +371,13 @@ Only that pool's four threads appear — and `main` does not, because it is bloc
 
 That third point is a consequence of fork/join mechanics, **not a contract of `Stream`**. If you need strict executor ownership, isolation, quotas or a cancellation policy, use an API that takes an executor explicitly.
 
-## Level 6 — Why the parallel answer equals the sequential answer
+## 5. Merging partial results into one answer
 
-Chunk boundaries are chosen at run time, so **the result must not depend on where they fall**.
+**Why this matters:** this is the correctness section. Everything before it is about speed; get this wrong and the program is fast and wrong, often without any exception.
+
+Back to the receipts: four subtotals added in pairs give the same total as one person adding every receipt, because addition does not care how you group the numbers. A parallel stream relies on exactly that property. Chunk boundaries are chosen at run time, so **the result must not depend on where they fall**.
+
+The top half of the diagram shows the rule passing and failing: on the left, the running example's partial sums `10`, `15`, `20` and `5` grouped two different ways both give `50`; on the right, a wrong starting value gives `41` sequentially but `76` in parallel. The bottom row shows the three ways a terminal operation turns partial work into one result, which the rest of this section walks through: `reduce()`, an ordinary `collect()`, and a concurrent collector.
 
 ![concurrency-parallel-stream-reduction-contracts.svg](images/concurrency-parallel-stream-reduction-contracts.svg)
 
@@ -431,7 +444,7 @@ Collectors.groupingByConcurrent -> [CONCURRENT, UNORDERED, IDENTITY_FINISH]
 
 So `groupingByConcurrent` always takes the shared-container path in a parallel stream, while `groupingBy` always builds per-leaf maps and merges them. And `UNORDERED` alone is not enough: `toSet()` is `UNORDERED` but not `CONCURRENT`, so it still builds one `HashSet` per leaf.
 
-The merge is not free — `Collectors.toList()` combines with `left.addAll(right)`, so elements are copied at every level of the task tree. Level 8 measures what that costs.
+The merge is not free — `Collectors.toList()` combines with `left.addAll(right)`, so elements are copied at every level of the task tree. [§7](#7-when-parallel-is-actually-faster) measures what that costs.
 
 `CONCURRENT` describes how the collector accumulates. It does **not** make arbitrary state touched by your lambdas safe.
 
@@ -470,9 +483,13 @@ List<Integer> output = IntStream.range(0, 100_000).boxed().parallel()
 
 Wrapping the list in `Collections.synchronizedList` would stop the corruption, but it leaves the order nondeterministic and adds contention. **Thread-safe is not the same as correct, deterministic, or fast.**
 
-## Level 7 — Encounter order and short-circuiting
+## 6. Encounter order and stopping early
+
+**Why this matters:** ordering is the hidden contract in many pipelines. Keeping it costs coordination between chunks, and dropping it when you do not need it is one of the few free speedups available.
 
 An ordered source such as a `List` has an **encounter order** — the order its elements are defined to appear in. Parallel scheduling may process later elements first, and an order-sensitive terminal must still meet its contract anyway.
+
+The diagram shows one ordered list of 1 to 12 and four terminal operations run over it in parallel. The two panels labelled **ORDER PRESERVED** pay for coordination between chunks; the two labelled **ORDER NOT PRESERVED** do not. The table below gives the same run with its cost.
 
 ![concurrency-parallel-stream-ordering.svg](images/concurrency-parallel-stream-ordering.svg)
 
@@ -511,11 +528,13 @@ big.stream().filter(v -> true).peek(v -> seen[0]++).count(); // peek ran 100 000
 
 In the first line the size was already known, so `count()` returned it without traversing anything — and `peek` never ran. In the second, `filter()` destroyed the exact size, so the pipeline had to be traversed after all. The `count()` javadoc documents exactly this. Never rely on `peek()` for logic.
 
-## Level 8 — When parallel execution actually pays
+## 7. When parallel is actually faster
+
+**Why this matters:** most real pipelines are small, and for them `parallel()` is pure overhead. This section gives you a way to guess before you measure, and shows where the guess goes wrong.
 
 Parallelism has fixed costs: computing the split plan, allocating tasks, forking, stealing, buffering and merging. The question is whether the real work is big enough to amortise them.
 
-The useful model is **total work ≈ N × Q** — element count times cost per element. Both factors count, and either one can carry the pipeline.
+The useful model is **total work ≈ N × Q** — element count times cost per element. Both factors count, and either one can carry the pipeline. Doug Lea's guidance for parallel streams puts the rule of thumb at **N × Q of at least 10 000**: with a trivial `Q` of about one operation, that means roughly 10 000 elements; with an expensive `Q`, far fewer.
 
 ### Where the break-even actually is
 
@@ -558,7 +577,7 @@ groupingByConcurrent  parallel   18 169 us   -> 3.2x
 
 ### Ordering pressure can make parallel much slower
 
-The trap from Level 4, measured. Find the first 1000 primes in `[0, 2 000 000)`:
+The trap from [§3](#3-what-runs-inside-one-chunk), measured. Find the first 1000 primes in `[0, 2 000 000)`:
 
 ```text
 filter(isPrime).limit(1000).count()
@@ -583,6 +602,8 @@ Note the contrast with `sorted()`, which is a barrier but **not** automatically 
 | Little ordering pressure, or `unordered()` | Ordered `limit()` after a `filter()`, ordered `distinct()` |
 | Spare CPU capacity | Common pool already busy |
 
+The diagram turns that table into three gates, checked in order. **Correctness** comes first: if a lambda shares mutable state or a reduction breaks its contract, stop. **Semantics** comes second: decide whether you really need encounter order. **Performance** comes last, and the honest answer there is usually "benchmark both".
+
 ![concurrency-parallel-stream-decision-checklist.svg](images/concurrency-parallel-stream-decision-checklist.svg)
 
 Three closing cautions:
@@ -591,9 +612,11 @@ Three closing cautions:
 - **Nested parallel streams do not add processors.** They add tasks and coordination to the pool already in use, which usually increases contention rather than throughput.
 - **Measure.** Compare `.stream()` and `.parallelStream()` on representative data and hardware, with warm-up and realistic surrounding load. Do not infer performance from core count.
 
-## Putting it together
+## 8. Putting it together
 
-This Java 8-compatible example uses stateless functions and library reductions, and shows the two grouping paths side by side:
+**Why this matters:** the rules from §1 to §7 only help if they show up in the code you actually ship. This section turns the running example into a small, safe report class.
+
+Imagine an end-of-day job in an online shop that holds a few million orders in memory and needs the completed total, plus the total per region. This Java 8-compatible example uses stateless functions and library reductions, and shows the two grouping paths side by side:
 
 ```java
 import java.util.List;
@@ -673,7 +696,13 @@ IntStream.range(0, 40).boxed().parallel()
 
 Here the downstream is `summingLong`, which does not care about order, so the swap is safe. With an order-sensitive downstream such as `toList()` it is a behaviour change, not an optimisation.
 
-## API guarantee versus implementation detail
+### The whole article in one sentence
+
+> A parallel stream is one lazy pipeline run over many `Spliterator` chunks, scheduled by fork/join, with the terminal operation deciding how the partial results become the single answer you see.
+
+## Advanced: API guarantee versus implementation detail
+
+Much of this article describes how OpenJDK happens to implement parallel streams today. Some of it is a promise in the API specification, and some of it could change in the next release. Code may depend on the left column; the right column is for understanding and for interviews, not for building on.
 
 | Safe to rely on | Do not treat as a permanent promise |
 |---|---|
@@ -684,130 +713,162 @@ Here the downstream is `summingLong`, which does not care about order, so the sw
 | Collector characteristics and the concurrent-reduction conditions | Selecting a custom pool by invoking the stream inside it |
 | That a stateful operation ends a segment | How any specific barrier is implemented today |
 
-## One-sentence mental model
-
-> A parallel stream is one lazy pipeline run over many `Spliterator` chunks, scheduled by fork/join, with the terminal operation deciding how the partial results become the single answer you see.
-
 ## Check your understanding
 
-1. How many threads does a parallel stream use?
+1. In the receipts picture, what plays the role of a thread, and what plays the role of a chunk?
 
    <details>
    <summary>Answer</summary>
 
-   Common pool parallelism, `availableProcessors() - 1` by default, plus the calling thread, which also runs work.
+   A friend is a thread and a stack of receipts is a chunk. There are more stacks than friends, so each friend totals several stacks: chunks get tasks, and a small pool of threads runs those tasks.
 
    </details>
 
-2. How many tasks?
+2. You write `list.stream().map(this::expensive).parallel().forEach(...)`. Does `map()` run in parallel even though it comes before `parallel()`?
 
    <details>
    <summary>Answer</summary>
 
-   Roughly four leaves per worker; the tree splits while a chunk exceeds `estimateSize / (4 × parallelism)`.
+   Yes. Nothing runs until the terminal operation, and the most recent `parallel()` or `sequential()` call sets the mode for the whole pipeline, including stages written before it.
 
    </details>
 
-3. Where does `filter` run relative to `map`?
+3. You store a filtered stream in a variable and call `count()` on it twice. What happens?
 
    <details>
    <summary>Answer</summary>
 
-   In the same pass over the same element, inside one leaf — stages in a segment are fused, not run as separate phases.
+   The second call throws `IllegalStateException: stream has already been operated upon or closed`. A pipeline is a one-shot recipe.
 
    </details>
 
-4. Is the whole pipeline always one fused pass?
+4. How many leaf tasks does a parallel stream create?
 
    <details>
    <summary>Answer</summary>
 
-   Only while every stage is stateless. Each stateful operation ends a segment, and a parallel pipeline with one is evaluated segment by segment.
+   Roughly four per worker: the tree keeps splitting while a chunk is larger than `estimateSize / (4 × parallelism)`. An `ArrayList` of 100 000 elements on 11 workers ends with 64 leaves.
 
    </details>
 
-5. How do you *show* fusion in an interview?
+5. Why create 64 leaf tasks for only 12 threads?
 
    <details>
    <summary>Answer</summary>
 
-   Put a `peek()` before and after a stage: stateless output interleaves per element, `sorted()` batches it.
+   So a thread that finishes early can take more work. With one chunk per thread, one slow chunk would leave every other thread idle while the answer waits.
 
    </details>
 
-6. Why is `Collectors.toList()` safe without synchronisation?
+6. Why is `LinkedList` a weak parallel source even though it reports `SIZED` and `SUBSIZED`?
 
    <details>
    <summary>Answer</summary>
 
-   Each leaf accumulates into its own container; containers merge only after local accumulation ends.
+   It cannot jump to its middle, so `trySplit()` walks the list and copies elements into growing batch arrays (1024, 2048, 3072 …) instead of halving. You keep only a fraction of the speedup.
 
    </details>
 
-7. When does a collector write into one shared container?
+7. Where does `filter` run relative to `map`?
 
    <details>
    <summary>Answer</summary>
 
-   Parallel stream **and** `CONCURRENT` collector **and** (unordered stream **or** `UNORDERED` collector).
+   In the same pass over the same element, inside one leaf. Stages in a segment are fused, so one chunk behaves like a plain `for` loop with an `if` inside.
 
    </details>
 
-8. `findFirst()` versus `findAny()`?
+8. Is the whole pipeline always one fused pass?
 
    <details>
    <summary>Answer</summary>
 
-   `findFirst()` must respect encounter order and cancels later tasks; `findAny()` may return any match and needs no ordering coordination.
+   Only while every stage is stateless. Each stateful operation such as `sorted()` ends a segment, and a parallel pipeline with one is evaluated segment by segment.
 
    </details>
 
-9. Does `forEachOrdered` disable parallelism?
+9. How do you *show* fusion in an interview?
 
    <details>
    <summary>Answer</summary>
 
-   No. Upstream stages still run in parallel; only the actions are replayed in encounter order, and a leaf buffers only while an earlier leaf is outstanding.
+   Put a `peek()` before and after a stage: stateless output interleaves per element, while `sorted()` makes every earlier line print before any later one.
 
    </details>
 
-10. Why is `LinkedList` a weak parallel source?
+10. How many threads does a parallel stream use?
 
     <details>
     <summary>Answer</summary>
 
-    `trySplit()` copies elements into growing batch arrays (1024, 2048, 3072 …) instead of halving, so you keep only a fraction of the speedup.
+    Up to the common pool's parallelism, `availableProcessors() - 1` by default, plus the calling thread, which also runs work. The exact number per run varies; the caller taking part does not.
 
     </details>
 
-11. Does a big `N` alone justify `parallel()`?
+11. A Spring service calls a slow REST endpoint inside `parallelStream().map(...)` on every request. Why can unrelated `CompletableFuture.supplyAsync(...)` calls in the same JVM become slow?
 
     <details>
     <summary>Answer</summary>
 
-    It usually does once total work `N × Q` is large enough — measured break-even was a few thousand elements even for a trivial sum — but the source and the merge decide how much you keep.
+    Both use `ForkJoinPool.commonPool()` by default. Blocked stream tasks hold its few worker threads, so the async tasks queue behind them.
 
     </details>
 
-12. What is the worst realistic case?
+12. Can you choose the pool?
 
     <details>
     <summary>Answer</summary>
 
-    Short-circuiting under encounter order: `filter().limit(n)` on an ordered stream was 9× slower in parallel.
+    Calls from an ordinary thread use the common pool; inside a fork/join computation subtasks stay in the current pool, so `customPool.submit(...)` works in practice. But pool selection is not part of the `Stream` contract.
 
     </details>
 
-13. Can you choose the pool?
+13. `reduce(5, Integer::sum)` over 1 to 8 gives `41` sequentially and `76` in parallel. What went wrong?
 
     <details>
     <summary>Answer</summary>
 
-    Calls from an ordinary thread use the common pool; inside a fork/join computation subtasks stay in the current pool, so `customPool.submit(...)` works in practice — but pool selection is not part of the `Stream` contract.
+    `5` is not the identity of `+`. Every partition starts from the seed, so it is added once per partition: `36 + 8 × 5`. The identity must satisfy `identity + x == x`, which only `0` does.
 
     </details>
 
-14. Why did my `peek()` not run?
+14. Why is `Collectors.toList()` safe without synchronisation?
+
+    <details>
+    <summary>Answer</summary>
+
+    Each leaf accumulates into its own container; containers merge only after local accumulation ends, so no two threads touch one `ArrayList`.
+
+    </details>
+
+15. When does a collector write into one shared container?
+
+    <details>
+    <summary>Answer</summary>
+
+    Parallel stream **and** `CONCURRENT` collector **and** (unordered stream **or** `UNORDERED` collector).
+
+    </details>
+
+16. `findFirst()` versus `findAny()`?
+
+    <details>
+    <summary>Answer</summary>
+
+    `findFirst()` must respect encounter order and cancels later tasks; `findAny()` may return any match and needs no ordering coordination.
+
+    </details>
+
+17. Does `forEachOrdered` disable parallelism?
+
+    <details>
+    <summary>Answer</summary>
+
+    No. Upstream stages still run in parallel; only the actions are replayed in encounter order, and a leaf buffers only while an earlier leaf is outstanding.
+
+    </details>
+
+18. Why did my `peek()` not run?
 
     <details>
     <summary>Answer</summary>
@@ -816,12 +877,39 @@ Here the downstream is `summingLong`, which does not care about order, so the sw
 
     </details>
 
-15. Is `groupingByConcurrent` a free swap for `groupingBy`?
+19. Does a big `N` alone justify `parallel()`?
+
+    <details>
+    <summary>Answer</summary>
+
+    It is the starting point: Doug Lea's rule of thumb asks for `N × Q` of at least 10 000, and the measured break-even for a trivial sum was a few thousand elements. But the source and the merge decide how much of the speedup you keep.
+
+    </details>
+
+20. What is the worst realistic case?
+
+    <details>
+    <summary>Answer</summary>
+
+    Stopping early under encounter order: `filter().limit(n)` on an ordered stream was 9× slower in parallel, because the parallel run splits the whole range and buffers leaf output.
+
+    </details>
+
+21. Is `groupingByConcurrent` a free swap for `groupingBy`?
 
     <details>
     <summary>Answer</summary>
 
     Only when the downstream ignores order. `groupingBy` merges per-leaf maps and keeps encounter order inside each group; the concurrent one shares a map and does not.
+
+    </details>
+
+22. A colleague's test asserts that a parallel stream on 12 cores creates exactly 64 leaf tasks. Is that a safe assertion?
+
+    <details>
+    <summary>Answer</summary>
+
+    No. The leaf count comes from an implementation constant (four leaves per worker), not from the API. Safe to rely on are the contracts: associativity, non-interference, encounter order and the concurrent-reduction conditions.
 
     </details>
 
@@ -854,6 +942,14 @@ Here the downstream is `summingLong`, which does not care about order, so the sw
 - [Java SE 26 `ForkJoinTask` API](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/concurrent/ForkJoinTask.html)
 
   Gives the task-granularity rule of thumb of more than 100 and fewer than 10 000 basic computational steps.
+
+- [Java SE 26 `CompletableFuture` API](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/concurrent/CompletableFuture.html)
+
+  States that async methods without an explicit `Executor` run on `ForkJoinPool.commonPool()`, the pool parallel streams use.
+
+- [Doug Lea: When to use parallel streams](https://gee.cs.oswego.edu/dl/html/StreamParallelGuidance.html)
+
+  Guidance written with Brian Goetz, Paul Sandoz and others: the `N × Q` cost model and the rule of thumb that `N × Q` should be at least 10 000.
 
 - [OpenJDK `AbstractTask` source (jdk-26-ga)](https://github.com/openjdk/jdk/blob/jdk-26-ga/src/java.base/share/classes/java/util/stream/AbstractTask.java)
 
