@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">Write combining turns many small stores into one burst</title>
+  <desc id="desc">Top panel: without write combining, eight 8-byte stores to the same 64-byte cache line travel to memory as eight separate transfers. Bottom panel: with write combining, the same eight stores fill the eight 8-byte slots of one write-combining buffer, and the full 64-byte line goes to memory as a single burst.</desc>
+
+  <!-- Shared styles follow the neighbouring concurrency diagrams (Arial, grey panels). -->
+  <defs>
+    <style>
+      .title { font: 700 28px Arial, Helvetica, sans-serif; fill: #202124; }
+      .section { font: 700 21px Arial, Helvetica, sans-serif; fill: #202124; }
+      .label { font: 700 19px Arial, Helvetica, sans-serif; fill: #202124; }
+      .body { font: 400 17px Arial, Helvetica, sans-serif; fill: #3c4043; }
+      .small { font: 600 15px Arial, Helvetica, sans-serif; fill: #5f6368; }
+      .cell { font: 700 15px Arial, Helvetica, sans-serif; fill: #0d652d; }
+    </style>
+  </defs>
+
+  <!-- Background and lesson statement. -->
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <text class="title" x="600" y="48" text-anchor="middle">Write combining: many small stores, one burst to memory</text>
+  <text class="body" x="600" y="80" text-anchor="middle">A cache line is the 64-byte block the CPU moves to and from memory. Here 8 stores of 8 bytes hit one line.</text>
+
+  <!-- Panel 1: no combining, eight separate transfers. -->
+  <rect x="40" y="105" width="1120" height="375" rx="12" fill="#f8f9fa" stroke="#9aa0a6" stroke-width="2"/>
+  <text class="section" x="70" y="140">Without combining: every store is its own trip</text>
+  <rect x="70" y="158" width="230" height="300" rx="10" fill="#e8f0fe" stroke="#356eb3" stroke-width="2"/>
+  <text class="label" x="185" y="285" text-anchor="middle">CPU core</text>
+  <text class="body" x="185" y="313" text-anchor="middle">8 stores of 8 bytes</text>
+  <text class="body" x="185" y="336" text-anchor="middle">to one 64-byte line</text>
+  <!-- Eight store arrows; shafts end under the heads, tips stop at the memory box edge (x=900). -->
+  <text class="small" x="335" y="183" text-anchor="middle">8 B</text>
+  <line class="arrow-shaft" data-connector="true" x1="370" y1="178" x2="878" y2="178" stroke="#c5221f" stroke-width="3"/>
+  <polygon points="876,171 896,178 876,185" fill="#c5221f"/>
+  <text class="small" x="335" y="219" text-anchor="middle">8 B</text>
+  <line class="arrow-shaft" data-connector="true" x1="370" y1="214" x2="878" y2="214" stroke="#c5221f" stroke-width="3"/>
+  <polygon points="876,207 896,214 876,221" fill="#c5221f"/>
+  <text class="small" x="335" y="255" text-anchor="middle">8 B</text>
+  <line class="arrow-shaft" data-connector="true" x1="370" y1="250" x2="878" y2="250" stroke="#c5221f" stroke-width="3"/>
+  <polygon points="876,243 896,250 876,257" fill="#c5221f"/>
+  <text class="small" x="335" y="291" text-anchor="middle">8 B</text>
+  <line class="arrow-shaft" data-connector="true" x1="370" y1="286" x2="878" y2="286" stroke="#c5221f" stroke-width="3"/>
+  <polygon points="876,279 896,286 876,293" fill="#c5221f"/>
+  <text class="small" x="335" y="327" text-anchor="middle">8 B</text>
+  <line class="arrow-shaft" data-connector="true" x1="370" y1="322" x2="878" y2="322" stroke="#c5221f" stroke-width="3"/>
+  <polygon points="876,315 896,322 876,329" fill="#c5221f"/>
+  <text class="small" x="335" y="363" text-anchor="middle">8 B</text>
+  <line class="arrow-shaft" data-connector="true" x1="370" y1="358" x2="878" y2="358" stroke="#c5221f" stroke-width="3"/>
+  <polygon points="876,351 896,358 876,365" fill="#c5221f"/>
+  <text class="small" x="335" y="399" text-anchor="middle">8 B</text>
+  <line class="arrow-shaft" data-connector="true" x1="370" y1="394" x2="878" y2="394" stroke="#c5221f" stroke-width="3"/>
+  <polygon points="876,387 896,394 876,401" fill="#c5221f"/>
+  <text class="small" x="335" y="435" text-anchor="middle">8 B</text>
+  <line class="arrow-shaft" data-connector="true" x1="370" y1="430" x2="878" y2="430" stroke="#c5221f" stroke-width="3"/>
+  <polygon points="876,423 896,430 876,437" fill="#c5221f"/>
+  <rect x="900" y="158" width="230" height="300" rx="10" fill="#f1f3f4" stroke="#5f6368" stroke-width="2"/>
+  <text class="label" x="1015" y="285" text-anchor="middle">Memory</text>
+  <text class="body" x="1015" y="313" text-anchor="middle">8 separate transfers,</text>
+  <text class="body" x="1015" y="336" text-anchor="middle">8 bytes each</text>
+
+  <!-- Panel 2: stores fill one write-combining buffer, which leaves as one burst. -->
+  <rect x="40" y="505" width="1120" height="455" rx="12" fill="#f8f9fa" stroke="#9aa0a6" stroke-width="2"/>
+  <text class="section" x="70" y="540">With combining: the buffer fills, then leaves as one burst</text>
+  <rect x="70" y="570" width="230" height="220" rx="10" fill="#e8f0fe" stroke="#356eb3" stroke-width="2"/>
+  <text class="label" x="185" y="672" text-anchor="middle">CPU core</text>
+  <text class="body" x="185" y="700" text-anchor="middle">the same 8 stores</text>
+  <!-- Core to buffer arrow: tip at x=408, just left of the first cell (x=410). -->
+  <line class="arrow-shaft" data-connector="true" x1="300" y1="680" x2="392" y2="680" stroke="#356eb3" stroke-width="5"/>
+  <polygon points="390,670 408,680 390,690" fill="#356eb3"/>
+  <text class="small" x="350" y="660" text-anchor="middle">8 stores</text>
+  <!-- Write-combining buffer drawn as eight 8-byte slots of one cache line. -->
+  <text class="label" x="594" y="618" text-anchor="middle">Write-combining buffer</text>
+  <text class="small" x="594" y="750" text-anchor="middle">one 64-byte line,</text>
+  <text class="small" x="594" y="770" text-anchor="middle">each store fills one 8-byte slot</text>
+  <rect x="410" y="640" width="46" height="80" fill="#e6f4ea" stroke="#188038" stroke-width="2"/>
+  <text class="cell" x="433" y="686" text-anchor="middle">8 B</text>
+  <rect x="456" y="640" width="46" height="80" fill="#e6f4ea" stroke="#188038" stroke-width="2"/>
+  <text class="cell" x="479" y="686" text-anchor="middle">8 B</text>
+  <rect x="502" y="640" width="46" height="80" fill="#e6f4ea" stroke="#188038" stroke-width="2"/>
+  <text class="cell" x="525" y="686" text-anchor="middle">8 B</text>
+  <rect x="548" y="640" width="46" height="80" fill="#e6f4ea" stroke="#188038" stroke-width="2"/>
+  <text class="cell" x="571" y="686" text-anchor="middle">8 B</text>
+  <rect x="594" y="640" width="46" height="80" fill="#e6f4ea" stroke="#188038" stroke-width="2"/>
+  <text class="cell" x="617" y="686" text-anchor="middle">8 B</text>
+  <rect x="640" y="640" width="46" height="80" fill="#e6f4ea" stroke="#188038" stroke-width="2"/>
+  <text class="cell" x="663" y="686" text-anchor="middle">8 B</text>
+  <rect x="686" y="640" width="46" height="80" fill="#e6f4ea" stroke="#188038" stroke-width="2"/>
+  <text class="cell" x="709" y="686" text-anchor="middle">8 B</text>
+  <rect x="732" y="640" width="46" height="80" fill="#e6f4ea" stroke="#188038" stroke-width="2"/>
+  <text class="cell" x="755" y="686" text-anchor="middle">8 B</text>
+  <!-- Buffer to memory burst: thick shaft, tip at x=898 touching the memory box edge. -->
+  <line class="arrow-shaft" data-connector="true" x1="778" y1="680" x2="874" y2="680" stroke="#188038" stroke-width="10"/>
+  <polygon points="870,664 898,680 870,696" fill="#188038"/>
+  <text class="small" x="838" y="652" text-anchor="middle">1 burst</text>
+  <text class="small" x="838" y="720" text-anchor="middle">64 B</text>
+  <rect x="900" y="570" width="230" height="220" rx="10" fill="#f1f3f4" stroke="#5f6368" stroke-width="2"/>
+  <text class="label" x="1015" y="672" text-anchor="middle">Memory</text>
+  <text class="body" x="1015" y="700" text-anchor="middle">1 transfer of 64 bytes</text>
+
+  <!-- Limit note: partial buffers and the small number of buffers. -->
+  <text class="body" x="600" y="850" text-anchor="middle">A core has only a few of these buffers (Intel cores since Nehalem have 10).</text>
+  <text class="body" x="600" y="878" text-anchor="middle">If one must leave before it is full, it goes out as several smaller writes,</text>
+  <text class="body" x="600" y="906" text-anchor="middle">so the saving shrinks when code writes to many lines at once.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTplZjFhYmFmYi1lMzNkLTRkNWQtOTYxMy01MWQ3OGU3MTVjNDkAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaP4tjtgSauOFFgIlGW3HpJMAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDowM2NiYmVkYi0xZDRhLTQ0ZTYtYTFmZC1jYWZkZTliNmNmMTFscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNozPkFSUj5HfMsoosLPM23VwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggrMesQE+KyMhYtaXxWJZ83p1xLGc5BVtujKNkzBeZHjOkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaFmk9SJaZ8xFH39PkdOzMmMAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIAnHGu/kN4DXcFa+DFvZWfBE0Khn2Pcatp4/A4wO2woKZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSEyZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmVmMWFiYWZiLWUzM2QtNGQ1ZC05NjEzLTUxZDc4ZTcxNWM0OS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjU4OTRlMmViLTYzMmMtNGE1Yy05OGRiLWE0OGUzMzQwZTllNHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCsx6xAT4rIyFi1pfFYlnzenXEsZzkFW26Mo2TMF5keM6JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg4dy7K29mjI2Knkwcg2J+ceselDaNSauR09L7G3ExF2OiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggqUXlVto275N93AjNI9jGoohiNE3x2B6C3RRpNV7IlzB0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQGQQQcnTekT+IK5fX6XqZo+YPc1TvWD+l2yG4jthuBdKyerOuLA4csaaM91F5tGB7yUm0yTQcvQ87pCTDB11jeM=</c2pa:manifest></metadata></svg>

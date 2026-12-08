@@ -51,3 +51,4 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
  * [Time Complexity](./Time%20Complexity/Readme.md) - how growth rates compare and what each one costs at scale
  * [Transaction isolation levels](./Transaction%20isolation%20levels/Readme.md) - lost updates, dirty and non-repeatable reads, phantoms, the four SQL isolation levels, and Oracle read-only transactions
  * [URI vs URL](./URI%20vs%20URL/Readme.md) - identification versus location, the URL subset, and concrete URL and URN examples
+ * [Write combining](./Write%20combining/Readme.md) - how the CPU merges small writes to one 64-byte cache line into a single burst, why too many write streams lose the benefit, and a Java split-loop example
