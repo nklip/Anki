@@ -42,7 +42,7 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
  * [Agents. Thinking levels](./Agents.%20Thinking%20levels/Readme.md) - reasoning effort, adaptive computation, reasoning tokens, cost, latency, and provider controls
  * [Agents. Context engineering for long-running agents](./Agents.%20Context%20engineering%20for%20long-running%20agents/Readme.md) - next-call inputs, retrieved evidence, compaction, saved notes, subagent handoffs, and reusable prefixes
  * [Agents. Reliability - evaluation and execution boundaries](./Agents.%20Reliability%20-%20evaluation%20and%20execution%20boundaries/Readme.md) - outcome checks, traces, failure layers, safe retries, prompt injection, and enforced permissions
- * [Agents. A complete agent request, explained at every level](./Agents.%20A%20complete%20agent%20request%2C%20explained%20at%20every%20level/Readme.md) - a Python repair through context, tokens, transformer computation, tool execution, test feedback, and a checked answer
+ * [Agents. A complete agent request, explained at every level](./Agents.%20A%20complete%20agent%20request%2C%20explained%20at%20every%20level/Readme.md) - a Python repair through context, tokens, transformer computation, tool execution, test feedback, and a checked answer, plus which setting changes which level
 
 ### Supporting reading
 
