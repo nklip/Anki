@@ -37,7 +37,7 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
 
 ### Agents
 
- * [Agents. Tool calls](./Agents.%20Tool%20calls/Readme.md) - tool definitions, arguments, execution checks, matching results, and the MCP integration boundary
+ * [Agents. Tool calls](./Agents.%20Tool%20calls/Readme.md) - who runs a requested tool, tool definitions, validation vs permission checks, error results, call IDs for parallel calls, MCP as the shared tool protocol, and writing tool descriptions the model uses well
  * [Agents. Loop - act, observe, continue, stop](./Agents.%20Loop%20-%20act%2C%20observe%2C%20continue%2C%20stop/Readme.md) - act, observe, continue, and stop with Claude API stop reasons, verification, safe retries, turn and spending budgets, and fixed workflows
  * [Agents. Thinking levels](./Agents.%20Thinking%20levels/Readme.md) - reasoning effort, adaptive computation, reasoning tokens, cost, latency, and provider controls
  * [Agents. Context engineering for long-running agents](./Agents.%20Context%20engineering%20for%20long-running%20agents/Readme.md) - next-call inputs, retrieved evidence, compaction, saved notes, subagent handoffs, and reusable prefixes
