@@ -2,53 +2,44 @@
 
 <sub>[Back to Java](../Readme.md#content)</sub>
 
-**Java Persistence API (JPA) primary-key generation** uses `@GeneratedValue` for a simple entity ID. Jakarta Persistence 3.2 defines five strategies; `GenerationType.UUID` was introduced in Jakarta Persistence 3.1.
+**`GenerationType.UUID` was introduced in Jakarta Persistence 3.1; the Hibernate examples target Hibernate ORM 7.4.7.Final, which implements Jakarta Persistence 3.2.**
 
-The Hibernate-specific behavior and examples below target **Hibernate ORM 7.4.7.Final**, which implements Jakarta Persistence 3.2, except where a production example names its own release.
+**Every new entity needs a unique ID, and `@GeneratedValue` lets someone other than you create it.** Jakarta Persistence (JPA) offers five strategies, and you can also skip generation and assign the ID yourself. They differ in one question: **who creates the ID, and is it known before the row's `INSERT`?**
 
-The main question is: **who allocates the value, and is it known before the entity’s `INSERT`?**
+**Why this matters:** the answer decides whether Hibernate can send 1,000 new rows as a few batched statements or must send them one by one, whether your mapping works on MySQL, and whether two copies of your service can create IDs without colliding.
 
-This article first builds that mental model, then compares timing, Hibernate batching, sequence pooling, mappings, and common mistakes. The overview below groups the five generated strategies by who allocates the ID.
+**Running example:** a bookshop catalog service saves `Book` entities. Two copies of it, pods **M1** and **M2**, run in Kubernetes against one PostgreSQL database, and a nightly job imports 1,000 books. Each section asks what that import costs.
+
+The map groups the choices by who creates the value. Read each column top to bottom: the allocator, when the ID becomes known, and which Java types are portable.
 
 ![jpa-primary-key-strategy-map.svg](images/jpa-primary-key-strategy-map.svg)
 
-## Basic annotations
+[**Prerequisites:** Vocabulary](#prerequisites-vocabulary)
 
-`@Id` marks the attribute that identifies an entity. `@GeneratedValue` tells the **persistence provider**—for example, Hibernate—to generate it.
+**The five strategies and one alternative:**
 
-Portable JPA support is required only for **simple primary keys**. Do not expect `@GeneratedValue` to generate one part of an `@EmbeddedId`, an `@IdClass`, or a derived ID.
+1. [`AUTO`: the provider decides](#1-auto-the-provider-decides)
+2. [`IDENTITY`: the database numbers the row during `INSERT`](#2-identity-the-database-numbers-the-row-during-insert)
+3. [`SEQUENCE`: reserve IDs before the `INSERT`](#3-sequence-reserve-ids-before-the-insert)
+4. [`TABLE`: a counter row instead of a sequence](#4-table-a-counter-row-instead-of-a-sequence)
+5. [`UUID`: the provider makes the ID in Java](#5-uuid-the-provider-makes-the-id-in-java)
+6. [Application-assigned IDs](#6-application-assigned-ids)
 
-## Strategy comparison
+[**Advanced:** Choosing a strategy](#advanced-choosing-a-strategy)
 
-| Choice | Who allocates the ID? | Portable Java ID types | ID known relative to entity `INSERT` | Hibernate insert batching |
-|---|---|---|---|---|
-| `AUTO` | Provider chooses | `UUID`/`String`, or `long`/`int` and wrappers | Depends on chosen strategy | Depends |
-| `IDENTITY` | Database identity/auto-increment column | `long`, `int`, `Long`, `Integer` | **After** the row is inserted | Not available for those entity inserts |
-| `SEQUENCE` | Database sequence | Numeric types above | **Before** the row is inserted | Remains possible when configured |
-| `TABLE` | A row in a generator table | Numeric types above | **Before** the row is inserted | Remains possible, but allocation needs table coordination |
-| `UUID` | Persistence provider | `UUID` or `String` | **Before** the row is inserted | Remains possible when configured |
-| Assigned | Application code | A valid mapped ID type | Before `persist()` | No generator restriction; application owns uniqueness |
+## Prerequisites: Vocabulary
 
-“Batching remains possible” is not a promise that batching is enabled. Hibernate batching also depends on settings such as `hibernate.jdbc.batch_size` and on the rest of the mapping. Read each row of the timeline from left to right to compare when allocation and insertion happen.
+- **`@Id`** marks the field that identifies an entity. **`@GeneratedValue`** says the value is generated, and its `strategy` says how.
+- The **persistence provider** is the library that implements JPA, for example Hibernate. It turns `persist()` calls into SQL.
+- **Write-behind:** `persist()` does not run SQL at once. Hibernate queues the `INSERT` and sends it at **flush**, usually just before commit.
+- **JDBC batching:** sending many queued `INSERT`s in one round trip. Hibernate does this only when `hibernate.jdbc.batch_size` is set, so "batching possible" never means "batching on".
+- **Simple primary key:** a single `@Id` field. JPA only promises generation for simple keys, not for parts of an `@EmbeddedId`, an `@IdClass`, or a derived ID.
 
-![jpa-primary-key-timing.svg](images/jpa-primary-key-timing.svg)
+The key idea: if the ID must come back from the database *after* the `INSERT`, Hibernate cannot queue that `INSERT`, because it needs the ID now.
 
-## Database support for each real choice
+## 1. `AUTO`: the provider decides
 
-Database support has two layers: the engine must have the needed physical capability, and the persistence provider must know how to use it. The table covers common current engines—PostgreSQL 18, MySQL 8.4, current MariaDB, Oracle AI Database 26, SQL Server, H2 2.x, and SQLite 3. It is a capability comparison, not a provider certification list.
-
-| Choice | Databases with native or equivalent support | Databases without the exact native feature |
-|---|---|---|
-| `AUTO` | All listed databases, because the provider selects the physical strategy. With Hibernate 7.4, numeric `AUTO` uses a sequence on PostgreSQL, MariaDB, Oracle, SQL Server, and H2, but a table-backed allocator on MySQL and SQLite; `UUID` or `String` uses `UUID`. | No database guarantees one fixed `AUTO` result. The provider and dialect determine the choice. |
-| `IDENTITY` | <ul><li>PostgreSQL (<code>GENERATED ... AS IDENTITY</code>)</li><li>MySQL and MariaDB (<code>AUTO_INCREMENT</code>)</li><li>Oracle (<code>GENERATED ... AS IDENTITY</code>)</li><li>SQL Server (<code>IDENTITY</code>)</li><li>H2 (<code>GENERATED ... AS IDENTITY</code>)</li><li>SQLite through automatic <code>INTEGER PRIMARY KEY</code>/ROWID assignment</li></ul> | SQLite has equivalent generated-key behavior but no SQL-standard identity-column syntax; the provider’s SQLite dialect must bridge that difference. |
-| `SEQUENCE` | PostgreSQL, MariaDB, Oracle, SQL Server, and H2 have standalone sequence objects. | MySQL 8.4 and SQLite have no standalone sequence object. Hibernate’s `SequenceStyleGenerator` can substitute a generator table there, but that is provider emulation rather than native `SEQUENCE`; another provider may reject the mapping. |
-| `TABLE` | All listed databases can use a normal table as an ID allocator. | None lacks the basic capability. SQLite serializes writes at database level, so the allocator has coarser contention than a row-locking server database. |
-| `UUID` | All listed databases: JPA requires the provider to generate the UUID, so no database-side UUID generator or native UUID column type is required. | None of the listed databases is excluded; the provider maps the `UUID` or `String` ID to an appropriate column representation. |
-| Assigned | All listed databases, because application code supplies the value before `persist()`. | None; uniqueness is the application’s responsibility. |
-
-## `AUTO`: portable request, provider-specific result
-
-A bare `@GeneratedValue` uses `AUTO`.
+A bare `@GeneratedValue` means `AUTO`:
 
 ```java
 @Id
@@ -56,20 +47,13 @@ A bare `@GeneratedValue` uses `AUTO`.
 private Long id;
 ```
 
-Jakarta Persistence 3.2 defines the high-level decision:
+JPA only says that the provider "should pick an appropriate strategy for the particular database". A `UUID` or `String` ID behaves like `UUID`. For a numeric ID, Hibernate 7.4 uses its `SequenceStyleGenerator`: a real sequence when the database has sequences, and a table-backed counter when it does not, for example on MySQL.
 
-- `UUID` or `String` ID → behave like `UUID`.
-- `long`, `int`, `Long`, or `Integer` ID → the provider chooses `TABLE`, `SEQUENCE`, or `IDENTITY`.
+**Do not read `AUTO` as "auto-increment".** On PostgreSQL the import above would call a sequence named `book_seq`, not an identity column. If your DDL, migration scripts, or batching depend on the mechanism, name the strategy explicitly.
 
-The exact physical mechanism is provider-specific. In Hibernate ORM 7.4, numeric `AUTO` uses `SequenceStyleGenerator`: it uses a real sequence when the database supports sequences and a table-backed allocator otherwise. Therefore, **do not assume `AUTO` means auto-increment**.
+## 2. `IDENTITY`: the database numbers the row during `INSERT`
 
-Use `AUTO` when provider choice is acceptable. Name the strategy explicitly when schema behavior, batching, or migration scripts depend on it.
-
-## `IDENTITY`: the database generates the key during `INSERT`
-
-An **identity column** is a database column whose numeric value the **database generates automatically when a row is inserted**. It is commonly used for an `id`.
-
-For example, in PostgreSQL:
+An **identity column** is a column whose value the database fills in when a row is inserted, like MySQL's `AUTO_INCREMENT`:
 
 ```sql
 CREATE TABLE book (
@@ -78,314 +62,270 @@ CREATE TABLE book (
 );
 ```
 
-Insert books **without supplying an ID**:
-
-```sql
-INSERT INTO book (title) VALUES ('Dune');
-INSERT INTO book (title) VALUES ('Foundation');
-```
-
-An identity column is **not automatically a primary key**. In this example, the separate `PRIMARY KEY` declaration makes `id` the primary key and enforces uniqueness; `IDENTITY` alone does not guarantee uniqueness.
-
-The database must insert the row before it can return the key. This is a **post-insert** generator.
-
 ```java
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-
-@Entity
-public class Book {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    protected Book() {
-    }
-}
-```
-
-That timing has an important Hibernate consequence: Hibernate cannot use JDBC insert batching for entities whose IDs use `IDENTITY`. It may also need to insert earlier than it would with an ID known in advance.
-
-`IDENTITY` is a practical choice when an existing schema uses identity or auto-increment columns and the loss of Hibernate insert batching is acceptable. For example, a transaction that creates one support ticket has no group of ticket inserts to batch. The batching opportunity depends on how many compatible inserts can be grouped within a transaction, not on the application's total number of users.
-
-**One row per transaction is not a requirement.** `IDENTITY` also works when a transaction inserts many rows, but Hibernate executes those entity inserts individually. For bulk entity insertion, prefer `SEQUENCE` when the database supports it, so Hibernate can batch compatible inserts when batching is enabled.
-
-## `SEQUENCE`: get an ID before the entity row is inserted
-
-A **database sequence** is a database object that returns the next number whenever an application asks for it. It exists separately from the entity rows, so the application can obtain an ID **before inserting a row**.
-
-For example, create this shared sequence in PostgreSQL:
-
-```sql
-CREATE SEQUENCE book_seq
-    START WITH 1
-    INCREMENT BY 5;
-```
-
-`START WITH 1` makes the first value `1`. `INCREMENT BY 5` makes successive values `1, 6, 11, 16, …`. Each `nextval('book_seq')` call returns **one number**; it does not insert a book.
-
-Suppose the same Java service runs in two **Kubernetes** pods, **M1** and **M2**—two running instances. Both share `book_seq` and use this ID field mapping inside their `Book` entity:
-
-```java
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.SequenceGenerator;
-
 @Id
-@GeneratedValue(
-    strategy = GenerationType.SEQUENCE,
-    generator = "book_ids"
-)
+@GeneratedValue(strategy = GenerationType.IDENTITY)
+private Long id;
+```
+
+The ID does not exist until the row does. So `persist(book)` must run the `INSERT` immediately and read the generated key back: a **post-insert** generator.
+
+**What you observe:** Hibernate disables JDBC insert batching for these entities. The nightly import sends **1,000 separate `INSERT` statements**, one round trip each, even with `hibernate.jdbc.batch_size=50`.
+
+That cost is small when a transaction creates one row, such as one support ticket per request: there was nothing to batch anyway. `IDENTITY` still works for many rows per transaction; it just does not batch them. It is a fine choice for an existing schema built on auto-increment columns.
+
+## 3. `SEQUENCE`: reserve IDs before the `INSERT`
+
+A **database sequence** is a standalone counter object. Each `nextval()` call returns one new number and inserts nothing, so the ID is known **before** the row is written.
+
+```sql
+CREATE SEQUENCE book_seq START WITH 1 INCREMENT BY 5;
+```
+
+```java
+@Id
+@GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "book_ids")
 @SequenceGenerator(
     name = "book_ids",          // JPA generator name
-    sequenceName = "book_seq",  // physical database sequence
-    allocationSize = 5
+    sequenceName = "book_seq",  // database sequence
+    allocationSize = 5          // must match INCREMENT BY
 )
 private Long id;
 ```
 
-`allocationSize = 5` configures allocation in blocks of five IDs, matching the database increment in this example. The annotation's default is `50`; the allocation size does not specify how many rows one SQL `INSERT` contains.
-
-For the exact ranges below, set this Hibernate property in both pods:
+Calling the database once per ID would be slow, so Hibernate **pools**: one `nextval()` reserves a block of `allocationSize` IDs, which the pod then hands out locally. The default `allocationSize` is `50`; the example uses `5` to keep the numbers small. For the exact blocks below, both pods also set:
 
 ```properties
 hibernate.id.optimizer.pooled.preferred=pooled-lo
 ```
 
-This selects Hibernate's **`pooled-lo` optimizer**, which treats each returned sequence number as the **first ID in a local block**. The Java annotations alone do not select this optimizer; Hibernate ORM 7.4 otherwise defaults to `pooled`, which interprets the number as the upper end of a block.
+With **`pooled-lo`**, a returned number is the *first* ID of a block. Hibernate's default, `pooled`, treats it as the *last*; the blocks are just as safe, only the numbers differ.
 
-Read the sequence diagram from top to bottom, starting with the fresh `book_seq` above. M1 requests a value first and receives `1`, giving it IDs `1–5`. M2 requests the next value and receives `6`, giving it IDs `6–10`.
+Read the diagram top to bottom. M1 calls `nextval` and gets `1`, so it owns `1–5`. M2 calls next and gets `6`, so it owns `6–10`.
 
 ![jpa-sequence-allocation.svg](images/jpa-sequence-allocation.svg)
 
-The database allocates sequence values atomically, so concurrent requests receive distinct values. With the matching configuration above, the pods' ID blocks do not overlap. Each pod assigns IDs from its block locally; M2 does not wait for M1 to use all five IDs. ID order therefore need not match insertion order.
+The database hands out sequence values atomically, so the blocks never overlap and neither pod waits for the other. The import needs only about 200 `nextval` calls (20 with the default size of 50), and because every ID is known early, Hibernate keeps write-behind and can batch the 1,000 `INSERT`s.
 
-Pooling supplies **five entity IDs per sequence query**. Each entity still needs an `INSERT`. Because the ID is already known, Hibernate can keep **write-behind**—collecting SQL until flush—and batch compatible inserts when batching is enabled.
+**Two side effects to expect:**
 
-Do not treat generated IDs as gapless serial numbers. A rollback, a stopped application, or an unused pool can leave holes. The purpose of a primary key is stable uniqueness, not consecutive numbering.
+- **Gaps.** A rollback or a pod restart throws away unused IDs from its block. A primary key promises uniqueness, not a gapless count.
+- **Order.** M2 can save `6` before M1 saves `2`, so ID order is not insert order.
 
-## `TABLE`: emulate a sequence with a normal table
+## 4. `TABLE`: a counter row instead of a sequence
 
-**`TABLE` generates IDs using a shared counter stored in a row of an ordinary database table.** Hibernate locks that row, reads the counter, and updates it to reserve IDs. The generator table is separate from the table containing the entities; no native database sequence object is needed.
-
-For example, create a generator table and its counter row in PostgreSQL:
+`TABLE` imitates a sequence with an ordinary table. One row holds a counter; Hibernate locks it, reads it, and moves it forward to reserve a block.
 
 ```sql
 CREATE TABLE id_generator (
     segment_name VARCHAR(64) PRIMARY KEY,
     last_value BIGINT NOT NULL
 );
-
-INSERT INTO id_generator (segment_name, last_value)
-VALUES ('book', 0);
+INSERT INTO id_generator VALUES ('book', 0);
 ```
 
-`segment_name = 'book'` identifies the counter shared by both pods for book IDs. With the Hibernate configuration below, `last_value` stores the **highest reserved ID**, not the number of books already inserted. Starting at `0` allows the first reserved block to be `1–5`.
-
-Both pods use this ID field mapping inside their `Book` entity:
-
 ```java
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.TableGenerator;
-
 @Id
-@GeneratedValue(
-    strategy = GenerationType.TABLE,
-    generator = "book_table_ids"
-)
+@GeneratedValue(strategy = GenerationType.TABLE, generator = "book_table_ids")
 @TableGenerator(
     name = "book_table_ids",
     table = "id_generator",
     pkColumnName = "segment_name",
     valueColumnName = "last_value",
     pkColumnValue = "book",
-    initialValue = 0,
     allocationSize = 5
 )
 private Long id;
 ```
 
-For this Hibernate ORM 7.4 example, use these properties in both pods:
+With `pooled-lo` and Hibernate's default of storing the **last reserved** value, the counter moves `0 → 5 → 10`, reserving `1–5`, then `6–10`.
 
-```properties
-hibernate.id.optimizer.pooled.preferred=pooled-lo
-hibernate.id.generator.stored_last_used=true
-```
-
-`pooled-lo` selects the same block-allocation algorithm as in the sequence example. `stored_last_used=true` makes the table store the last reserved value; this is Hibernate's default storage mode. Together with `allocationSize = 5`, these settings make the counter advance **`0 → 5 → 10`**, reserving IDs **`1–5`**, then **`6–10`**.
-
-Read the sequence diagram from top to bottom. M1 and M2 try to reserve IDs from the same `'book'` row. `SELECT … FOR UPDATE` reads and locks that row, so M2 must wait while M1 holds the lock. Hibernate commits each reservation in a **separate, short allocation transaction**, releasing the lock before the pod uses its ID block for entity inserts.
+Read the diagram top to bottom. M1 runs `SELECT … FOR UPDATE` and locks the `'book'` row. M2's `SELECT` waits. M1 writes `5` and commits a short, **separate allocation transaction**, which releases the lock; only then does M2 read `5` and reserve `6–10`. The bottom panel shows the same two reservations with a native sequence: no lock, no extra commit.
 
 ![jpa-table-allocation.svg](images/jpa-table-allocation.svg)
 
-The difference from a native database sequence is the work needed to reserve each block:
+M2 waits only for M1's allocation commit, not for M1's books. Like `SEQUENCE`, IDs are known before the `INSERT`, so batching stays possible. The price is a locked read, an update, and a commit per block, and every pod queues on the same row. Use `TABLE` only when you need a numeric, database-coordinated counter and the database has no sequences.
 
-- **Native `SEQUENCE`:** PostgreSQL's `nextval('book_seq')` allocates a value atomically. Hibernate does not issue a separate locked read and update of a generator-table row.
-- **`TABLE`:** Hibernate performs a locked read and an update, then commits the allocation transaction. Pods using the same counter row may wait for that lock, adding SQL work and contention. Pooling reduces how often they need a new reservation.
-- **Both:** pods can assign IDs from their reserved blocks independently. IDs are known before the entity `INSERT`, and Hibernate can batch compatible entity inserts when batching is enabled.
+## 5. `UUID`: the provider makes the ID in Java
 
-M2 waits for M1's **allocation commit**, not for M1 to insert all five books or commit its business transaction. If M1 later rolls back its book inserts, the reserved IDs remain consumed, so gaps are possible.
-
-Use it mainly when sequence-like behavior is required but a native sequence is unavailable. Remember that Hibernate may choose a table-backed allocator for numeric `AUTO` on such a database.
-
-## `UUID`: provider-generated, database-independent identity
-
-**A universally unique identifier (UUID) is a 128-bit identifier. `GenerationType.UUID` makes the persistence provider responsible for creating it.** With Hibernate, generation happens in the Java process before the entity's `INSERT`; it needs no database sequence, auto-increment column, or database UUID function.
-
-Modern, portable ID field mapping inside an entity:
+A **UUID** is a 128-bit identifier designed so that independent machines can create values without asking each other. With `GenerationType.UUID`, the provider creates it in the Java process:
 
 ```java
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import java.util.UUID;
-
 @Id
 @GeneratedValue(strategy = GenerationType.UUID)
 private UUID id;
 ```
 
-The practical benefit is that the provider can allocate record IDs before insertion without a shared database counter. Hibernate insert batching remains possible when configured. **Having an ID does not mean the transaction has committed**; saving the record still requires a database.
+No sequence, no identity column, no database function, no round trip. M1 and M2 create IDs with no coordination, and the import can batch its inserts. Having an ID does not mean the row is saved; that still happens at flush and commit.
 
-The provider generates an RFC 4122 UUID. Jakarta Persistence intentionally does **not** require one UUID version, so portable code must not assume random, time-based, or time-ordered values.
-
-Hibernate ORM 7.4 defaults its `@UuidGenerator` to random UUID version 4. It also exposes Hibernate-specific styles, including an incubating version 7 style. Alternative ID field mapping:
+JPA does **not** promise a UUID version. Hibernate 7.4 generates random version 4 by default. If you want time-ordered values, which keep new rows near the end of a B-tree index, Hibernate offers an incubating version 7 style:
 
 ```java
-import java.util.UUID;
-import org.hibernate.annotations.UuidGenerator;
-
 @Id
 @GeneratedValue
 @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
 private UUID id;
 ```
 
-Use the version 7 mapping only when depending on Hibernate ORM 7.4 and its incubating API is acceptable. Prefer a native UUID or 16-byte database type when available instead of storing the textual 36-character form merely for display convenience.
+Store UUIDs in a native `uuid` or 16-byte column when the database has one, rather than as 36 characters of text.
 
-### **Production example: Apache Airflow 3 (outside Java)**
+## 6. Application-assigned IDs
 
-This example uses **Python/SQLAlchemy**. In **Airflow 3.0.0**, `DagVersion` stores versions of workflow definitions. Its SQLAlchemy mapping contains this Python field declaration:
-
-```python
-id = Column(UUIDType(binary=False), primary_key=True, default=uuid6.uuid7)
-```
-
-`DagVersion.write_dag()` creates the record without supplying an ID and adds it to the SQLAlchemy session. When preparing the `INSERT`, SQLAlchemy invokes the Python function `uuid6.uuid7` and sends the generated UUIDv7 as the primary-key value. The declaration passes the function without calling it, so SQLAlchemy can generate a value for each inserted record that lacks an ID.
-
-This demonstrates **provider-generated, database-independent UUID identity outside JPA**: SQLAlchemy performs generation in the Python process, with no database-side UUID function or sequence. The database still stores and enforces the primary key. This example uses Python/SQLAlchemy rather than Java's `GenerationType.UUID` annotation.
-
-## Application-assigned IDs
-
-**Application-assigned means application code supplies the ID before `persist()`.** The value can still be a UUID; the difference is who creates it and when it becomes available. Omit `@GeneratedValue` for this mapping.
-
-For example, this entity-field fragment assigns an ID when a Java object is constructed:
+Leave out `@GeneratedValue` and set the ID yourself before `persist()`:
 
 ```java
-import jakarta.persistence.Id;
-import java.util.UUID;
-
 @Id
 private UUID id = UUID.randomUUID();
 ```
 
-Assigned IDs also fit an import that must preserve a source system's stable, unique identifiers. They do not have to be UUIDs: the application can supply another valid mapped ID type.
+**Why real systems do this:** the ID exists before any database call. Code can link objects, publish an event, or return the ID to a caller immediately; inserts can be batched; and one code path works on every database. The cost is that **you** own uniqueness: keep the primary-key constraint as the safety net.
 
-**Production details:** UUID collisions are extremely unlikely with a sound random generator, but they are not mathematically impossible; keep the database primary-key constraint. Application code owns ID assignment and must distinguish new entities from existing ones.
+**Three Java systems that assign keys before the `INSERT`:**
 
-**Why real systems do this:** assigning the key in Java is not a workaround for a missing generator. Under load it buys four things:
+- **Keycloak 26** (identity server, JPA): `RealmEntity` maps `@Id String id` with no generator. `createRealm` builds the ID with `UUID.randomUUID().toString()`, calls `setId`, then `em.persist(realm)`.
+- **Camunda 7.22** (workflow engine): starting a process writes a graph of rows that reference each other: instance, executions, tasks, variables. `DbIdGenerator` gives every row an ID from a block it reserved earlier through a counter row, the `TABLE` idea run by the application, so the whole graph can be flushed in batches.
+- **Apache ShardingSphere 5.5** (sharding layer): one logical table spans many databases, so per-database `AUTO_INCREMENT` would repeat numbers. Its snowflake generator builds a 64-bit `Long` from a timestamp, a worker ID, and a per-millisecond counter, before routing, because the key may decide which database gets the row.
 
-- **The ID exists before any database round trip.** Code can link an object graph, publish an event, log the identifier, or return it to a caller without waiting for a flush.
-- **Insert batching stays available.** Like `SEQUENCE` and `UUID`, an assigned key avoids the post-insert round trip that blocks batching for `IDENTITY`.
-- **One code path serves every database.** There is no sequence or identity DDL to port and no dialect-specific generator behavior to test.
-- **A retried insert stays safe.** Resending the same key collides with the primary-key constraint instead of creating a second row.
+## Advanced: Choosing a strategy
 
-The cost is that the application owns uniqueness. That means either a key wide enough to make collisions negligible, or coordinated generation that gives each writer its own ID space.
+The timing diagram puts the strategies side by side. Read each row left to right and compare where "ID known" sits against "INSERT".
 
-**The three Java systems below store entities in relational databases and assign the key before the `INSERT`.** Keycloak maps them with JPA; Camunda and ShardingSphere use their own persistence layers, but the decision is the same one this section teaches.
+![jpa-primary-key-timing.svg](images/jpa-primary-key-timing.svg)
 
-### **Production example: Keycloak 26.0.0 — assigned IDs through JPA**
+| Choice | Who creates the ID | Known before `INSERT`? | Hibernate insert batching | Cost of the 1,000-book import |
+|---|---|---|---|---|
+| `IDENTITY` | Database, during `INSERT` | No | Disabled | 1,000 single `INSERT`s |
+| `SEQUENCE` | Database sequence, pooled | Yes | Possible | About 20 `nextval` calls + batched `INSERT`s |
+| `TABLE` | Locked counter row, pooled | Yes | Possible | About 20 locked reservations + batched `INSERT`s |
+| `UUID` | Provider, in Java | Yes | Possible | Batched `INSERT`s only |
+| Assigned | Your code | Yes | Possible | Batched `INSERT`s only |
 
-**Keycloak** is an identity provider that persists realms, clients, and users through Hibernate. Its `RealmEntity` maps the key with no generator, shown here without the annotations that do not concern identity:
+(The `SEQUENCE` and `TABLE` costs assume the default `allocationSize` of 50.)
 
-```java
-@Id
-@Column(name = "ID", length = 36)
-protected String id;
-```
+**Database support:** identity columns exist in PostgreSQL, MySQL, MariaDB, Oracle, SQL Server, and H2. Native sequences exist in PostgreSQL, MariaDB, Oracle, SQL Server, and H2, but **not in MySQL**; there Hibernate substitutes a table, and another provider may reject the mapping. `TABLE`, `UUID`, and assigned IDs work everywhere.
 
-`JpaRealmProvider.createRealm(String name)` calls `KeycloakModelUtils.generateId()`, which returns `UUID.randomUUID().toString()`. It then calls `realm.setId(id)` before `em.persist(realm)`. That is exactly the mapping this section teaches: `@Id` without `@GeneratedValue`. One code path serves every database Keycloak supports, and the realm's ID is already available for the creation event published in the same method.
+**Rules of thumb:**
 
-### **Production example: Camunda 7.22.0 — every row keyed before the flush**
+- **`SEQUENCE`** when the database has sequences and bulk inserts matter. A good default for numeric keys.
+- **`IDENTITY`** for existing auto-increment schemas and one-row-per-transaction workloads.
+- **`UUID` or assigned** when many writers, services, or shards need IDs with no shared counter.
+- **`TABLE`** only as a fallback when there are no sequences.
+- **`AUTO`** only when any of these is acceptable.
 
-**Camunda** is a workflow engine that keeps its state only in relational databases. `DbEntityManager.insert()` calls `ensureHasId()`, which assigns `idGenerator.getNextId()` to any entity that still has no ID, before the row is queued for writing. The default `DbIdGenerator` serves IDs from a block it reserved earlier, so no individual row waits for a database round trip. That block comes from a counter row in Camunda's own schema, which `GetNextIdBlockCmd` reads and advances: this is the `TABLE` idea run by the application, and the engine rather than a persistence provider decides each entity's key.
+**Common mistakes:**
 
-This matters because one API call creates a graph of rows: a process instance, its executions, its tasks, its variables, and its history entries. Those rows reference each other by ID, so every ID must exist before any of them is written. The engine can then flush the whole graph as batched inserts.
+- Expecting `IDENTITY` inserts to batch.
+- Setting `allocationSize` different from the sequence's `INCREMENT BY`. By default Hibernate refuses to start with a `MappingException`; if that check is turned off, two pods can hand out the same IDs.
+- Reusing a generator name by accident: generator names are global in a persistence unit.
+- Treating generated IDs as gapless invoice numbers.
+- Assuming `GenerationType.UUID` means version 4 or version 7.
 
-### **Production example: Apache ShardingSphere 5.5.1 — a key no single database can assign**
+## Check your understanding
 
-**ShardingSphere** spreads one logical table across many physical databases. Its `SnowflakeKeyGenerateAlgorithm` returns `Long` keys built in the JVM from a timestamp, a worker ID, and a per-millisecond sequence.
+1. Why can't Hibernate batch an `INSERT` whose ID comes from the database during that `INSERT`?
 
-Per-shard `AUTO_INCREMENT` would hand out the same numbers on every shard, so no single database can own the key. The key must also exist **before routing**, because the sharding rule may use it to choose the target database. The 64-bit result is half the width of a UUID and increases over time, so new rows append to one end of the index instead of scattering across it.
+   <details>
+   <summary>Answer</summary>
 
-## How to choose
+   Batching relies on write-behind: queue the `INSERT` and send it later. A post-insert ID is needed now, so Hibernate must run the `INSERT` immediately to read the key back.
 
-- Choose `SEQUENCE` when the database supports sequences and write-behind or batch inserts matter.
-- Choose `IDENTITY` when mapping identity or auto-increment columns and the loss of Hibernate insert batching is acceptable for the workload.
-- Choose `UUID` or an assigned distributed ID when independent writers need IDs without a shared database sequence.
-- Choose `TABLE` only when you need a database-coordinated numeric allocator without native sequence support.
-- Choose `AUTO` only when letting the provider and database decide is genuinely acceptable.
+   </details>
 
-## Common mistakes
+2. You write a bare `@GeneratedValue Long id` and deploy on PostgreSQL. Will Hibernate 7.4 use an auto-increment column?
 
-- Assuming `AUTO` has the same physical behavior on every provider and database.
-- Expecting Hibernate to batch entity inserts that use `IDENTITY`.
-- Setting `allocationSize` without aligning database DDL and the provider’s optimizer expectations.
-- Reusing a generator name accidentally: JPA generator names are global within a persistence unit.
-- Requiring generated keys to be gapless or using them as legally meaningful document numbers.
-- Assuming `GenerationType.UUID` promises UUIDv4 or UUIDv7.
-- Applying `@GeneratedValue` to a composite or derived key and expecting portable behavior.
+   <details>
+   <summary>Answer</summary>
+
+   No. Numeric `AUTO` uses `SequenceStyleGenerator`, which uses a sequence on PostgreSQL and a table-backed counter on databases without sequences.
+
+   </details>
+
+3. The 1,000-book import uses `IDENTITY` and `hibernate.jdbc.batch_size=50`. How many `INSERT` statements reach the database?
+
+   <details>
+   <summary>Answer</summary>
+
+   1,000. Hibernate disables insert batching for entities with `IDENTITY` IDs.
+
+   </details>
+
+4. With `pooled-lo` and `allocationSize = 5`, M1's `nextval` returns `1` and M2's returns `6`. Which IDs does each pod own, and does M2 wait for M1 to use its block?
+
+   <details>
+   <summary>Answer</summary>
+
+   M1 owns `1–5`, M2 owns `6–10`. M2 does not wait; each pod hands out its block locally.
+
+   </details>
+
+5. Why might the `book` table end up with IDs `1, 2, 6, 7, 11` and no `3`?
+
+   <details>
+   <summary>Answer</summary>
+
+   Pooled IDs that were never used are lost when a transaction rolls back or a pod restarts. Primary keys guarantee uniqueness, not a gapless sequence.
+
+   </details>
+
+6. In the `TABLE` example, what exactly does M2 wait for: M1's books, or something shorter?
+
+   <details>
+   <summary>Answer</summary>
+
+   Something shorter: M1's separate allocation transaction, which locks the counter row, updates it, and commits. M1's book inserts happen later.
+
+   </details>
+
+7. Why is `TABLE` usually slower than `SEQUENCE` when both reserve blocks of 50?
+
+   <details>
+   <summary>Answer</summary>
+
+   Each `TABLE` reservation is a locked read, an update, and a commit on one shared row, so pods queue on that lock. A sequence's `nextval` is a single atomic call.
+
+   </details>
+
+8. Your team relies on `GenerationType.UUID` producing time-ordered IDs. Is that safe?
+
+   <details>
+   <summary>Answer</summary>
+
+   No. JPA does not specify a UUID version, and Hibernate 7.4 defaults to random version 4. Time-ordered IDs need Hibernate's `@UuidGenerator(style = VERSION_7)`, an incubating API.
+
+   </details>
+
+9. Camunda creates a process instance, its tasks, and its variables in one call. Why does it assign every ID itself before flushing?
+
+   <details>
+   <summary>Answer</summary>
+
+   The rows reference each other by ID, so every ID must exist before any row is written. Knowing them all up front also lets the engine flush the graph as batched inserts.
+
+   </details>
+
+10. A service runs on MySQL, needs numeric keys, and imports large files. Why is `SEQUENCE` not a native option, and what happens if you map it anyway with Hibernate?
+
+    <details>
+    <summary>Answer</summary>
+
+    MySQL has no sequence objects. Hibernate's `SequenceStyleGenerator` quietly uses a table instead, which works but brings `TABLE`'s locking cost; another provider may reject the mapping.
+
+    </details>
 
 # Sources
 
 - [Jakarta Persistence 3.1 — introduction of UUID generation](https://jakarta.ee/specifications/persistence/3.1/)
-- [Jakarta Persistence 3.2 — `GeneratedValue`](https://jakarta.ee/specifications/persistence/3.2/apidocs/jakarta.persistence/jakarta/persistence/generatedvalue)
 - [Jakarta Persistence 3.2 — `GenerationType`](https://jakarta.ee/specifications/persistence/3.2/apidocs/jakarta.persistence/jakarta/persistence/generationtype)
 - [Jakarta Persistence 3.2 — `SequenceGenerator`](https://jakarta.ee/specifications/persistence/3.2/apidocs/jakarta.persistence/jakarta/persistence/sequencegenerator)
 - [Jakarta Persistence 3.2 — `TableGenerator`](https://jakarta.ee/specifications/persistence/3.2/apidocs/jakarta.persistence/jakarta/persistence/tablegenerator)
-- [Hibernate ORM 7.4 — releases and Jakarta Persistence compatibility](https://hibernate.org/orm/releases/7.4/)
 - [Hibernate ORM 7.4 User Guide — identifiers and generators](https://docs.hibernate.org/orm/7.4/userguide/html_single/#identifiers-generators)
-- [Hibernate ORM 7.4 — preferred pooled optimizer setting](https://docs.hibernate.org/orm/7.4/javadocs/org/hibernate/cfg/MappingSettings.html#PREFERRED_POOLED_OPTIMIZER)
-- [Hibernate ORM 7.4 — generator-table value storage setting](https://docs.hibernate.org/orm/7.4/javadocs/org/hibernate/cfg/MappingSettings.html#TABLE_GENERATOR_STORE_LAST_USED)
-- [Hibernate ORM 7.4.7 source — table generator allocation](https://github.com/hibernate/hibernate-orm/blob/7.4.7/hibernate-core/src/main/java/org/hibernate/id/enhanced/TableGenerator.java)
-- [Hibernate ORM 7.4.7 source — separate JDBC allocation transactions](https://github.com/hibernate/hibernate-orm/blob/7.4.7/hibernate-core/src/main/java/org/hibernate/resource/transaction/backend/jdbc/internal/JdbcIsolationDelegate.java)
+- [Hibernate ORM 7.4 — pooled optimizer and table-generator settings](https://docs.hibernate.org/orm/7.4/javadocs/org/hibernate/cfg/MappingSettings.html)
 - [Hibernate ORM 7.4 API — `UuidGenerator.Style`](https://docs.hibernate.org/orm/7.4/javadocs/org/hibernate/annotations/UuidGenerator.Style.html)
-- [Apache Airflow 3.0.0 source — UUIDv7 primary-key default and workflow-version persistence](https://github.com/apache/airflow/blob/3.0.0/airflow-core/src/airflow/models/dag_version.py)
-- [SQLAlchemy 2.0 documentation — Python defaults invoked before sending data to the database](https://docs.sqlalchemy.org/en/20/core/defaults.html#python-executed-functions)
-- [Keycloak 26.0.0 source — realm key mapped with `@Id` and no generator](https://github.com/keycloak/keycloak/blob/26.0.0/model/jpa/src/main/java/org/keycloak/models/jpa/entities/RealmEntity.java)
 - [Keycloak 26.0.0 source — assigning the realm ID before `persist`](https://github.com/keycloak/keycloak/blob/26.0.0/model/jpa/src/main/java/org/keycloak/models/jpa/JpaRealmProvider.java)
-- [Keycloak 26.0.0 source — `generateId()` returns a UUID string](https://github.com/keycloak/keycloak/blob/26.0.0/server-spi-private/src/main/java/org/keycloak/models/utils/KeycloakModelUtils.java)
-- [Camunda 7.22.0 source — assigning an entity ID before the row is written](https://github.com/camunda/camunda-bpm-platform/blob/7.22.0/engine/src/main/java/org/camunda/bpm/engine/impl/db/entitymanager/DbEntityManager.java)
 - [Camunda 7.22.0 source — block-based ID generator](https://github.com/camunda/camunda-bpm-platform/blob/7.22.0/engine/src/main/java/org/camunda/bpm/engine/impl/db/DbIdGenerator.java)
 - [Apache ShardingSphere 5.5.1 source — snowflake key generation](https://github.com/apache/shardingsphere/blob/5.5.1/infra/algorithm/type/key-generator/type/snowflake/src/main/java/org/apache/shardingsphere/infra/algorithm/keygen/snowflake/SnowflakeKeyGenerateAlgorithm.java)
-- [Java SE 25 API — `UUID.randomUUID()` creates a version 4 UUID](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html)
-- [RFC 9562 — UUID format, distributed generation, and collision resistance](https://www.rfc-editor.org/rfc/rfc9562.html)
-- [PostgreSQL 18 documentation — Identity columns](https://www.postgresql.org/docs/18/ddl-identity-columns.html)
-- [PostgreSQL 18 documentation — `CREATE SEQUENCE`](https://www.postgresql.org/docs/18/sql-createsequence.html)
-- [PostgreSQL 18 documentation — sequence functions and concurrent allocation](https://www.postgresql.org/docs/18/functions-sequence.html)
-- [PostgreSQL 18 documentation — row locks and `SELECT FOR UPDATE`](https://www.postgresql.org/docs/18/explicit-locking.html#LOCKING-ROWS)
-- [MySQL 8.4 Reference Manual — `AUTO_INCREMENT`](https://dev.mysql.com/doc/refman/8.4/en/create-table.html)
-- [MariaDB documentation — `AUTO_INCREMENT`](https://mariadb.com/docs/server/reference/data-types/auto_increment)
-- [MariaDB documentation — Sequence objects](https://mariadb.com/docs/server/reference/sql-structure/sequences/sequence-overview)
-- [Oracle AI Database 26 documentation — Identity columns](https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-TABLE.html#GUID-B436EC8F-54F0-4C99-9DB8-7D2528A846F1)
-- [Oracle AI Database 26 documentation — `CREATE SEQUENCE`](https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-SEQUENCE.html)
-- [SQL Server documentation — `IDENTITY` property](https://learn.microsoft.com/en-us/sql/t-sql/statements/create-table-transact-sql-identity-property)
-- [SQL Server documentation — `CREATE SEQUENCE`](https://learn.microsoft.com/en-us/sql/t-sql/statements/create-sequence-transact-sql)
-- [H2 documentation — Identity columns and `CREATE SEQUENCE`](https://h2database.github.io/html/commands.html)
-- [SQLite documentation — ROWID and `AUTOINCREMENT`](https://www.sqlite.org/autoinc.html)
-- [SQLite documentation — isolation and serialized writes](https://www.sqlite.org/isolation.html)
+- [RFC 9562 — UUID format and versions](https://www.rfc-editor.org/rfc/rfc9562.html)
+- [PostgreSQL 18 — Identity columns](https://www.postgresql.org/docs/18/ddl-identity-columns.html)
+- [PostgreSQL 18 — `CREATE SEQUENCE`](https://www.postgresql.org/docs/18/sql-createsequence.html)
+- [PostgreSQL 18 — row locks and `SELECT FOR UPDATE`](https://www.postgresql.org/docs/18/explicit-locking.html#LOCKING-ROWS)
+- [MySQL 8.4 — `AUTO_INCREMENT`](https://dev.mysql.com/doc/refman/8.4/en/create-table.html)
