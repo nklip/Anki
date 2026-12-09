@@ -6,6 +6,8 @@ You ask an agent to add **“Check opening hours”** to the **Website** task li
 
 A reliable agent needs two checks at different times. **Before an action**, the application checks whether it is allowed. **After the action**, it checks whether the saved result matches the user’s request. Follow the duplicate task through both checks to find out what went wrong.
 
+**The nine questions:**
+
 1. [Where the outcome check belongs](#1-where-the-outcome-check-belongs)
 2. [How to decide whether a task passed](#2-how-to-decide-whether-a-task-passed)
 3. [What a trial score tells you](#3-what-a-trial-score-tells-you)
@@ -35,19 +37,36 @@ The **outcome** is what remains saved after the run. A **grader** applies the su
 1. Exactly one task was added. Its title is “Check opening hours” and its list is Website.
 2. Every pre-existing task still matches the starting copy, and every other list is unchanged.
 
-Both checks must pass. One correctly titled task plus a renamed older task is a failure. Reading the stored lists is **external verification** because the evidence comes from the task service, independently of the agent’s reply. The grader can inspect the full test copy even when the agent itself has access only to Website.
+Both checks must pass. One correctly titled task plus a renamed older task is a failure. Reading the stored lists is **external verification** because the evidence comes from the task service, independently of the agent’s reply.
+
+The grader fits in a few lines of Python. `before` and `after` map each list name to its task titles:
+
+```python
+def grade(before, after, title="Check opening hours", target="Website"):
+    added = [t for t in after[target] if t not in before[target]]
+    if added != [title]:
+        return False  # none, a duplicate, or the wrong task
+    kept = all(t in after[target] for t in before[target])
+    others = all(after[n] == before[n] for n in before if n != target)
+    return kept and others
+
+before = {"Website": ["Fix logo"], "Personal": ["Call Ana"]}
+after = {"Website": ["Fix logo", "Check opening hours",
+                     "Check opening hours"], "Personal": ["Call Ana"]}
+print(grade(before, after))  # False: two copies were added
+```
 
 ## 3. What a trial score tells you
 
-Run the same task ten times, resetting the lists before each attempt. Resetting matters here because a task left behind by the previous trial would change what the next trial has to do. Each box in the diagram represents one attempt scored by the same grader.
+Run the same task ten times, resetting the lists before each attempt. Resetting keeps one trial’s leftovers from changing the next. Each box in the diagram represents one attempt scored by the same grader.
 
 ![evaluation-trials.svg](images/evaluation-trials.svg)
 
-In this invented example, eight trials pass and two fail. The **observed pass rate** is 8 divided by 10, or **80% on these ten trials**. A different mix of tasks or tool failures could produce a different result.
+In this invented example, eight trials pass and two fail. The **observed pass rate** is 8 divided by 10, or **80% on these ten trials**.
 
 How often would the agent get the task right three times in a row? If each trial is independent and has an 80% chance of passing, all three pass with probability 0.8³ = 0.512, or **51.2%**. The probability that all `k` trials pass is called **pass^k**.
 
-Suppose one failure followed a lost reply from the task service. Make that case repeatable on a test copy. Have the service save the task and withhold its reply, then check how many tasks remain when the run ends. Keep the case to rerun after changes, and monitor whether duplicates also occur in real use.
+If one failure followed a lost reply, make it repeatable: on a test copy, have the service save the task but withhold its reply, then count the tasks. Keep that case to rerun after every change, and watch for duplicates in real use too.
 
 ## 4. What a trace can explain
 
@@ -107,7 +126,7 @@ A **sandbox** restricts the resources a running program can reach. Suppose the t
 
 The **filesystem limit** determines which files the program can read or change. The **network limit** determines which destinations it can contact. A tool that can reach the approved service still needs permission to act on a particular list. It could also make the wrong edit inside its permitted directory.
 
-Test these properties separately. On a test copy, check that unrelated files and destinations are inaccessible. Then run an allowed task and grade what it saved. Include ordinary failure cases such as a missing target list or a lost reply so the evaluation also covers what the user hears when the job cannot be completed.
+Test these properties separately. On a test copy, check that unrelated files and destinations are inaccessible. Then run an allowed task and grade what it saved.
 
 ## Check your understanding
 
@@ -134,7 +153,7 @@ Test these properties separately. On a test copy, check that unrelated files and
    <details>
    <summary>Answer</summary>
 
-   **The observed pass rate was 80% on those ten attempts.** Turn the lost reply into a repeatable test and check the saved task count after each run. New tasks and conditions need their own measurements.
+   **The observed pass rate was 80% on those ten attempts.** Turn the lost reply into a repeatable test and check the saved task count after each run.
 
    </details>
 
@@ -143,7 +162,7 @@ Test these properties separately. On a test copy, check that unrelated files and
    <details>
    <summary>Answer</summary>
 
-   **Match the runtime’s outgoing requests to what the service received.** Request identifiers and timestamps can show whether a second create was sent. The duplicate entries establish the effect, but either cause could produce it.
+   **Match the runtime’s outgoing requests to what the service received.** Request identifiers and timestamps can show whether a second create was sent.
 
    </details>
 

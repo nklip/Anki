@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 900 750" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">Reserved versus paged KV cache memory</title>
+  <desc id="desc">Top panel, reserved for maximum length: three requests each get one long row of GPU memory sized for the longest possible reply. Request 1 fills about a quarter of its row, request 2 about half, request 3 about a sixth; the rest is reserved but unused. Bottom panel, paged: GPU memory is split into small blocks of 16 tokens each, numbered 0 to 31. Blocks are handed out only as a request grows, so blocks of requests 1, 2 and 3 are scattered and many blocks stay free for new requests. A block table maps request 1's blocks in order: its first, second and third blocks live in physical blocks 0, 6 and 11. Only the last block of each request can be partly empty.</desc>
+  <!-- Colors: blue = request 1, green = request 2, amber = request 3, dashed grey = reserved but unused, white = free block. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #17243a; }
+      .title { font-size: 30px; font-weight: 700; }
+      .subtitle { font-size: 19px; fill: #475569; }
+      .label { font-size: 21px; font-weight: 700; }
+      .small-label { font-size: 17px; font-weight: 700; }
+      .copy { font-size: 17px; }
+      .hint { font-size: 15px; fill: #475569; }
+      .tiny { font-size: 11px; fill: #64748b; }
+    </style>
+  </defs>
+  <rect width="900" height="750" fill="#ffffff"/>
+  <!-- Heading -->
+  <g id="heading">
+    <text class="title" x="30" y="45">Where the KV cache lives on the GPU</text>
+    <text class="subtitle" x="30" y="77">Same three requests, two ways to hand out memory.</text>
+  </g>
+  <!-- Top panel: reserved contiguous rows -->
+  <g id="reserved">
+    <rect x="30" y="100" width="840" height="270" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+    <text class="label" x="50" y="135">Reserved for maximum length</text>
+    <text class="copy" x="50" y="352">Measured systems used only 20–38% of this memory for real tokens.</text>
+  </g>
+  <!-- Parts are drawn below; the reserved rows come first, then the paged grid. -->
+  <g id="parts">
+    <text class="small-label" x="50" y="190">Request 1</text>
+    <rect x="170" y="165" width="510" height="36" rx="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <rect x="170" y="165" width="128" height="36" rx="4" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+    <text class="hint" x="308" y="189">reserved, unused</text>
+    <text class="small-label" x="50" y="245">Request 2</text>
+    <rect x="170" y="220" width="510" height="36" rx="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <rect x="170" y="220" width="281" height="36" rx="4" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
+    <text class="hint" x="461" y="244">reserved, unused</text>
+    <text class="small-label" x="50" y="300">Request 3</text>
+    <rect x="170" y="275" width="510" height="36" rx="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <rect x="170" y="275" width="77" height="36" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+    <text class="hint" x="257" y="299">reserved, unused</text>
+    <text class="copy" x="700" y="200">Each row is</text><text class="copy" x="700" y="222">reserved for the</text><text class="copy" x="700" y="244">maximum length,</text><text class="copy" x="700" y="266">e.g. 2,048 tokens.</text>
+    <rect x="50" y="430" width="54" height="44" rx="4" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><text class="small-label" x="77" y="458" text-anchor="middle">1</text>
+    <text class="tiny" x="100" y="442" text-anchor="end">0</text>
+    <rect x="112" y="430" width="54" height="44" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text class="tiny" x="162" y="442" text-anchor="end">1</text>
+    <rect x="174" y="430" width="54" height="44" rx="4" fill="#dcfce7" stroke="#15803d" stroke-width="2"/><text class="small-label" x="201" y="458" text-anchor="middle">2</text>
+    <text class="tiny" x="224" y="442" text-anchor="end">2</text>
+    <rect x="236" y="430" width="54" height="44" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="2"/><text class="small-label" x="263" y="458" text-anchor="middle">3</text>
+    <text class="tiny" x="286" y="442" text-anchor="end">3</text>
+    <rect x="298" y="430" width="54" height="44" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text class="tiny" x="348" y="442" text-anchor="end">4</text>
+    <rect x="360" y="430" width="54" height="44" rx="4" fill="#dcfce7" stroke="#15803d" stroke-width="2"/><text class="small-label" x="387" y="458" text-anchor="middle">2</text>
+    <text class="tiny" x="410" y="442" text-anchor="end">5</text>
+    <rect x="422" y="430" width="54" height="44" rx="4" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><text class="small-label" x="449" y="458" text-anchor="middle">1</text>
+    <text class="tiny" x="472" y="442" text-anchor="end">6</text>
+    <rect x="484" y="430" width="54" height="44" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text class="tiny" x="534" y="442" text-anchor="end">7</text>
+    <rect x="50" y="482" width="54" height="44" rx="4" fill="#dcfce7" stroke="#15803d" stroke-width="2"/><text class="small-label" x="77" y="510" text-anchor="middle">2</text>
+    <text class="tiny" x="100" y="494" text-anchor="end">8</text>
+    <rect x="112" y="482" width="54" height="44" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text class="tiny" x="162" y="494" text-anchor="end">9</text>
+    <rect x="174" y="482" width="54" height="44" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text class="tiny" x="224" y="494" text-anchor="end">10</text>
+    <rect x="236" y="482" width="54" height="44" rx="4" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><text class="small-label" x="263" y="510" text-anchor="middle">1</text>
+    <text class="tiny" x="286" y="494" text-anchor="end">11</text>
+    <rect x="298" y="482" width="54" height="44" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="2"/><text class="small-label" x="325" y="510" text-anchor="middle">3</text>
+    <text class="tiny" x="348" y="494" text-anchor="end">12</text>
+    <rect x="360" y="482" width="54" height="44" rx="4" fill="#dcfce7" stroke="#15803d" stroke-width="2"/><text class="small-label" x="387" y="510" text-anchor="middle">2</text>
+    <text class="tiny" x="410" y="494" text-anchor="end">13</text>
+    <rect x="422" y="482" width="54" height="44" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text class="tiny" x="472" y="494" text-anchor="end">14</text>
+    <rect x="484" y="482" width="54" height="44" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text class="tiny" x="534" y="494" text-anchor="end">15</text>
+    <rect x="50" y="534" width="54" height="44" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text class="tiny" x="100" y="546" text-anchor="end">16</text>
+    <rect x="112" y="534" width="54" height="44" rx="4" fill="#dcfce7" stroke="#15803d" stroke-width="2"/><text class="small-label" x="139" y="562" text-anchor="middle">2</text>
+    <text class="tiny" x="162" y="546" text-anchor="end">17</text>
+    <rect x="174" y="534" width="54" height="44" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text class="tiny" x="224" y="546" text-anchor="end">18</text>
+    <rect x="236" y="534" width="54" height="44" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text class="tiny" x="286" y="546" text-anchor="end">19</text>
+    <rect x="298" y="534" width="54" height="44" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text class="tiny" x="348" y="546" text-anchor="end">20</text>
+    <rect x="360" y="534" width="54" height="44" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text class="tiny" x="410" y="546" text-anchor="end">21</text>
+    <rect x="422" y="534" width="54" height="44" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text class="tiny" x="472" y="546" text-anchor="end">22</text>
+    <rect x="484" y="534" width="54" height="44" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text class="tiny" x="534" y="546" text-anchor="end">23</text>
+    <rect x="50" y="586" width="54" height="44" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text class="tiny" x="100" y="598" text-anchor="end">24</text>
+    <rect x="112" y="586" width="54" height="44" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text class="tiny" x="162" y="598" text-anchor="end">25</text>
+    <rect x="174" y="586" width="54" height="44" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text class="tiny" x="224" y="598" text-anchor="end">26</text>
+    <rect x="236" y="586" width="54" height="44" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text class="tiny" x="286" y="598" text-anchor="end">27</text>
+    <rect x="298" y="586" width="54" height="44" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text class="tiny" x="348" y="598" text-anchor="end">28</text>
+    <rect x="360" y="586" width="54" height="44" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text class="tiny" x="410" y="598" text-anchor="end">29</text>
+    <rect x="422" y="586" width="54" height="44" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text class="tiny" x="472" y="598" text-anchor="end">30</text>
+    <rect x="484" y="586" width="54" height="44" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text class="tiny" x="534" y="598" text-anchor="end">31</text>
+  </g>
+  <!-- Bottom panel frame and block table -->
+  <g id="paged">
+    <rect x="30" y="385" width="840" height="345" rx="12" fill="none" stroke="#94a3b8" stroke-width="2"/>
+    <text class="label" x="50" y="418">Paged: blocks of 16 tokens, handed out as needed</text>
+    <rect x="560" y="430" width="290" height="148" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+    <text class="small-label" x="580" y="458">Block table, request 1</text>
+    <text class="copy" x="580" y="488">1st block → block 0</text>
+    <text class="copy" x="580" y="514">2nd block → block 6</text>
+    <text class="copy" x="580" y="540">3rd block → block 11</text>
+    <text class="hint" x="580" y="566">like OS virtual memory pages</text>
+    <text class="copy" x="50" y="670">Only each request’s last block can be partly empty.</text>
+    <text class="copy" x="50" y="696">White blocks are free for new requests, so more requests fit at once.</text>
+  </g>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTozOGMwYzVjMS00YjkzLTRmNWQtYjVhMC03ODQyMTEyYTdlZjEAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaKu+z6FKxLkRMb8/4B5faHcAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDozNjBkOGJlYi1kNWMyLTQwNTgtOTAwMS1jZGZjNWJiMTNlMDJscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo8Jqg6alw4z6bxmK+y9fQewAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggEqq7cgK51XujSUOKnGsDYtQqUphrMb5gZHZXuMLGUZOkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaI7jKKAxRiQos+cIXLJI038AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIFpQGSCN+xGg54BKXylpTaJH/KjO54uSurPGBPdIjqWtZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSp9Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjM4YzBjNWMxLTRiOTMtNGY1ZC1iNWEwLTc4NDIxMTJhN2VmMS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjlmMmQxYzhhLTVkZjEtNDFiMy1hNTRmLTNlZWExYmZmMzc0Y3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCASqrtyArnVe6NJQ4qcawNi1CpSmGsxvmBkdle4wsZRk6JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg1jVibnJ4W+vcOQeRonFTg52ibxFgOFeFG+lyXJGB1cGiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggaw+PaqfxuxjKZo1OXCWHQMN93l2dfZ6ennAqw1vXs0p0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQDiNrIO1IKwNx7FrlhzQVxAqM0vrTJViAYG10MuWdZBIVU5G6QVXHLPhLpIzprnd5CWBQDuiqrXT3WL2A0pLBvw=</c2pa:manifest></metadata></svg>

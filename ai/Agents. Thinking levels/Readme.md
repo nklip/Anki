@@ -6,6 +6,10 @@ A **thinking level**, also called **reasoning effort**, tells a model how much w
 
 Consider two requests that both end with “11:00.” One asks the model to copy a time from an invitation. The other asks it to find a time that works across two calendars and allows for travel. The reply can be just as short in both cases. What changes is the work needed to reach it.
 
+**Why this matters:** effort is often the cheapest setting to try before switching to a bigger model, and the easiest to overspend on, because reasoning tokens are billed as output even when nobody sees them.
+
+**The eight questions:**
+
 1. [Where effort fits in an agent run](#1-where-effort-fits-in-an-agent-run)
 2. [What changes when you raise effort](#2-what-changes-when-you-raise-effort)
 3. [How two short replies can use different token counts](#3-how-two-short-replies-can-use-different-token-counts)
@@ -77,6 +81,23 @@ Suppose you want the agent to check the calendars carefully and still answer in 
 Claude’s Messages API returns HTTP 400 if you send a non-default `temperature` to Claude 4.7 or later models under API version `2023-06-01`, or any value to any model from API version `2026-10-21`.
 
 On supported models, OpenAI’s Responses API uses `reasoning.effort`, and Claude’s Messages API uses `output_config.effort`. Claude’s effort setting can also affect reply detail and tool use. Each provider defines its own levels and defaults, so two settings called `high` can produce different token counts and waiting times.
+
+With the Anthropic Python SDK, effort is one field. Claude’s levels run `low`, `medium`, `high`, `xhigh`, `max`, and Claude Opus 5.5 defaults to `medium`. Raise `max_tokens` along with effort, because it caps reasoning and reply together (§6).
+
+```python
+import anthropic
+
+client = anthropic.Anthropic()
+response = client.messages.create(
+    model="claude-opus-5-5",
+    max_tokens=16000,
+    output_config={"effort": "high"},
+    messages=[{"role": "user",
+               "content": "Earliest 30-minute slot for Mira? Time only."}],
+)
+print(response.stop_reason)          # end_turn, or max_tokens if cut off
+print(response.usage.output_tokens)  # reasoning + reply
+```
 
 ## 8. How to tell whether more effort is worthwhile
 
@@ -159,6 +180,15 @@ In this invented test, both settings get the same model, prompts, tools, and 20 
    <summary>Answer</summary>
 
    **Setting A meets the requirement.** It averaged two seconds and passed 16 tasks. B passed two more tasks but averaged six seconds. Repeat the trial before assuming the same difference will hold for other schedules.
+
+   </details>
+
+9. You raise effort from `medium` to `high`, and some calls now end with `stop_reason` `max_tokens`. What do you change?
+
+   <details>
+   <summary>Answer</summary>
+
+   **Raise `max_tokens`.** Higher effort can spend more of the same output allowance on reasoning, and effort never raises that ceiling.
 
    </details>
 

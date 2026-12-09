@@ -6,6 +6,10 @@
 
 Picture those numbers as coordinates on a graph. If changing a verb from present to past tends to move the point in a similar direction across many sentences, that direction is a candidate for tense. Can we read tense from those numbers? Would changing them affect the model’s prediction?
 
+**Why this matters:** if a concept has a direction, you can read it and even turn it up or down without retraining. In 2024 Anthropic amplified one “Golden Gate Bridge” feature inside Claude 3 Sonnet for a one-day demo, and the model steered almost every answer toward the bridge. The same idea underlies safety research that looks for directions behind refusal or deception.
+
+**The seven questions:**
+
 1. [Where do the numbers come from?](#1-where-do-the-numbers-come-from)
 2. [How does a feature differ from a neuron?](#2-how-does-a-feature-differ-from-a-neuron)
 3. [How can directions represent two features at once?](#3-how-can-directions-represent-two-features-at-once)
@@ -51,6 +55,16 @@ Keep the activation `x = [2, 1]` and choose a diagonal direction `u = [0.6, 0.8]
 1. **How far along the line?** Multiply corresponding coordinates and add them. This **dot product** gives a single score, `x · u = 2 × 0.6 + 1 × 0.8 = 2`. The sign tells you which way to go from zero along the line. A positive score means travel in the direction of `u`.
 2. **Which point on the graph?** Multiply the direction by the score. The **projected vector** is `2 × [0.6, 0.8] = [1.2, 1.6]`, the solid purple point. The hollow point marks the tip of the unit arrow.
 
+Both numbers in a few lines of Python:
+
+```python
+x = [2, 1]
+u = [0.6, 0.8]
+score = sum(a * b for a, b in zip(x, u))
+print(round(score, 2))                  # 2.0
+print([round(score * c, 2) for c in u])  # [1.2, 1.6]
+```
+
 The horizontal direction in section 1 and this diagonal direction happen to give the same score for this input. A score of 2 is a distance along the chosen direction. If two feature directions overlap, activity in one can affect the score measured along the other. Assigning a meaning such as “past tense” takes evidence from more than one input.
 
 ## 5. How can a probe test for past tense?
@@ -81,6 +95,8 @@ For example, after “She,” both “walked” and “walks” make sense. Pred
 In a study of **Llama 2 7B**, researchers compared the vectors the model uses to score possible output tokens. They looked at pairs of words that differ in a particular way, such as singular *album* and plural *albums*. For many properties tested, the differences between matched pairs lined up more closely with a common direction than differences between random pairs. This is evidence for an approximate pattern in those output vectors.
 
 Other researchers found **circular patterns** for days of the week and months of the year in language models. Imagine placing Monday through Sunday in order along a line. Sunday ends up farthest from Monday, even though Monday comes next. Arranging the seven days around a ring keeps every day next to its successor, including Sunday and Monday. The shape to look for depends on the property, the model, and the task.
+
+Steering has also worked on large chat models. Across 13 open chat models up to 72B parameters, Arditi et al. found a single direction for **refusal**: removing it stopped the models refusing harmful requests, and adding it made them refuse harmless ones. Golden Gate Claude used a feature found by the method in [Internals. Superposition and mechanistic interpretability](../Internals.%20Superposition%20and%20mechanistic%20interpretability/Readme.md). Both are evidence that some directions influence behavior, not that every concept is a single straight line.
 
 ## Check your understanding
 
@@ -147,6 +163,15 @@ Other researchers found **circular patterns** for days of the week and months of
 
    </details>
 
+8. Researchers remove one direction from a chat model’s activations, and it stops refusing harmful requests. Which test from this article is that, and what does it show?
+
+   <details>
+   <summary>Answer</summary>
+
+   An intervention (section 6). It shows that the direction influences refusal in that model, which is stronger evidence than a probe that only reads it.
+
+   </details>
+
 # Sources
 
 - [Meta, Llama 3 reference implementation of a transformer block](https://github.com/meta-llama/llama3/blob/main/llama/model.py)
@@ -157,3 +182,5 @@ Other researchers found **circular patterns** for days of the week and months of
 - [Elazar et al., *Amnesic Probing: Behavioral Explanation with Amnesic Counterfactuals*](https://arxiv.org/abs/2006.00995)
 - [Marks and Tegmark, *The Geometry of Truth*](https://arxiv.org/abs/2310.06824)
 - [Engels et al., *Not All Language Model Features Are One-Dimensionally Linear*](https://arxiv.org/abs/2405.14860)
+- [Arditi et al., *Refusal in Language Models Is Mediated by a Single Direction*](https://arxiv.org/abs/2406.11717)
+- [Anthropic, *Golden Gate Claude*](https://www.anthropic.com/news/golden-gate-claude)

@@ -6,6 +6,10 @@
 
 Suppose two identical notebooks cost 6 coins. A model predicts 4. Follow what happens when we use the receipt to improve the model, then ask it for the price of three notebooks.
 
+**Why this matters:** the split decides both cost and behavior. A large model is trained once, on thousands of GPUs, while inference runs every time anyone sends a message. It is also why chatting with a deployed model does not teach it anything permanent, as [Training. Model, assistant, and agent](../Training.%20Model%2C%20assistant%2C%20and%20agent/Readme.md) shows.
+
+**The seven questions:**
+
 1. [What is a weight?](#1-what-is-a-weight)
 2. [Where does the target come from?](#2-where-does-the-target-come-from)
 3. [Why square the error?](#3-why-square-the-error)
@@ -87,6 +91,29 @@ new weight = old weight − learning rate × gradient
 
 Subtracting a negative number raises the weight. On the same two notebooks, the new prediction is `2.8 × 2 = 5.6` and the loss falls to `(5.6 − 6)² = 0.16`. We could solve this tiny example exactly by dividing `6 ÷ 2 = 3`. Repeating the updates with this learning rate also moves the weight toward 3. A much larger learning rate can overshoot and increase the loss.
 
+The whole loop fits in a few lines of Python. Here are four training steps on the same receipt, then one inference call. Each line is one idea from this section.
+
+```python
+w = 2.0
+learning_rate = 0.1
+notebooks, target = 2, 6
+
+for step in range(4):
+    prediction = w * notebooks                 # forward pass
+    loss = (prediction - target) ** 2
+    gradient = 2 * (prediction - target) * notebooks  # backward pass
+    w = w - learning_rate * gradient           # optimizer step
+    print(step, round(loss, 4), round(w, 4))
+# 0 4.0 2.8
+# 1 0.16 2.96
+# 2 0.0064 2.992
+# 3 0.0003 2.9984
+
+print(round(w * 3, 2))  # inference: 9.0, and w is unchanged
+```
+
+The loss shrinks and `w` approaches 3, the true price. The last line only multiplies; nothing assigns to `w`.
+
 ## 5. What happens when we ask for a new prediction?
 
 Pause training at `w = 2.8`. A customer now asks for the price of **three** notebooks. Follow the bottom panel of the [one-weight diagram in section 4](#4-how-does-training-improve-the-weight), labeled “Inference: new input, same updated weight.” The notebook count changes from two to three, and the calculation uses the weight we just learned.
@@ -110,7 +137,7 @@ Read both rows of the diagram from left to right. They share the same first calc
 3. **Backward pass.** **Backpropagation** works backward through the calculations to find the gradients. In our example, it tells the optimizer that the slope is `−8`.
 4. **Optimizer step.** The optimizer uses the gradients to update the weights. The next training batch uses those updated values.
 
-Ordinary inference needs the forward calculation to produce an answer. An evaluator can also use that answer to calculate a loss. The step that changes what the model has learned is the optimizer update.
+Ordinary inference needs the forward calculation to produce an answer. An evaluator can also use that answer to calculate a loss. The step that changes what the model has learned is the optimizer update. In the Python loop in section 4, it is the single line `w = w - learning_rate * gradient`.
 
 ## 7. What changes when a language model answers?
 
@@ -182,6 +209,15 @@ The text available for a prediction is its **context**. Suppose you add “Answe
    <summary>Answer</summary>
 
    **No.** The translations can guide the reply through in-context learning. They change the input and the activations for this request. Fine-tuning would require a training update to the model’s parameters.
+
+   </details>
+
+8. In the Python loop, which line would you remove so that running it changes nothing the model has learned?
+
+   <details>
+   <summary>Answer</summary>
+
+   **`w = w - learning_rate * gradient`**, the optimizer step. Without it, the loop still predicts and measures loss, which is inference plus evaluation, but `w` stays at 2.
 
    </details>
 

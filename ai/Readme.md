@@ -11,9 +11,9 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
 
  * [Training. Model, assistant, and agent](./Training.%20Model%2C%20assistant%2C%20and%20agent/Readme.md) - the model, application runtime, tools, context, and saved state
  * [Training. Training vs. Inference](./Training.%20Training%20vs.%20Inference/Readme.md) - weight updates, forward passes, gradients, and a one-weight example
- * [Training. Pretraining](./Training.%20Pretraining/Readme.md) - text-derived targets, prediction loss, useful patterns, and training data
- * [Training. Supervised fine-tuning](./Training.%20Supervised%20fine-tuning/Readme.md) - demonstrations, assistant-only scoring, chat formatting, and tool-use training
- * [Training. Preference tuning](./Training.%20Preference%20tuning/Readme.md) - preference pairs, reward models, direct updates, and the limits of preference scores
+ * [Training. Pretraining](./Training.%20Pretraining/Readme.md) - text-derived targets, prediction loss, useful patterns, training data, and how much text a model size needs
+ * [Training. Supervised fine-tuning](./Training.%20Supervised%20fine-tuning/Readme.md) - demonstrations, assistant-only scoring, chat formatting, tool-use training, and LoRA adapters
+ * [Training. Preference tuning](./Training.%20Preference%20tuning/Readme.md) - preference pairs, reward models, direct updates, AI-written preferences (RLAIF), and the limits of preference scores
  * [Training. Reasoning training and distillation](./Training.%20Reasoning%20training%20and%20distillation/Readme.md) - verifiable rewards, teacher-to-student training, and inference-time computation
 
 ### Internals
@@ -30,9 +30,9 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
 ### Inference
 
  * [Inference. What happens when a model answers](./Inference.%20What%20happens%20when%20a%20model%20answers/Readme.md) - one request as a token loop with fixed weights (toy Python loop, Llama 3 stop tokens, Claude stop_reason), why follow-ups need the history resent, four scopes from one token to the application, and timing TTFT and ITL on a streamed reply
- * [Inference. From logits to text with decoding and sampling](./Inference.%20From%20logits%20to%20text%20with%20decoding%20and%20sampling/Readme.md) - softmax, greedy decoding, temperature, top-k, top-p, stopping, and reproducibility
- * [Inference. Prefill and KV cache](./Inference.%20Prefill%20and%20KV%20cache/Readme.md) - prompt processing, cached keys and values, token-by-token reuse, cache growth, and latency
- * [Inference. Prompt caching across requests](./Inference.%20Prompt%20caching%20across%20requests/Readme.md) - shared prefixes, cache hits and misses, stable prompt layout, boundaries, and provider rules
+ * [Inference. From logits to text with decoding and sampling](./Inference.%20From%20logits%20to%20text%20with%20decoding%20and%20sampling/Readme.md) - softmax, greedy decoding, temperature, top-k, top-p, stopping, reproducibility, and a full sampler in Python
+ * [Inference. Prefill and KV cache](./Inference.%20Prefill%20and%20KV%20cache/Readme.md) - prompt processing, cached keys and values, token-by-token reuse, cache growth, latency, and paged cache memory
+ * [Inference. Prompt caching across requests](./Inference.%20Prompt%20caching%20across%20requests/Readme.md) - shared prefixes, cache hits and misses, stable prompt layout, boundaries, provider rules, and a Claude Python example
  * [Inference. In-context learning, context windows, and memory](./Inference.%20In-context%20learning%2C%20context%20windows%2C%20and%20memory/Readme.md) - why the model forgets between calls, learning from examples and induction heads, token budgets and context rot, CLAUDE.md and the memory tool, RAG as an application pattern, compaction, and when to fine-tune instead
 
 ### Agents
@@ -46,14 +46,14 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
 
 ### Supporting reading
 
- * [AI Guardrails](./AI%20Guardrails/Readme.md) - input screening, tool authorization, and output checks, with a refund workflow from KodeKloud
+ * [AI Guardrails](./AI%20Guardrails/Readme.md) - input screening, tool authorization, output checks, and indirect prompt injection, with a refund workflow from KodeKloud
  * [Codex commands](./Codex%20commands/Readme.md) - ten built-in slash commands for software engineering, learning, and writing
  * [Cosine Similarity](./Cosine%20similarity/Readme.md) - the geometry behind similarity scores and its role in retrieval
  * [LLM Failure Modes](./LLM%20Failure%20Modes/Readme.md) - hallucination, error propagation, sycophancy, instruction drift, and knowledge conflict
  * [Logit](./Logit/Readme.md) - raw model scores, softmax probabilities, why only the gaps between scores matter, and the log-odds origin of the name
  * [Markov table](./Markov%20table/Readme.md) - transition probabilities, n-gram models, and a worked text generator
  * [Prompt-writing guidelines](./Prompt-writing%20guidelines/Readme.md) - what makes a prompt specific, testable, and stable
- * [RAG pipeline](./RAG%20pipeline/Readme.md) - components and numbered walkthroughs of RAG and agentic RAG
+ * [RAG pipeline](./RAG%20pipeline/Readme.md) - components, numbered walkthroughs of RAG and agentic RAG, a Python retriever, and fixes for missed retrieval
  * [Softmax](./Softmax/Readme.md) - turning scores into probabilities, why it is a soft version of max, where it appears, and the overflow trap
 
 ## AI agents learning plan

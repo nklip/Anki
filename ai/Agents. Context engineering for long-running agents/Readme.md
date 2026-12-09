@@ -6,6 +6,10 @@
 
 Suppose a shop asks an agent to change the weekday opening time to `11:00` everywhere on its website and leave weekend hours alone. Halfway through, the homepage has been checked and the contact page still needs work. What would the next model call need to see to pick up there?
 
+**Why this matters:** a long-running agent fails less often from a weak model than from a call that got the wrong material: a lost rule, a stale note, or a page of noise burying the one line that matters. Claude Code, for example, compacts a long session automatically and reloads `CLAUDE.md` at the start of every session, both decisions about what the next call sees. The same model with better-chosen context finishes more tasks.
+
+**The seven questions:**
+
 1. [Why prepare context more than once?](#1-why-prepare-context-more-than-once)
 2. [What belongs in the next call?](#2-what-belongs-in-the-next-call)
 3. [How much room does one call have?](#3-how-much-room-does-one-call-have)
@@ -43,6 +47,24 @@ The **context window** is the model’s capacity for the input and the output it
 
 In the diagram’s example, a model has an 8,000-token window. The selected input already uses 3,600 tokens. If the runtime sets aside 2,000 for the reply or a tool request, it can still add **2,400 tokens** of evidence. The dashed areas are empty room. Setting aside space for output does not mean the model has already generated it.
 
+The runtime’s choice can be written as a short Python function. Fixed parts go in first; evidence is added most relevant first while it still fits. Real runtimes count tokens with the model’s tokenizer or a token-counting API; dividing characters by 4 is a rough English estimate.
+
+```python
+def count_tokens(text):
+    return len(text) // 4  # rough estimate
+
+def build_context(fixed_parts, evidence, window=8000, reserve=2000):
+    parts = list(fixed_parts)  # instructions, tools, progress
+    room = window - reserve - sum(count_tokens(p) for p in parts)
+    for item in evidence:  # sorted most relevant first
+        if count_tokens(item) <= room:
+            parts.append(item)
+            room -= count_tokens(item)
+    return parts
+```
+
+With the diagram’s numbers, `room` starts at `8000 - 2000 - 3600 = 2400`, so a 3,000-token file is skipped and the short hours section is added.
+
 Even when everything fits, the model can miss a relevant detail as the input grows, an effect called **context rot**. In long-document experiments, models often found the same fact more reliably near the start or end than [in the middle of the input](../Inference.%20In-context%20learning%2C%20context%20windows%2C%20and%20memory/Readme.md#4-how-much-context-can-fit). For the shop, the runtime can send the hours section and the weekend rule and leave out unrelated page content.
 
 If the input alone exceeds a Claude model’s window, the API rejects the request with HTTP `400` and the message “prompt is too long.” On Claude 4.5 and later, if the input fits but the reply reaches the window limit during generation, the response ends with `stop_reason: "model_context_window_exceeded"`.
@@ -76,6 +98,8 @@ A **subagent** is another agent assigned part of the work. In this example the w
 For a search-only assignment, the lead might ask, “Find where the site lists opening hours. We’re moving weekdays to 11:00 and keeping weekends unchanged. Leave the files as they are. Return the paths, the hours you found, and anything you didn’t check.”
 
 A worker can then report, “In `contact.html` I found weekdays 10:00 and weekends 09:00. I haven’t checked `footer.html`. No files changed.” The lead can use those observations to plan the contact edit and keep the footer on the list.
+
+Separate contexts are the point and the cost. In Anthropic’s research system, a lead with parallel subagents beat a single Claude Opus 4 agent by 90.2% on an internal research test, but used about 15 times the tokens of a chat. Split work when the parts are truly independent.
 
 ## 7. When can two calls reuse computation?
 
@@ -150,6 +174,15 @@ A change near the beginning, even a rewording with the same meaning, breaks the 
 
    </details>
 
+8. In `build_context`, evidence is sorted most relevant first. What goes wrong if you sort it oldest first instead?
+
+   <details>
+   <summary>Answer</summary>
+
+   Old, less useful items fill the room first, and the hours section the model needs may no longer fit. Order decides what survives the budget.
+
+   </details>
+
 # Sources
 
 - [Anthropic: context-curation diagram and context engineering](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents)
@@ -158,5 +191,5 @@ A change near the beginning, even a rewording with the same meaning, breaks the 
 - [Claude: context windows](https://platform.claude.com/docs/en/build-with-claude/context-windows)
 - [Claude: compaction](https://platform.claude.com/docs/en/build-with-claude/compaction)
 - [Claude: external memory](https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool)
-- [Anthropic: separate subagent contexts and reports](https://www.anthropic.com/research/multi-agent-research-system)
+- [Anthropic: separate subagent contexts, reports, and token cost](https://www.anthropic.com/engineering/multi-agent-research-system)
 - [Claude: prefix caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)

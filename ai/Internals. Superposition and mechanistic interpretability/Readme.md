@@ -6,6 +6,10 @@ A model can use the same numbers to represent several properties of its input. W
 
 Superposition makes that investigation harder. In the two-number example below, two different combinations of features produce the same numbers. To learn which signals a language model uses, we can change one inside the model and see whether its prediction changes. A sentence about Anna and Ben shows how this test works.
 
+**Why this matters:** superposition is why you cannot just open a model and label its neurons. The tools in this article are how researchers found millions of readable features in Claude 3 Sonnet, including the Golden Gate Bridge feature described in [Internals. Features and the linear representation hypothesis](../Internals.%20Features%20and%20the%20linear%20representation%20hypothesis/Readme.md).
+
+**The seven questions:**
+
 1. [What researchers can observe inside a model](#1-what-researchers-can-observe-inside-a-model)
 2. [How three features can share two dimensions](#2-how-three-features-can-share-two-dimensions)
 3. [How one feature can affect another feature’s score](#3-how-one-feature-can-affect-another-features-score)
@@ -34,7 +38,7 @@ Imagine a vector with two numbers. Each number is a **coordinate**, so the vecto
 2. Feature B adds `[0, 1]`, one unit up.
 3. Feature C adds `[1, 1]`, one unit both right and up.
 
-The model can distinguish A, B, and C when each appears alone. The ambiguity appears when A and B occur together. Adding their contributions gives `[1, 1]`, exactly the same pair as C alone. In real models the overlap can be partial. An exact tie makes the cost of sharing easy to see.
+The model can distinguish A, B, and C when each appears alone. The ambiguity appears when A and B occur together. Adding their contributions gives `[1, 1]`, exactly the same pair as C alone. In real models the overlap can be partial.
 
 A single feature can also use several coordinates, as shown in [Internals. Features and the linear representation hypothesis](../Internals.%20Features%20and%20the%20linear%20representation%20hypothesis/Readme.md). What makes this example *superposition* is that three feature directions share a space with only two dimensions.
 
@@ -47,6 +51,16 @@ Suppose we want one number that estimates the strength of C. A rule that turns a
 With C alone, the readout gives `(1 + 1) ÷ 2 = 1`. With A alone, it gives `(1 + 0) ÷ 2 = 0.5`. C is absent in the second case, yet A moves the first coordinate in a direction the readout counts toward C. That effect is **interference**.
 
 If we report C only for scores above `0.75`, we can reject the signal from A alone. But A and B together still score `1`. Any rule looking only at those two coordinates must give the same answer for identical vectors.
+
+```python
+def readout(v):
+    return (v[0] + v[1]) / 2
+
+inputs = {"A": [1, 0], "B": [0, 1], "C": [1, 1], "A+B": [1, 1]}
+for name, v in inputs.items():
+    print(name, readout(v), readout(v) > 0.75)
+# A 0.5 False / B 0.5 False / C 1.0 True / A+B 1.0 True
+```
 
 ## 4. Why sparsity makes sharing easier
 
@@ -65,7 +79,7 @@ Imagine 100 inputs to our two-coordinate model. Keep the rule from section 3 for
 | C alone | 33 | `[1, 1]` | Yes |
 | A and B together | 1 | `[1, 1]` | Yes (false alarm) |
 
-The same two coordinates carry information about all three features. The rule picks up C all 33 times it appears and gives just one false alarm. **Sparsity helps here because the combination that mimics C is rare.** If A and B often occur together without C, the rule will often report C by mistake. Each such input produces exactly the same two numbers as C alone.
+The same two coordinates carry information about all three features. The rule picks up C all 33 times it appears and gives just one false alarm. **Sparsity helps here because the combination that mimics C is rare.** If A and B often occur together without C, the rule will often report C by mistake.
 
 ## 5. What one neuron can tell us
 
@@ -73,7 +87,7 @@ At a given position, a **neuron** in a model’s feed-forward layer produces one
 
 ![polysemantic-neuron.svg](images/polysemantic-neuron.svg)
 
-The bars show the **same neuron** on three groups of toy inputs. It responds strongly to French sentences (`0.9`) and to computer code (`0.8`), and weakly to ordinary English prose (`0.15`). Seeing only the French examples could tempt us to label it “French.” The code examples show why a high value alone would be an unreliable language detector.
+The bars show the **same neuron** on three groups of toy inputs. It responds strongly to French sentences (`0.9`) and to computer code (`0.8`), and weakly to ordinary English prose (`0.15`). Seeing only the French examples, we might label it “French”; the code examples show why that label would mislead.
 
 Superposition is one possible explanation. Several feature directions could each contribute to this neuron’s value. Another possibility is that the two groups share a property we have overlooked. The bars alone cannot tell us which explanation holds.
 
@@ -87,7 +101,7 @@ A **sparse autoencoder (SAE)** is a separate model that learns to rebuild saved 
 2. The **decoder** has a learned collection of directions called a **dictionary**. It multiplies each direction by its strength and adds the results. With strength 1 for C and 0 for A and B, it rebuilds `[1, 1]`.
 3. **Reconstruction error** measures what the SAE missed. Here the original and rebuilt vectors match exactly. During training, the aim is to keep the error small while using few active features.
 
-A wider code lets the SAE choose among many directions while using only a few for each input. Gao and colleagues trained an SAE with 16 million candidate feature slots on activations from GPT-4.
+Real SAEs are far wider. Gao and colleagues trained one with 16 million slots on GPT-4 activations, and Anthropic trained one with about 34 million on Claude 3 Sonnet.
 
 Even zero error leaves a question open. In our toy model, A and B together would have produced the same saved vector as C alone. On real data, an SAE can also miss features or combine several patterns in one candidate. Researchers still have to test what a candidate represents and whether it affects behavior.
 
@@ -145,7 +159,7 @@ Ameisen and colleagues tested a different prediction about Michael Jordan’s sp
    <details>
    <summary>Answer</summary>
 
-   **All 20 inputs give false alarms.** A and B together produce `[1, 1]` and score `1`, exactly like C alone. Any threshold that accepts C alone also accepts all 20. Sharing these coordinates worked better when that pair was rare.
+   **All 20 inputs give false alarms.** A and B together produce `[1, 1]` and score `1`, exactly like C alone. Any threshold that accepts C alone also accepts all 20.
 
    </details>
 
@@ -182,5 +196,6 @@ Ameisen and colleagues tested a different prediction about Michael Jordan’s sp
 - [Elhage et al., Toy Models of Superposition](https://transformer-circuits.pub/2022/toy_model/index.html)
 - [Cunningham et al., Sparse Autoencoders Find Highly Interpretable Features in Language Models](https://arxiv.org/abs/2309.08600)
 - [Gao et al., Scaling and Evaluating Sparse Autoencoders](https://arxiv.org/html/2406.04093v1)
+- [Templeton et al., Scaling Monosemanticity](https://transformer-circuits.pub/2024/scaling-monosemanticity/index.html)
 - [Wang et al., Interpretability in the Wild — A Circuit for Indirect Object Identification in GPT-2 small](https://arxiv.org/html/2211.00593v1)
 - [Ameisen et al., Circuit Tracing — Revealing Computational Graphs in Language Models](https://transformer-circuits.pub/2025/attribution-graphs/methods.html)

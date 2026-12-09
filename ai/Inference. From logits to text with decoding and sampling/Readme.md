@@ -6,6 +6,10 @@
 
 A **token** can be a word, part of a word, punctuation, or a special marker. Suppose the text so far is “I saw a” and the three possible next tokens are `cat`, `dog`, and `fox`. The same scores can lead to “I saw a cat” or “I saw a dog,” depending on how the choice is made.
 
+**Why this matters:** the same model and prompt can sound careful or inventive depending on a few settings. Code generation and data extraction usually want predictable output; brainstorming wants variety. Knowing what each setting does lets you fix a reply that is too random, or one that keeps repeating itself, without changing the model.
+
+**The seven questions:**
+
 1. [Where does decoding fit?](#1-where-does-decoding-fit)
 2. [How do logits become probabilities?](#2-how-do-logits-become-probabilities)
 3. [How do greedy decoding and sampling choose?](#3-how-do-greedy-decoding-and-sampling-choose)
@@ -13,6 +17,8 @@ A **token** can be a word, part of a word, punctuation, or a special marker. Sup
 5. [Which tokens survive top-k and top-p?](#5-which-tokens-survive-top-k-and-top-p)
 6. [What makes generation stop?](#6-what-makes-generation-stop)
 7. [When can a seed repeat a result?](#7-when-can-a-seed-repeat-a-result)
+
+[**Advanced:** The whole sampler in Python](#advanced-the-whole-sampler-in-python)
 
 ## 1. Where does decoding fit?
 
@@ -35,7 +41,7 @@ Read across the rows to see how **softmax** turns the three scores into shares o
 1. Raise the number *e* (about 2.718) to the power of each score. For `cat`, `dog`, and `fox`, the results are about 7.389, 2.718, and 1.000.
 2. Add those values to get about 11.107. Divide each value by that total. For `cat`, `7.389 ÷ 11.107 ≈ 0.665`, or **66.5%**. The shares for `dog` and `fox` are about 24.5% and 9.0%.
 
-If you sample directly from these probabilities, `cat` has a 66.5% chance of coming next. That number alone cannot tell you how likely the speaker was to have seen a cat. Someone who saw a dog could write the same prompt and get the same three scores.
+If you sample directly from these probabilities, `cat` has a 66.5% chance of coming next. That number alone cannot tell you how likely the speaker was to have seen a cat. Someone who saw a dog could write the same prompt and get the same three scores. The short cards [Logit](../Logit/Readme.md) and [Softmax](../Softmax/Readme.md) cover both ideas on their own.
 
 ## 3. How do greedy decoding and sampling choose?
 
@@ -91,6 +97,44 @@ A **seed** sets the starting state of the program that produces random draws. Re
 In the diagram, seed A gives a first draw of `0.80` both times. With the same probability intervals, both runs select `dog`. Seed B illustrates a different draw, `0.20`, which lands in `cat`. A different seed can also land in the same interval and choose the same token.
 
 To repeat a whole reply reliably, keep the model version, prompt, and decoding settings fixed and use a setup that can repeat the same calculations. Software or hardware differences can change the scores. Even greedy decoding can differ if two scores are close enough to swap order. Once a choice differs, the two runs have different text to continue.
+
+## Advanced: The whole sampler in Python
+
+Real libraries apply the settings from §2 to §5 in a fixed order on every step. Follow the six boxes, top row first. They use the reference defaults from Meta’s Llama 3 code, temperature `0.6` and top-p `0.9`.
+
+![sampling-pipeline.svg](images/sampling-pipeline.svg)
+
+Temperature 0.6 sharpens `cat` from 66.5% to 81.7%. Top-p then keeps `cat` and `dog`, which together pass 90%, and cuts `fox` entirely. After renormalizing, the draw picks between `cat` (84.1%) and `dog` (15.9%). The function below follows the same order. Top-k, when set, trims the ranked list between steps 3 and 4.
+
+```python
+import math, random
+
+def sample(logits, temperature=1.0, top_k=None, top_p=1.0, seed=None):
+    if temperature == 0:
+        return max(logits, key=logits.get)  # greedy
+    scaled = {t: s / temperature for t, s in logits.items()}
+    total = sum(math.exp(s) for s in scaled.values())
+    probs = {t: math.exp(s) / total for t, s in scaled.items()}
+    ranked = sorted(probs.items(), key=lambda kv: kv[1], reverse=True)
+    if top_k:
+        ranked = ranked[:top_k]
+    kept, running = [], 0.0
+    for token, p in ranked:
+        kept.append((token, p))
+        running += p
+        if running >= top_p:
+            break
+    tokens = [t for t, _ in kept]
+    weights = [p for _, p in kept]  # choices() renormalizes
+    return random.Random(seed).choices(tokens, weights)[0]
+
+logits = {"cat": 2, "dog": 1, "fox": 0}
+print(sample(logits, temperature=0))                   # cat
+print(sample(logits, temperature=0.6, top_p=0.9, seed=0))  # dog
+print(sample(logits, temperature=0.6, top_p=0.9, seed=1))  # cat
+```
+
+Run it over 10,000 seeds and `cat` comes out about 84% of the time, `dog` about 16%, and `fox` never. Production samplers work on arrays of logits for the whole vocabulary, but the order of the steps is the same.
 
 ## Check your understanding
 
@@ -154,6 +198,24 @@ To repeat a whole reply reliably, keep the model version, prompt, and decoding s
    <summary>Answer</summary>
 
    No. At `T = 1`, the `cat` interval ends near 0.665, so 0.80 selects `dog`. At `T = 0.5`, that interval extends to about 0.867, so the same draw selects `cat`.
+
+   </details>
+
+8. With temperature `0.6` and top-p `0.9`, can the sampler ever produce `fox` after “I saw a”?
+
+   <details>
+   <summary>Answer</summary>
+
+   No. After temperature, `cat` and `dog` already hold 97.1%, which passes 90%, so top-p removes `fox` before the draw.
+
+   </details>
+
+9. You set `top_k=1` and a positive temperature. Which strategy from §3 does that behave like?
+
+   <details>
+   <summary>Answer</summary>
+
+   Greedy decoding. Only the highest-ranked token survives the filter, so the draw has one choice, and temperature never changes the ranking.
 
    </details>
 

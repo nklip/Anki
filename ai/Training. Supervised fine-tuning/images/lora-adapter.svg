@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 900 750" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">LoRA: train a small adapter, keep the base weights frozen</title>
+  <desc id="desc">Left panel: one weight matrix of the base model with 4,096 by 4,096, about 16.8 million numbers, is frozen during fine-tuning. Beside it, LoRA adds two thin matrices, A with 4,096 by 8 numbers and B with 8 by 4,096 numbers, 65,536 numbers in total, about 0.4 percent of the matrix. Only A and B are trained. The layer's output is the frozen result plus the adapter's result. Right panel: one base model file is shared, and small adapter files such as polite rewrites or support replies are loaded on top of it. A bottom note warns that the adapter learns only what the demonstrations show.</desc>
+  <!-- Colors: grey = frozen weights, green = trained adapter, blue = input/output, yellow = note. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #17243a; }
+      .title { font-size: 30px; font-weight: 700; }
+      .subtitle { font-size: 19px; fill: #475569; }
+      .label { font-size: 21px; font-weight: 700; }
+      .small-label { font-size: 17px; font-weight: 700; }
+      .copy { font-size: 17px; }
+      .hint { font-size: 15px; fill: #475569; }
+      .connector { fill: none; stroke: #64748b; stroke-width: 2.5; }
+      .head { fill: #64748b; }
+    </style>
+    <marker id="arrow" markerUnits="strokeWidth" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head" d="M0,0 L10,5 L0,10 z"/>
+    </marker>
+  </defs>
+  <rect width="900" height="750" fill="#ffffff"/>
+
+  <g id="heading">
+    <text class="title" x="30" y="45">LoRA: train a small adapter, freeze the rest</text>
+    <text class="subtitle" x="30" y="77">Fine-tuning changes two thin matrices beside each big one.</text>
+  </g>
+
+  <!-- Left panel: one layer -->
+  <g id="one-layer">
+    <rect x="30" y="105" width="520" height="440" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+    <text class="label" x="50" y="138">Inside one layer</text>
+
+    <!-- input -->
+    <rect x="50" y="290" width="80" height="60" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+    <text class="small-label" x="90" y="317" text-anchor="middle">input</text>
+    <text class="hint" x="90" y="337" text-anchor="middle">x</text>
+
+    <!-- frozen W -->
+    <rect x="180" y="160" width="160" height="160" rx="6" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>
+    <text class="small-label" x="260" y="205" text-anchor="middle">W (frozen)</text>
+    <text class="copy" x="260" y="235" text-anchor="middle">4,096 × 4,096</text>
+    <text class="copy" x="260" y="258" text-anchor="middle">≈ 16.8 million</text>
+    <text class="copy" x="260" y="281" text-anchor="middle">numbers</text>
+    <text class="hint" x="260" y="305" text-anchor="middle">not changed</text>
+
+    <!-- adapter A and B -->
+    <rect x="180" y="370" width="24" height="150" rx="4" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
+    <text class="small-label" x="192" y="450" text-anchor="middle">A</text>
+    <rect x="230" y="420" width="150" height="24" rx="4" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
+    <text class="small-label" x="305" y="438" text-anchor="middle">B</text>
+    <text class="copy" x="230" y="475">A: 4,096 × 8</text>
+    <text class="copy" x="230" y="497">B: 8 × 4,096</text>
+    <text class="small-label" x="230" y="522" fill="#15803d">65,536 trained (≈0.4%)</text>
+
+    <!-- arrows from x -->
+    <path class="connector" d="M130,305 L175,250" marker-end="url(#arrow)"/>
+    <path class="connector" d="M130,335 L175,420" marker-end="url(#arrow)"/>
+
+    <!-- plus node -->
+    <circle cx="440" cy="330" r="22" fill="#ffffff" stroke="#475569" stroke-width="2"/>
+    <text class="label" x="440" y="338" text-anchor="middle">+</text>
+    <path class="connector" d="M340,250 L422,316" marker-end="url(#arrow)"/>
+    <path class="connector" d="M380,432 L424,348" marker-end="url(#arrow)"/>
+
+    <!-- output -->
+    <rect x="455" y="380" width="88" height="60" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+    <text class="small-label" x="499" y="407" text-anchor="middle">output</text>
+    <text class="hint" x="499" y="427" text-anchor="middle">Wx + BAx</text>
+    <path class="connector" d="M452,350 L475,376" marker-end="url(#arrow)"/>
+  </g>
+
+  <!-- Right panel: one base, many adapters -->
+  <g id="adapters">
+    <rect x="570" y="105" width="300" height="440" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+    <text class="label" x="590" y="138">One base, many adapters</text>
+
+    <rect x="600" y="165" width="240" height="90" rx="8" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>
+    <text class="small-label" x="720" y="200" text-anchor="middle">Base model file</text>
+    <text class="copy" x="720" y="225" text-anchor="middle">billions of numbers</text>
+    <text class="hint" x="720" y="245" text-anchor="middle">shared, never edited</text>
+
+    <path class="connector" d="M660,258 L660,300" marker-start="url(#arrow)"/>
+    <path class="connector" d="M780,258 L780,300" marker-start="url(#arrow)"/>
+
+    <rect x="600" y="305" width="115" height="80" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
+    <text class="small-label" x="657" y="335" text-anchor="middle">Adapter 1</text>
+    <text class="copy" x="657" y="358" text-anchor="middle">polite</text>
+    <text class="copy" x="657" y="377" text-anchor="middle">rewrites</text>
+
+    <rect x="725" y="305" width="115" height="80" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
+    <text class="small-label" x="782" y="335" text-anchor="middle">Adapter 2</text>
+    <text class="copy" x="782" y="358" text-anchor="middle">support</text>
+    <text class="copy" x="782" y="377" text-anchor="middle">replies</text>
+
+    <text class="copy" x="590" y="425">Each adapter is a small file.</text>
+    <text class="copy" x="590" y="450">Load the base once, then pick</text>
+    <text class="copy" x="590" y="475">the adapter for the task.</text>
+    <text class="hint" x="590" y="510">Full SFT would save a whole</text>
+    <text class="hint" x="590" y="530">new copy of every weight.</text>
+  </g>
+
+  <!-- Bottom note -->
+  <g id="note">
+    <rect x="30" y="570" width="840" height="150" rx="12" fill="#fefce8" stroke="#ca8a04" stroke-width="2"/>
+    <text class="label" x="50" y="605">Same training loop as full SFT</text>
+    <text class="copy" x="50" y="637">Predict, score, adjust: the loss and the loss mask are unchanged.</text>
+    <text class="copy" x="50" y="664">Only the numbers that “adjust” may change are different: A and B, not W.</text>
+    <text class="copy" x="50" y="691">An adapter still learns only what its demonstrations show, mistakes included.</text>
+  </g>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo1M2I1MTBmMy1jNjZlLTRmMDAtOGU2YS1mZTZkM2UyOThlZTAAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaEp2HSqvjluJAFuavcRKpZQAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo1MjQxYjQ3Zi1lODA0LTRiODgtODYwYi1lMGQ5N2ZlOGM2OTVscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNot27zWOA9N7j14n4OxhmLKAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggAeYNeM9y4VFMzTHklY7hOTf2+do9DgNmIzieT57tK5qkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaCiZBrP/mEh5K1jJxwmmxl0AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIAL9TK5ftvXPxErJZyw2CH9UgpQ5hngotM5FEXu7hTDVZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GRsdZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjUzYjUxMGYzLWM2NmUtNGYwMC04ZTZhLWZlNmQzZTI5OGVlMC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmNlODFhNzI0LTY3ZWItNDdkZi1hZTU1LTk5MjhmNzhjN2I4N3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAB5g14z3LhUUzNMeSVjuE5N/b52j0OA2YjOJ5Pnu0rmqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg99NDAobrC+VtcUB2sEb2G9d/4NedLKexIOb/wIxhRJCiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggyAkOr5uqrUJt3hyb2a9ZYDENz1wjWOJIDuN5S4ETcZZ0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQNB3vsyIoCTjfRCKWSxFFQexEST3DFepM9P1FVgocznw+1Vo1tl8Q/K0sf3w+HKKNP9IR6GuAuPWtKlLloXssTw=</c2pa:manifest></metadata></svg>

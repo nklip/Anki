@@ -1,119 +1,158 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="808" viewBox="0 0 1280 808" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
   <title id="title">AI guardrails: three checkpoints around the model</title>
-  <desc id="desc">Read left to right: customer request, input checks, AI model, output checks, customer reply. If the model proposes a tool call, application code checks identity, amount, and approval before the refund service runs. Each checkpoint has a stop path. Failed input checks lead to a controlled message. Failed output checks lead to a replaced or withheld reply. An action that is not allowed does not execute, and that result returns to the model with the results of executed actions. Example: for a 5000-dollar refund request, check 1 misses it, check 2 rejects or holds it, and check 3 keeps a false refund-paid claim out of the reply.</desc>
-  <!-- Shared typography and palette: blue input, purple model, orange action, green output. -->
+  <desc id="desc">Main path left to right: the customer sends a request; checkpoint 1, input checks in application code, masks card numbers and screens off-topic or manipulative text, and on failure sends a controlled message; the AI model proposes actions and drafts replies; checkpoint 3, output checks, checks claims and fills trusted values, and on failure replaces or withholds the reply; the customer's screen shows the checked reply. Lower branch: a proposed tool call goes down to checkpoint 2, tool checks in application code, which compare identity, amount and approval with trusted records. If allowed, the refund service runs the action. If not allowed, nothing runs. Either way the result, executed, rejected or pending, returns to the model. A note says the model can only ask; application code decides. The example strip says check 1 misses the $5,000 request, check 2 rejects or holds it, check 3 keeps a false 'refund paid' out of the reply.</desc>
+  <!-- Shared AI Guardrails palette: blue = guardrail check (application code), purple = AI model,
+       green = trusted records, teal = allowed outcome, amber = waiting for a person, red = stop or trap,
+       yellow = follow-the-example note, white = person or screen. Arrows are a shaft plus a triangle head. -->
   <defs>
     <style>
-      text { font-family: Arial, Helvetica, sans-serif; fill: #17243a; }
-      .title { font-size: 31px; font-weight: 700; }
-      .subtitle { font-size: 21px; fill: #475569; }
-      .label { font-size: 23px; font-weight: 700; }
-      .copy { font-size: 20px; }
-      .small { font-size: 19px; fill: #475569; }
-      .connector { fill: none; stroke: #64748b; stroke-width: 2.5; stroke-linejoin: round; }
-      .head { fill: #64748b; }
+      text { font-family: Arial, Helvetica, sans-serif; fill: #17212f; }
+      .title { font-size: 34px; font-weight: 700; }
+      .sub { font-size: 22px; fill: #536174; }
+      .h { font-size: 24px; font-weight: 700; }
+      .b { font-size: 21px; font-weight: 700; }
+      .t { font-size: 21px; }
+      .s { font-size: 18px; fill: #536174; }
+      .sb { font-size: 18px; font-weight: 700; }
+      .m { font-family: Consolas, Menlo, monospace; font-size: 19px; }
+      .ms { font-family: Consolas, Menlo, monospace; font-size: 17px; }
+      .n { font-size: 20px; font-weight: 700; fill: #ffffff; }
+      .red { fill: #a8281b; }
+      .green { fill: #2f6f0e; }
+      .blue { fill: #075a88; }
+      .svc { fill: #ffffff; stroke: #17212f; stroke-width: 2.5; }
+      .check { fill: #eaf6ff; stroke: #0b78b5; stroke-width: 2.5; }
+      .model { fill: #f3efff; stroke: #6d3fc0; stroke-width: 2.5; }
+      .ok { fill: #e3f6f1; stroke: #138a72; stroke-width: 2.5; }
+      .hold { fill: #fff1dc; stroke: #c76f00; stroke-width: 2.5; }
+      .example { fill: #fff7e0; stroke: #c99a2e; stroke-width: 2; }
+      .purple { fill: #5a2fa8; }
+      .teal { fill: #0f6e5b; }
+      .db { fill: #edf8e5; stroke: #3d8b12; stroke-width: 2.5; }
+      .note { fill: #fff7e0; stroke: #c99a2e; stroke-width: 2; }
+      .trap { fill: #fdecec; stroke: #c0392b; stroke-width: 2.5; }
+      .group { fill: #f6f8fb; stroke: #8a97a8; stroke-width: 2; stroke-dasharray: 9 6; }
+      .cell { fill: #ffffff; stroke: #0b78b5; stroke-width: 2; }
+      .cellhot { fill: #fbd9d5; stroke: #c0392b; stroke-width: 2.5; }
+      .cellok { fill: #dff1d2; stroke: #3d8b12; stroke-width: 2; }
+      .cellgrey { fill: #eef0f3; stroke: #8a97a8; stroke-width: 2; }
+      .shaft { stroke: #17212f; stroke-width: 3; fill: none; }
+      .shaftred { stroke: #c0392b; stroke-width: 3; fill: none; }
+      .shaftdash { stroke: #17212f; stroke-width: 3; fill: none; stroke-dasharray: 9 7; }
+      .head { fill: #17212f; }
+      .headred { fill: #c0392b; }
+      .axis { stroke: #17212f; stroke-width: 2; fill: none; }
+      .grid { stroke: #d5dbe3; stroke-width: 1.5; fill: none; }
     </style>
   </defs>
-  <rect width="1280" height="808" fill="#ffffff"/>
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <!-- Lesson heading. -->
+  <text x="40" y="56" class="title">AI guardrails: three checkpoints around the model</text>
+  <text x="40" y="94" class="sub">Code around the model screens the request, authorizes actions, and checks the reply.</text>
 
-  <!-- The main reading path stays in one horizontal row. -->
-  <text class="title" x="32" y="47">AI guardrails: three checkpoints around the model</text>
-  <text class="subtitle" x="32" y="82">Screen the request, authorize the action, then check the reply.</text>
-  <g id="customer-request">
-    <rect x="32" y="144" width="164" height="144" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
-    <text class="label" x="114" y="194" text-anchor="middle">Customer</text>
-    <text class="copy" x="114" y="233" text-anchor="middle">Request</text>
-  </g>
-  <g id="input-checkpoint">
-    <rect x="244" y="144" width="232" height="144" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
-    <text class="label" x="268" y="183">1 · Input checks</text>
-    <text class="copy" x="268" y="221">Mask sensitive text</text>
-    <text class="copy" x="268" y="251">Screen requests</text>
-  </g>
-  <g id="application-model">
-    <rect x="524" y="144" width="214" height="144" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
-    <text class="label" x="548" y="183">AI model</text>
-    <text class="copy" x="548" y="221">Proposes actions</text>
-    <text class="copy" x="548" y="251">Drafts replies</text>
-  </g>
-  <g id="output-checkpoint">
-    <rect x="786" y="144" width="232" height="144" rx="14" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
-    <text class="label" x="810" y="183">3 · Output checks</text>
-    <text class="copy" x="810" y="221">Check claims</text>
-    <text class="copy" x="810" y="251">Use trusted values</text>
-  </g>
-  <g id="customer-reply">
-    <rect x="1066" y="144" width="182" height="144" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
-    <text class="label" x="1157" y="194" text-anchor="middle">Customer</text>
-    <text class="copy" x="1157" y="233" text-anchor="middle">Checked reply</text>
-  </g>
+  <!-- Main path: customer, input checks, model, output checks, customer's screen. -->
+  <rect x="30" y="150" width="200" height="150" rx="10" class="svc"/>
+  <g class="icon-person" transform="translate(59.9922 167.65)"><circle cx="17" cy="8" r="6.5" fill="#fff" stroke="#17212f" stroke-width="2.2"/><path d="M5 29 C5 20 10 17 17 17 C24 17 29 20 29 29 Z" fill="#fff" stroke="#17212f" stroke-width="2.2"/></g>
+  <text x="101.992" y="190" class="b">Customer</text>
+  <text x="130" y="228" class="s" text-anchor="middle">sends a request</text>
+  <text x="130" y="252" class="s" text-anchor="middle">in the chat</text>
+  <rect x="265" y="150" width="200" height="150" rx="10" class="check"/>
+  <g class="icon-app" transform="translate(303.18 167.65)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="345.18" y="190" class="b">1 · Input</text>
+  <text x="365" y="228" class="s" text-anchor="middle">masks card numbers</text>
+  <text x="365" y="252" class="s" text-anchor="middle">screens off-topic</text>
+  <text x="365" y="276" class="s" text-anchor="middle">and attack text</text>
+  <rect x="500" y="150" width="200" height="150" rx="10" class="model"/>
+  <g class="icon-model" transform="translate(534.672 167.65)"><rect x="5" y="3" width="24" height="24" rx="4" fill="#fff" stroke="#6d3fc0" stroke-width="2.2"/><path d="M10 3 V0 M17 3 V0 M24 3 V0 M10 27 V30 M17 27 V30 M24 27 V30 M5 10 H1 M5 20 H1 M29 10 H33 M29 20 H33" stroke="#6d3fc0" stroke-width="2"/><path d="M17 8 L19 13 L24 15 L19 17 L17 22 L15 17 L10 15 L15 13 Z" fill="#6d3fc0"/></g>
+  <text x="576.672" y="190" class="b">AI model</text>
+  <text x="600" y="228" class="s" text-anchor="middle">proposes actions</text>
+  <text x="600" y="252" class="s" text-anchor="middle">drafts the reply</text>
+  <rect x="735" y="150" width="200" height="150" rx="10" class="check"/>
+  <g class="icon-app" transform="translate(764.43 167.65)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="806.43" y="190" class="b">3 · Output</text>
+  <text x="835" y="228" class="s" text-anchor="middle">checks claims</text>
+  <text x="835" y="252" class="s" text-anchor="middle">fills exact values</text>
+  <text x="835" y="276" class="s" text-anchor="middle">from records</text>
+  <rect x="970" y="150" width="200" height="150" rx="10" class="svc"/>
+  <g class="icon-screen" transform="translate(999.992 167.65)"><rect x="1" y="1" width="32" height="22" rx="2" fill="#fff" stroke="#17212f" stroke-width="2.2"/><path d="M12 29 H22 M17 23 V29" stroke="#17212f" stroke-width="2.2"/><rect x="5" y="5" width="16" height="6" rx="3" fill="#0b78b5"/><rect x="13" y="13" width="16" height="6" rx="3" fill="#8a97a8"/></g>
+  <text x="1041.99" y="190" class="b">Customer</text>
+  <text x="1070" y="228" class="s" text-anchor="middle">sees only the</text>
+  <text x="1070" y="252" class="s" text-anchor="middle">checked reply</text>
+  <path d="M230 225 L248 225" class="shaft" data-connector="true"/>
+  <path d="M263 225 L245.0 233.0 L245.0 217.0 Z" class="head"/>
+  <path d="M465 225 L483 225" class="shaft" data-connector="true"/>
+  <path d="M498 225 L480.0 233.0 L480.0 217.0 Z" class="head"/>
+  <path d="M700 225 L718 225" class="shaft" data-connector="true"/>
+  <path d="M733 225 L715.0 233.0 L715.0 217.0 Z" class="head"/>
+  <path d="M935 225 L953 225" class="shaft" data-connector="true"/>
+  <path d="M968 225 L950.0 233.0 L950.0 217.0 Z" class="head"/>
 
-  <!-- Each shaft ends within its separate triangle base; the nose meets the next border. -->
-  <path class="connector" d="M197 216 H231"/>
-  <polygon class="head" points="244,216 230,209 230,223"/>
-  <path class="connector" d="M477 216 H511"/>
-  <polygon class="head" points="524,216 510,209 510,223"/>
-  <path class="connector" d="M739 216 H773"/>
-  <polygon class="head" points="786,216 772,209 772,223"/>
-  <path class="connector" d="M1019 216 H1053"/>
-  <polygon class="head" points="1066,216 1052,209 1052,223"/>
+  <!-- Stop paths under checkpoints 1 and 3. -->
+  <rect x="235" y="345" width="260" height="52" rx="10" class="trap"/>
+  <text x="365" y="378" class="sb red" text-anchor="middle">Fails → safe message</text>
+  <path d="M365 300 L365 328" class="shaftred" data-connector="true"/>
+  <path d="M365 343 L357.0 325.0 L373.0 325.0 Z" class="headred"/>
+  <rect x="705" y="345" width="260" height="52" rx="10" class="trap"/>
+  <text x="835" y="378" class="sb red" text-anchor="middle">Fails → replace or withhold</text>
+  <path d="M835 300 L835 328" class="shaftred" data-connector="true"/>
+  <path d="M835 343 L827.0 325.0 L843.0 325.0 Z" class="headred"/>
 
-  <!-- The optional action branch is distinct from the final-reply path. -->
-  <path id="proposed-tool-connector" class="connector" d="M676 289 V405"/>
-  <polygon class="head" points="676,418 669,404 683,404"/>
-  <text class="small" x="696" y="352">Proposed tool call</text>
-  <g id="tool-checkpoint">
-    <rect x="554" y="418" width="316" height="168" rx="14" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
-    <text class="label" x="578" y="458">2 · Tool / action checks</text>
-    <text class="copy" x="578" y="497">Application code checks</text>
-    <text class="copy" x="578" y="527">identity, amount, approval.</text>
-    <text class="small" x="578" y="560">Block or hold if not allowed.</text>
-  </g>
-  <g id="refund-service">
-    <rect x="950" y="440" width="298" height="124" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
-    <text class="label" x="974" y="481">Refund service</text>
-    <text class="copy" x="974" y="520">Execute an allowed action</text>
-  </g>
-  <path class="connector" d="M871 502 H937"/>
-  <polygon class="head" points="950,502 936,495 936,509"/>
-  <text class="small" x="910" y="480" text-anchor="middle">Allow</text>
+  <!-- Lower branch: tool checks and the refund service. -->
+  <rect x="400" y="480" width="400" height="150" rx="10" class="check"/>
+  <g class="icon-app" transform="translate(503.953 497.65)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="545.953" y="520" class="b">2 · Tool checks</text>
+  <text x="600" y="556" class="s" text-anchor="middle">identity, amount, approval</text>
+  <text x="600" y="580" class="s" text-anchor="middle">compared with trusted records</text>
+  <text x="600" y="604" class="s" text-anchor="middle">before anything runs</text>
+  <path d="M640 300 L640 463" class="shaft" data-connector="true"/>
+  <path d="M640 478 L632.0 460.0 L648.0 460.0 Z" class="head"/>
+  <text x="652" y="440" class="s">proposed tool call</text>
+  <rect x="920" y="480" width="250" height="150" rx="10" class="ok"/>
+  <g class="icon-app" transform="translate(948.742 497.65)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="990.742" y="520" class="b">Refund service</text>
+  <text x="1045" y="556" class="s" text-anchor="middle">runs only an</text>
+  <text x="1045" y="580" class="s" text-anchor="middle">allowed action</text>
+  <path d="M800 555 L903 555" class="shaft" data-connector="true"/>
+  <path d="M918 555 L900.0 563.0 L900.0 547.0 Z" class="head"/>
+  <text x="859" y="543" class="s teal" text-anchor="middle">allowed</text>
 
-  <!-- Result return runs left of the action box and enters a separate model port. -->
-  <path id="tool-result-connector" class="connector" d="M1099 565 V650 H514 V324 H566 V301"/>
-  <polygon class="head" points="566,288 559,302 573,302"/>
-  <text class="small" x="620" y="676">Result returns to the model: executed, rejected, or pending</text>
-  <!-- A call that is not allowed never reaches the service; its result joins the same return path. -->
-  <path id="not-allowed-connector" class="connector" d="M712 587 V650"/>
-  <circle cx="712" cy="650" r="5" fill="#64748b"/>
-  <text class="small" x="728" y="626">Not allowed</text>
+  <!-- Result path: every outcome returns to the model. -->
+  <path d="M480 630 V690 M1045 630 V690 M1045 690 H370 V440 H560" class="shaft" data-connector="true"/>
+  <path d="M560 440 L560 317" class="shaft" data-connector="true"/>
+  <path d="M560 302 L568.0 320.0 L552.0 320.0 Z" class="head"/>
+  <text x="490" y="672" class="s red">not allowed</text>
+  <text x="708" y="722" class="s" text-anchor="middle">result returns to the model: executed, rejected, or pending</text>
 
-  <!-- Stop paths of the input and output checkpoints; tips meet the red box borders. -->
-  <g id="input-stop-path">
-    <path class="connector" d="M340 289 V313"/>
-    <polygon class="head" points="340,326 333,312 347,312"/>
-    <rect x="180" y="326" width="296" height="60" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
-    <text class="copy" x="328" y="363" text-anchor="middle">Fails → controlled message</text>
-  </g>
-  <g id="output-stop-path">
-    <path class="connector" d="M960 289 V313"/>
-    <polygon class="head" points="960,326 953,312 967,312"/>
-    <rect x="890" y="326" width="296" height="60" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
-    <text class="copy" x="1038" y="363" text-anchor="middle">Fails → replace or withhold</text>
-  </g>
+  <!-- Who decides: a reminder beside the lower branch. -->
+  <rect x="30" y="480" width="320" height="150" rx="10" class="svc"/>
+  <text x="50" y="518" class="b">Who decides?</text>
+  <text x="50" y="546" class="s">The model can only ask for</text>
+  <text x="50" y="574" class="s">a refund. Application code</text>
+  <text x="50" y="602" class="s">decides whether it happens.</text>
 
-  <!-- This note explains the trust boundary without adding another process stage. -->
-  <g id="enforcement-note">
-    <rect x="32" y="408" width="416" height="188" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
-    <text class="label" x="56" y="450">The application stays in control</text>
-    <text class="copy" x="56" y="490">The model can request a refund.</text>
-    <text class="copy" x="56" y="523">Authorized code decides whether</text>
-    <text class="copy" x="56" y="553">the refund actually happens.</text>
-  </g>
+  <!-- Follow the example: the same $5,000 refund request in every diagram. -->
+  <rect x="40" y="755" width="1120" height="116" rx="10" class="example"/>
+  <text x="62" y="791" class="b">Follow the example</text>
+  <text x="62" y="823" class="t">Check 1 misses the “$5,000 refund” request. Check 2 rejects or holds it.</text>
+  <text x="62" y="853" class="t">Check 3 keeps a false “your refund is paid” out of the reply.</text>
 
-  <!-- One request traced through all three checkpoints; the step diagrams repeat this strip. -->
-  <g id="follow-the-example">
-    <rect x="32" y="700" width="1216" height="80" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
-    <text class="label" x="56" y="733">Follow the example: a $5,000 refund request</text>
-    <text class="copy" x="56" y="763">Check 1 misses it. Check 2 rejects or holds it. Check 3 keeps a false “refund paid” out of the reply.</text>
-  </g>
-</svg>
+  <!-- Colour key: what each fill colour means in all AI Guardrails diagrams. -->
+  <rect x="323.852" y="908" width="28" height="20" rx="4" class="check"/>
+  <text x="359.852" y="925" class="s">guardrail check</text>
+  <rect x="511.961" y="908" width="28" height="20" rx="4" class="model"/>
+  <text x="547.961" y="925" class="s">AI model</text>
+  <rect x="649.008" y="908" width="28" height="20" rx="4" class="ok"/>
+  <text x="685.008" y="925" class="s">allowed</text>
+  <rect x="776.07" y="908" width="28" height="20" rx="4" class="trap"/>
+  <text x="812.07" y="925" class="s">stopped</text>
+
+  <!-- Icon legend: what kind of thing each box is. -->
+  <g transform="translate(256.656 950)"><circle cx="17" cy="8" r="6.5" fill="#fff" stroke="#17212f" stroke-width="2.2"/><path d="M5 29 C5 20 10 17 17 17 C24 17 29 20 29 29 Z" fill="#fff" stroke="#17212f" stroke-width="2.2"/></g>
+  <text x="300.656" y="972" class="s">person</text>
+  <g transform="translate(391.719 950)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="435.719" y="972" class="s">application code</text>
+  <g transform="translate(601.859 950)"><rect x="5" y="3" width="24" height="24" rx="4" fill="#fff" stroke="#6d3fc0" stroke-width="2.2"/><path d="M10 3 V0 M17 3 V0 M24 3 V0 M10 27 V30 M17 27 V30 M24 27 V30 M5 10 H1 M5 20 H1 M29 10 H33 M29 20 H33" stroke="#6d3fc0" stroke-width="2"/><path d="M17 8 L19 13 L24 15 L19 17 L17 22 L15 17 L10 15 L15 13 Z" fill="#6d3fc0"/></g>
+  <text x="645.859" y="972" class="s">AI model</text>
+  <g transform="translate(752.906 950)"><rect x="1" y="1" width="32" height="22" rx="2" fill="#fff" stroke="#17212f" stroke-width="2.2"/><path d="M12 29 H22 M17 23 V29" stroke="#17212f" stroke-width="2.2"/><rect x="5" y="5" width="16" height="6" rx="3" fill="#0b78b5"/><rect x="13" y="13" width="16" height="6" rx="3" fill="#8a97a8"/></g>
+  <text x="796.906" y="972" class="s">customer’s screen</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpiZGViYjMwYy0wOGU4LTQ2NTQtODMwZC0yMjM3OGQ1YzIxYzcAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaEk3+/mspefjZG6XRZGdAjkAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpkYWJkNjQ2Ni02OTkzLTQ5YTItYjI4OS01M2M2NDA1YTZmMmJscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoDCSbiWiGrQ9Nn7ghkyBwZwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggD5bFNHAFGtzw+z8cYPKm7JRLhMltpIe61qOn8qbZLkikZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaG6xAYjxvB+lYaAojh1DlSsAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIPHqK5Tv9x2os9W1e82cYt4M9qFxGG8Pk80qh0v+NN5NZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GTZrZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmJkZWJiMzBjLTA4ZTgtNDY1NC04MzBkLTIyMzc4ZDVjMjFjNy9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjJmNzg4MmMyLWYzMjQtNGRmOS1iNmQzLTViMTQwMjE0YmZmOXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAPlsU0cAUa3PD7Pxxg8qbslEuEyW2kh7rWo6fyptkuSKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggsXMee/A5X0ihV13kR6t2Hnzsc9fZU/tO+nt6hBvnibeiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggOSB+Q+G9aC3vSnY1XhVtIVr93rDe5D5GrlVjSGXQHQ50Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQLfyT70dCopduQgNmQ66ntd5Di33NBO2KCpKCEFmBMQj8msmeLqiCYK+r6UCYR4dTLxwiXqemKFOzFb48Lmm2fQ=</c2pa:manifest></metadata></svg>

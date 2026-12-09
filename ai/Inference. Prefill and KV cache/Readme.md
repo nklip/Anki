@@ -6,12 +6,18 @@
 
 Suppose the prompt is “The cat sat” and the reply begins “on the mat.” For this example, treat each word as one **token**, a piece of text the model processes. The diagrams call the prompt tokens `A B C` and the first three output tokens `D E F`. Follow when each token is chosen and when its numbers enter the cache.
 
+**Why this matters:** these two phases explain two things you notice in any chat app: the pause before the first word, and the steady pace of the words after it. The KV cache also decides how many conversations one GPU can serve at once, because a long chat’s cache can reach gigabytes (§5).
+
+**The six questions:**
+
 1. [Where does prefill fit in a reply?](#1-where-does-prefill-fit-in-a-reply)
 2. [What does the KV cache remember?](#2-what-does-the-kv-cache-remember)
 3. [How does prefill lead to the first output token?](#3-how-does-prefill-lead-to-the-first-output-token)
 4. [How does the model produce the next token?](#4-how-does-the-model-produce-the-next-token)
 5. [How much memory does the cache use?](#5-how-much-memory-does-the-cache-use)
 6. [Why is the first wait different from the gaps that follow?](#6-why-is-the-first-wait-different-from-the-gaps-that-follow)
+
+[**Advanced:** Fitting many caches on one GPU](#advanced-fitting-many-caches-on-one-gpu)
 
 ## 1. Where does prefill fit in a reply?
 
@@ -73,6 +79,17 @@ One processed token therefore adds `2 layers × 2 vectors × 2 numbers × 2 byte
 
 Llama 2 7B has 32 layers. For each token in each layer, the keys hold 4,096 numbers across all attention heads, and the values hold another 4,096. At 16-bit precision each number takes 2 bytes, so one token needs `32 × 2 × 4,096 × 2 = 524,288 bytes`, or **512 KiB**. One 4,096-token sequence therefore needs `4,096 × 512 KiB = 2 GiB` (about 2.15 GB) of KV cache. With full attention, doubling the sequence length doubles the cache data, so a fixed memory budget leaves room for fewer requests at once.
 
+The same arithmetic as a Python function. Newer models shrink the cache by letting attention heads share keys and values: Llama 3 8B also has 32 layers but stores 1,024 key numbers and 1,024 value numbers per token per layer (see [Internals. Attention](../Internals.%20Attention/Readme.md)).
+
+```python
+def kv_cache_gib(layers, kv_numbers, tokens, bytes_per_number=2):
+    total = layers * 2 * kv_numbers * bytes_per_number * tokens
+    return total / 2**30
+
+print(kv_cache_gib(32, 4096, 4096))  # 2.0  Llama 2 7B
+print(kv_cache_gib(32, 1024, 4096))  # 0.5  Llama 3 8B
+```
+
 Real systems may reserve memory ahead of time, so the amount allocated can stay flat while the cache fills. Some layers use a **sliding window**, keeping only recent positions once the window is full.
 
 ## 6. Why is the first wait different from the gaps that follow?
@@ -85,6 +102,16 @@ Imagine watching a reply stream onto your screen, one token at a time. The timel
 - **Inter-token latency (ITL)** measures the time between output tokens, often averaged over a reply. Here `E` arrives at `560 ms` and `F` at `620 ms`. Each gap is **60 ms**. To produce `E`, the model runs just `D` through its layers, reusing the cache for `A B C`. With full attention, each new token has more cached positions to read as the sequence grows, so later gaps can lengthen.
 
 To see how engineers use these timings to understand a slow reply, revisit [Inference. What happens when a model answers](../Inference.%20What%20happens%20when%20a%20model%20answers/Readme.md#4-what-do-inference-engineers-measure). A server can shorten the first wait when two prompts have the same beginning, as explained in [Inference. Prompt caching across requests](../Inference.%20Prompt%20caching%20across%20requests/Readme.md).
+
+## Advanced: Fitting many caches on one GPU
+
+A server runs many requests at once, and each needs its own cache. Early systems reserved one unbroken chunk per request, sized for the longest reply it might write, such as 2,048 tokens. In the top panel, most of each row is reserved but unused. The vLLM team measured that such systems used only 20.4% to 38.2% of their KV cache memory for real token data.
+
+![paged-kv-cache.svg](images/paged-kv-cache.svg)
+
+**PagedAttention**, from the vLLM project, borrows the operating system’s idea of memory pages. In the bottom panel, memory is split into blocks of 16 tokens, vLLM’s default. A request gets a new block only when its last one fills, and a **block table** records where its blocks live, so they need not sit side by side. Waste shrinks to the unfilled part of each request’s last block, more requests fit at once, and the paper reports 2 to 4 times higher throughput at the same latency.
+
+What a user observes: on a busy server, the cache, not the model weights, often limits how many requests run together. When cache memory runs out, the server queues new requests or pauses running ones, and that wait shows up as a longer time to first token (§6).
 
 ## Check your understanding
 
@@ -151,6 +178,24 @@ To see how engineers use these timings to understand a slow reply, revisit [Infe
 
    </details>
 
+8. A model has 32 layers and stores 1,024 key numbers and 1,024 value numbers per token per layer, at 2 bytes each. How much cache does an 8,192-token sequence need?
+
+   <details>
+   <summary>Answer</summary>
+
+   **1 GiB.** `32 × 2 × 1,024 × 2 = 131,072 bytes` (128 KiB) per token, times 8,192 tokens.
+
+   </details>
+
+9. With 16-token blocks, a request has processed 40 tokens. How many blocks does it hold, and how many token slots in them are empty?
+
+   <details>
+   <summary>Answer</summary>
+
+   **3 blocks, 8 empty slots.** Two full blocks hold 32 tokens; the third holds 8 of its 16. Only that last block wastes space.
+
+   </details>
+
 # Sources
 
 - [Hugging Face, *How caching works*](https://huggingface.co/docs/transformers/en/cache_explanation)
@@ -158,3 +203,4 @@ To see how engineers use these timings to understand a slow reply, revisit [Infe
 - [Hugging Face, *Cache strategies*](https://huggingface.co/docs/transformers/en/kv_cache)
 - [NVIDIA, *LLM Inference Benchmarking: Fundamental Concepts*](https://developer.nvidia.com/blog/llm-benchmarking-fundamental-concepts/)
 - [vLLM, *Automatic Prefix Caching*](https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/)
+- [Kwon et al., *Efficient Memory Management for Large Language Model Serving with PagedAttention*](https://arxiv.org/abs/2309.06180)

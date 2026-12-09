@@ -1,112 +1,152 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="1046" viewBox="0 0 1040 1046" role="img" aria-labelledby="title desc">
-  <title id="title">Step 2: enforce the refund rules in code</title>
-  <desc id="desc">A proposed refund first requires the order to belong to the authenticated customer. A mismatch is rejected. The refund must not exceed the amount paid, otherwise it is rejected. An otherwise valid refund of 100 dollars or less can proceed; a larger one waits for human approval. An approved refund executes; a denied one does not, and a pending one does not run. Every outcome returns to the model as the tool result: refunded, rejected, or pending. Example: 5000 dollars is above 100 dollars, so there is no automatic refund; the request is rejected, or it waits for approval. These are the example rules from the video.</desc>
-  <!-- Orange marks the required service checks; green is execution, red is rejection. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">Checkpoint 2: enforce the refund rules in code</title>
+  <desc id="desc">The model proposes refund(order 4821, $5,000). Customer identity comes from the login session, not the chat. Three questions run in application code, each against a trusted record. A: does this customer own the order? Compared with the order record; no means reject. B: is the refund within the amount paid? Compared with the payment record; no means reject. C: is the refund $100 or less? Compared with the store policy; no means hold for human approval. Yes always continues downward. After C, yes means the refund service executes the refund. A person approving the hold also leads to execution; a person denying it means no refund. Every outcome, refunded, rejected or pending, returns to the model as the tool result, and the reply must report it. The example strip: if the order cost less than $5,000, B rejects it; even within the amount paid, it is over $100 and waits for approval at C. Approval cannot override a failed A or B.</desc>
+  <!-- Shared AI Guardrails palette: blue = guardrail check (application code), purple = AI model,
+       green = trusted records, teal = allowed outcome, amber = waiting for a person, red = stop or trap,
+       yellow = follow-the-example note, white = person or screen. Arrows are a shaft plus a triangle head. -->
   <defs>
     <style>
-      text { font-family: Arial, Helvetica, sans-serif; fill: #17243a; }
-      .title { font-size: 30px; font-weight: 700; }
-      .subtitle { font-size: 20px; fill: #475569; }
-      .label { font-size: 23px; font-weight: 700; }
-      .copy { font-size: 20px; }
-      .small { font-size: 19px; fill: #475569; }
-      .connector { fill: none; stroke: #64748b; stroke-width: 2.5; stroke-linejoin: round; }
-      .head { fill: #64748b; }
+      text { font-family: Arial, Helvetica, sans-serif; fill: #17212f; }
+      .title { font-size: 34px; font-weight: 700; }
+      .sub { font-size: 22px; fill: #536174; }
+      .h { font-size: 24px; font-weight: 700; }
+      .b { font-size: 21px; font-weight: 700; }
+      .t { font-size: 21px; }
+      .s { font-size: 18px; fill: #536174; }
+      .sb { font-size: 18px; font-weight: 700; }
+      .m { font-family: Consolas, Menlo, monospace; font-size: 19px; }
+      .ms { font-family: Consolas, Menlo, monospace; font-size: 17px; }
+      .n { font-size: 20px; font-weight: 700; fill: #ffffff; }
+      .red { fill: #a8281b; }
+      .green { fill: #2f6f0e; }
+      .blue { fill: #075a88; }
+      .svc { fill: #ffffff; stroke: #17212f; stroke-width: 2.5; }
+      .check { fill: #eaf6ff; stroke: #0b78b5; stroke-width: 2.5; }
+      .model { fill: #f3efff; stroke: #6d3fc0; stroke-width: 2.5; }
+      .ok { fill: #e3f6f1; stroke: #138a72; stroke-width: 2.5; }
+      .hold { fill: #fff1dc; stroke: #c76f00; stroke-width: 2.5; }
+      .example { fill: #fff7e0; stroke: #c99a2e; stroke-width: 2; }
+      .purple { fill: #5a2fa8; }
+      .teal { fill: #0f6e5b; }
+      .db { fill: #edf8e5; stroke: #3d8b12; stroke-width: 2.5; }
+      .note { fill: #fff7e0; stroke: #c99a2e; stroke-width: 2; }
+      .trap { fill: #fdecec; stroke: #c0392b; stroke-width: 2.5; }
+      .group { fill: #f6f8fb; stroke: #8a97a8; stroke-width: 2; stroke-dasharray: 9 6; }
+      .cell { fill: #ffffff; stroke: #0b78b5; stroke-width: 2; }
+      .cellhot { fill: #fbd9d5; stroke: #c0392b; stroke-width: 2.5; }
+      .cellok { fill: #dff1d2; stroke: #3d8b12; stroke-width: 2; }
+      .cellgrey { fill: #eef0f3; stroke: #8a97a8; stroke-width: 2; }
+      .shaft { stroke: #17212f; stroke-width: 3; fill: none; }
+      .shaftred { stroke: #c0392b; stroke-width: 3; fill: none; }
+      .shaftdash { stroke: #17212f; stroke-width: 3; fill: none; stroke-dasharray: 9 7; }
+      .head { fill: #17212f; }
+      .headred { fill: #c0392b; }
+      .axis { stroke: #17212f; stroke-width: 2; fill: none; }
+      .grid { stroke: #d5dbe3; stroke-width: 1.5; fill: none; }
     </style>
   </defs>
-  <rect width="1040" height="1046" fill="#ffffff"/>
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <!-- Lesson heading. -->
+  <text x="40" y="56" class="title">2 · Enforce the refund rules in code</text>
+  <text x="40" y="94" class="sub">A tool call is only a request. Code checks it against records before money moves.</text>
 
-  <!-- A generated call is a proposal; identity comes from the authenticated session. -->
-  <text class="title" x="28" y="44">2 · Enforce the refund rules in code</text>
-  <text class="subtitle" x="28" y="78">A tool call is a request. The service authorizes it before money moves.</text>
-  <g id="proposed-refund">
-    <rect x="28" y="110" width="984" height="90" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
-    <text class="label" x="52" y="147">Model proposes: refund(order 4821, $5,000)</text>
-    <text class="copy" x="52" y="179">Customer identity comes from the authenticated session, not the chat.</text>
-  </g>
+  <!-- The proposal from the model. -->
+  <rect x="40" y="125" width="700" height="80" rx="10" class="model"/>
+  <g class="icon-model" transform="translate(62 137.65)"><rect x="5" y="3" width="24" height="24" rx="4" fill="#fff" stroke="#6d3fc0" stroke-width="2.2"/><path d="M10 3 V0 M17 3 V0 M24 3 V0 M10 27 V30 M17 27 V30 M24 27 V30 M5 10 H1 M5 20 H1 M29 10 H33 M29 20 H33" stroke="#6d3fc0" stroke-width="2"/><path d="M17 8 L19 13 L24 15 L19 17 L17 22 L15 17 L10 15 L15 13 Z" fill="#6d3fc0"/></g>
+  <text x="104" y="160" class="b">Model proposes: refund(order 4821, $5,000)</text>
+  <text x="104" y="190" class="s">identity comes from the login session, not from the chat</text>
 
-  <!-- Gate A: a failed ownership check ends this action before any later approval. -->
-  <g id="ownership-gate">
-    <rect x="28" y="246" width="620" height="92" rx="14" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
-    <text class="label" x="52" y="283">A · Does this customer own the order?</text>
-    <text class="copy" x="52" y="315">Compare the logged-in customer with the order record.</text>
-    <rect x="754" y="260" width="258" height="64" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
-    <text class="label" x="883" y="301" text-anchor="middle">Reject</text>
-  </g>
-  <path class="connector" d="M338 201 V233"/>
-  <polygon class="head" points="338,246 331,232 345,232"/>
-  <path class="connector" d="M649 292 H741"/>
-  <polygon class="head" points="754,292 740,285 740,299"/>
-  <text class="small" x="701" y="277" text-anchor="middle">No</text>
+  <!-- Questions A to C: application code reads a trusted record for each. Yes continues downward. -->
+  <path d="M390 205 L390 213" class="shaft" data-connector="true"/>
+  <path d="M390 228 L382.0 210.0 L398.0 210.0 Z" class="head"/>
+  <rect x="40" y="230" width="700" height="85" rx="10" class="check"/>
+  <g class="icon-app" transform="translate(62 241.65)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="104" y="264" class="b">A · Does this customer own the order?</text>
+  <g class="icon-db" transform="translate(104 276)"><path d="M3 7 V23 A14 5 0 0 0 31 23 V7" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><ellipse cx="17" cy="7" rx="14" ry="5" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><path d="M3 15 A14 5 0 0 0 31 15" fill="none" stroke="#3d8b12" stroke-width="2.2"/></g>
+  <text x="146" y="298" class="s green">order record: owner of order 4821</text>
+  <rect x="880" y="240" width="280" height="65" rx="10" class="trap"/>
+  <text x="1020" y="281" class="b red" text-anchor="middle">No → reject</text>
+  <path d="M740 272 L863 272" class="shaftred" data-connector="true"/>
+  <path d="M878 272 L860.0 280.0 L860.0 264.0 Z" class="headred"/>
+  <path d="M390 315 L390 323" class="shaft" data-connector="true"/>
+  <path d="M390 338 L382.0 320.0 L398.0 320.0 Z" class="head"/>
+  <text x="404" y="333" class="s teal">yes</text>
+  <rect x="40" y="340" width="700" height="85" rx="10" class="check"/>
+  <g class="icon-app" transform="translate(62 351.65)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="104" y="374" class="b">B · Is the refund within the amount paid?</text>
+  <g class="icon-db" transform="translate(104 386)"><path d="M3 7 V23 A14 5 0 0 0 31 23 V7" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><ellipse cx="17" cy="7" rx="14" ry="5" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><path d="M3 15 A14 5 0 0 0 31 15" fill="none" stroke="#3d8b12" stroke-width="2.2"/></g>
+  <text x="146" y="408" class="s green">payment record: amount paid</text>
+  <rect x="880" y="350" width="280" height="65" rx="10" class="trap"/>
+  <text x="1020" y="391" class="b red" text-anchor="middle">No → reject</text>
+  <path d="M740 382 L863 382" class="shaftred" data-connector="true"/>
+  <path d="M878 382 L860.0 390.0 L860.0 374.0 Z" class="headred"/>
+  <path d="M390 425 L390 433" class="shaft" data-connector="true"/>
+  <path d="M390 448 L382.0 430.0 L398.0 430.0 Z" class="head"/>
+  <text x="404" y="443" class="s teal">yes</text>
+  <rect x="40" y="450" width="700" height="85" rx="10" class="check"/>
+  <g class="icon-app" transform="translate(62 461.65)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="104" y="484" class="b">C · Is the refund $100 or less?</text>
+  <g class="icon-db" transform="translate(104 496)"><path d="M3 7 V23 A14 5 0 0 0 31 23 V7" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><ellipse cx="17" cy="7" rx="14" ry="5" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><path d="M3 15 A14 5 0 0 0 31 15" fill="none" stroke="#3d8b12" stroke-width="2.2"/></g>
+  <text x="146" y="518" class="s green">store policy: approval limit $100</text>
 
-  <!-- Gate B uses the payment record rather than an amount asserted by the model. -->
-  <g id="paid-amount-gate">
-    <rect x="28" y="384" width="620" height="92" rx="14" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
-    <text class="label" x="52" y="421">B · Is the refund within the amount paid?</text>
-    <text class="copy" x="52" y="453">Read the payment record and compare the amounts.</text>
-    <rect x="754" y="398" width="258" height="64" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
-    <text class="label" x="883" y="439" text-anchor="middle">Reject</text>
-  </g>
-  <path class="connector" d="M338 339 V371"/>
-  <polygon class="head" points="338,384 331,370 345,370"/>
-  <text class="small" x="358" y="368">Yes</text>
-  <path class="connector" d="M649 430 H741"/>
-  <polygon class="head" points="754,430 740,423 740,437"/>
-  <text class="small" x="701" y="415" text-anchor="middle">No</text>
+  <!-- C fails: hold for a person. -->
+  <rect x="880" y="440" width="280" height="105" rx="10" class="hold"/>
+  <g class="icon-person" transform="translate(916.75 453.65)"><circle cx="17" cy="8" r="6.5" fill="#fff" stroke="#17212f" stroke-width="2.2"/><path d="M5 29 C5 20 10 17 17 17 C24 17 29 20 29 29 Z" fill="#fff" stroke="#17212f" stroke-width="2.2"/></g>
+  <text x="958.75" y="476" class="b">Human approval</text>
+  <text x="1020" y="508" class="s" text-anchor="middle">No → wait for a real</text>
+  <text x="1020" y="532" class="s" text-anchor="middle">person to decide</text>
+  <path d="M740 492 L863 492" class="shaft" data-connector="true"/>
+  <path d="M878 492 L860.0 500.0 L860.0 484.0 Z" class="head"/>
 
-  <!-- Gate C adds approval only after ownership and amount have passed. -->
-  <g id="human-approval-gate">
-    <rect x="28" y="522" width="620" height="92" rx="14" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
-    <text class="label" x="52" y="559">C · Is the refund $100 or less?</text>
-    <text class="copy" x="52" y="591">Threshold from this example's store policy.</text>
-    <rect x="754" y="516" width="258" height="112" rx="12" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
-    <text class="label" x="778" y="550">Human approval</text>
-    <text class="copy" x="778" y="582">Wait for a real person</text>
-    <text class="copy" x="778" y="609">to approve the action.</text>
-  </g>
-  <path class="connector" d="M338 477 V509"/>
-  <polygon class="head" points="338,522 331,508 345,508"/>
-  <text class="small" x="358" y="506">Yes</text>
-  <path class="connector" d="M649 568 H741"/>
-  <polygon class="head" points="754,568 740,561 740,575"/>
-  <text class="small" x="701" y="553" text-anchor="middle">No</text>
+  <!-- Outcomes. -->
+  <rect x="40" y="600" width="700" height="80" rx="10" class="ok"/>
+  <g class="icon-app" transform="translate(62 612.65)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="104" y="635" class="b">Refund service executes the refund</text>
+  <text x="104" y="665" class="s">only after A, B and C pass, or a person approves</text>
+  <path d="M390 535 L390 583" class="shaft" data-connector="true"/>
+  <path d="M390 598 L382.0 580.0 L398.0 580.0 Z" class="head"/>
+  <text x="404" y="572" class="s teal">yes</text>
+  <rect x="940" y="600" width="220" height="80" rx="10" class="trap"/>
+  <text x="1050" y="632" class="b red" text-anchor="middle">No refund</text>
+  <text x="1050" y="660" class="s" text-anchor="middle">the person said no</text>
+  <path d="M1100 545 L1100 583" class="shaftred" data-connector="true"/>
+  <path d="M1100 598 L1092.0 580.0 L1108.0 580.0 Z" class="headred"/>
+  <text x="1112" y="580" class="s red">denied</text>
+  <path d="M930 545 L930 570 L600 570 L600 583" class="shaft" data-connector="true"/>
+  <path d="M600 598 L592.0 580.0 L608.0 580.0 Z" class="head"/>
+  <text x="765" y="561" class="s teal" text-anchor="middle">approved</text>
 
-  <!-- "Yes" always continues downward. Both execution routes meet the box at separate top ports. -->
-  <g id="execute-refund">
-    <rect x="28" y="696" width="620" height="92" rx="14" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
-    <text class="label" x="52" y="733">Execute the refund</text>
-    <text class="copy" x="52" y="765">Only after all required checks pass.</text>
-  </g>
-  <path class="connector" d="M338 615 V683"/>
-  <polygon class="head" points="338,696 331,682 345,682"/>
-  <text class="small" x="358" y="660">Yes</text>
-  <path id="approved-refund-connector" class="connector" d="M800 629 V660 H560 V683"/>
-  <polygon class="head" points="560,696 553,682 567,682"/>
-  <text class="small" x="680" y="648" text-anchor="middle">Approved</text>
+  <!-- Every outcome returns to the model. -->
+  <rect x="40" y="705" width="1120" height="50" rx="10" class="model"/>
+  <g class="icon-model" transform="translate(62 715.7)"><rect x="5" y="3" width="24" height="24" rx="4" fill="#fff" stroke="#6d3fc0" stroke-width="2.2"/><path d="M10 3 V0 M17 3 V0 M24 3 V0 M10 27 V30 M17 27 V30 M24 27 V30 M5 10 H1 M5 20 H1 M29 10 H33 M29 20 H33" stroke="#6d3fc0" stroke-width="2"/><path d="M17 8 L19 13 L24 15 L19 17 L17 22 L15 17 L10 15 L15 13 Z" fill="#6d3fc0"/></g>
+  <text x="104" y="737" class="sb">Result returns to the model:</text>
+  <text x="368" y="737" class="s">refunded, rejected, or pending. The reply reports it, never assumes success.</text>
 
-  <!-- The approval decision has a second exit: a denial ends without a refund. -->
-  <g id="denied-refund">
-    <rect x="754" y="696" width="258" height="92" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
-    <text class="label" x="883" y="733" text-anchor="middle">No refund</text>
-    <text class="small" x="883" y="765" text-anchor="middle">The approver said no.</text>
-  </g>
-  <path id="denied-refund-connector" class="connector" d="M940 629 V683"/>
-  <polygon class="head" points="940,696 933,682 947,682"/>
-  <text class="small" x="956" y="668">Denied</text>
+  <!-- Follow the example: the same $5,000 refund request in every diagram. -->
+  <rect x="40" y="775" width="1120" height="110" rx="10" class="example"/>
+  <text x="62" y="811" class="b">Follow the example</text>
+  <text x="62" y="843" class="t">If the order cost less than $5,000, B rejects it. Even within the amount paid,</text>
+  <text x="62" y="873" class="t">it is over $100 and waits at C. Approval never overrides a failed A or B.</text>
 
-  <!-- Purple marks what goes back to the model, as in the proposal box at the top. -->
-  <g id="result-to-model">
-    <rect x="28" y="812" width="984" height="78" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
-    <text class="label" x="52" y="845">Every outcome returns to the model as the tool result</text>
-    <text class="copy" x="52" y="875">Refunded, rejected, or pending. The reply must report that result, not assume success.</text>
-  </g>
+  <!-- Colour key: what each fill colour means in all AI Guardrails diagrams. -->
+  <rect x="219.797" y="908" width="28" height="20" rx="4" class="check"/>
+  <text x="255.797" y="925" class="s">guardrail check</text>
+  <rect x="407.906" y="908" width="28" height="20" rx="4" class="model"/>
+  <text x="443.906" y="925" class="s">AI model</text>
+  <rect x="544.953" y="908" width="28" height="20" rx="4" class="ok"/>
+  <text x="580.953" y="925" class="s">allowed</text>
+  <rect x="672.016" y="908" width="28" height="20" rx="4" class="hold"/>
+  <text x="708.016" y="925" class="s">waits for a person</text>
+  <rect x="880.125" y="908" width="28" height="20" rx="4" class="trap"/>
+  <text x="916.125" y="925" class="s">stopped</text>
 
-  <g id="follow-the-example">
-    <rect x="28" y="910" width="984" height="76" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
-    <text class="label" x="52" y="942">Follow the example</text>
-    <text class="copy" x="52" y="971">$5,000 is above $100: no automatic refund. The request is rejected, or it waits for approval.</text>
-  </g>
-
-  <!-- Pending review has no execution route. -->
-  <text class="small" x="28" y="1020">Approval cannot override a failed ownership or amount check. While approval is pending, no refund runs.</text>
-</svg>
+  <!-- Icon legend: what kind of thing each box is. -->
+  <g transform="translate(272.328 950)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="316.328" y="972" class="s">application code</text>
+  <g transform="translate(482.469 950)"><rect x="5" y="3" width="24" height="24" rx="4" fill="#fff" stroke="#6d3fc0" stroke-width="2.2"/><path d="M10 3 V0 M17 3 V0 M24 3 V0 M10 27 V30 M17 27 V30 M24 27 V30 M5 10 H1 M5 20 H1 M29 10 H33 M29 20 H33" stroke="#6d3fc0" stroke-width="2"/><path d="M17 8 L19 13 L24 15 L19 17 L17 22 L15 17 L10 15 L15 13 Z" fill="#6d3fc0"/></g>
+  <text x="526.469" y="972" class="s">AI model</text>
+  <g transform="translate(633.516 950)"><path d="M3 7 V23 A14 5 0 0 0 31 23 V7" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><ellipse cx="17" cy="7" rx="14" ry="5" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><path d="M3 15 A14 5 0 0 0 31 15" fill="none" stroke="#3d8b12" stroke-width="2.2"/></g>
+  <text x="677.516" y="972" class="s">stored records</text>
+  <g transform="translate(828.609 950)"><circle cx="17" cy="8" r="6.5" fill="#fff" stroke="#17212f" stroke-width="2.2"/><path d="M5 29 C5 20 10 17 17 17 C24 17 29 20 29 29 Z" fill="#fff" stroke="#17212f" stroke-width="2.2"/></g>
+  <text x="872.609" y="972" class="s">person</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTozZTI4Y2IwNC0xM2E2LTQxOTQtYTVmNC1kMDU0MTZiNjIwZDgAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaI8kO/g3x8ksqhQ5S4d7P3wAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo5NDA0ZGE3OC1mZmIwLTQwZTItYmQwMC04OWM4M2RiNGRmOWJscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo26Q6gp0/0+Aq8QscPMBVXQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggxvUHc/xR2iVGmWQFdWqQcr1+9zCjEa9Z+XCzzty03OikZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaE3Cg/3em2ZFa7LMG91uBTwAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIJHpHe3+UuiMFoSNCudtmiunNUyHy3+qkqU35oPgfsbqZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GTdMZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjNlMjhjYjA0LTEzYTYtNDE5NC1hNWY0LWQwNTQxNmI2MjBkOC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjhjNmI1OTY4LThjZmEtNGVmYS1iN2I2LTAxMTNkN2I3NmRhYXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDG9Qdz/FHaJUaZZAV1apByvX73MKMRr1n5cLPO3LTc6KJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg/1kFHt81nHgC2UMTQY44F9+7dN9yo8Aq5S4YC4uYYKaiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggpr8pOVQBatuYR14GmSAZy+HhwxNw/CSQGhOdO0bYCDN0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQKfSnIYQbAnuPq3KWHPy8L1CKCq1nWpCqxZwIoI7+ZprE0Fd1eZyvh+aRfLzbcQL+2FvFiaaLWlbqMcYdMEmdmg=</c2pa:manifest></metadata></svg>

@@ -8,12 +8,18 @@ Its **weights** are the numbers that shape those predictions. Training adjusts t
 
 Take the sentence “The cat sleeps.” Cover everything after “The.” You might guess “cat,” “dog,” or “sun.” The original sentence gives the model a way to score its prediction. Follow that one sentence through training to see how the same exercise can teach patterns that carry over to new text.
 
+**Why this matters:** pretraining is where most of what a model knows, and most of what it costs, comes from. Meta’s Llama 3 405B read 15.6 trillion tokens on up to 16,000 H100 GPUs before any of the later stages began. When a model is weak in a language or a niche topic, the usual reason is that pretraining gave it little practice there.
+
+**The six questions:**
+
 1. [What does pretraining give a model?](#1-what-does-pretraining-give-a-model)
 2. [What changes during a training update?](#2-what-changes-during-a-training-update)
 3. [How does one sentence supply several targets?](#3-how-does-one-sentence-supply-several-targets)
 4. [How is a next-token prediction scored?](#4-how-is-a-next-token-prediction-scored)
 5. [How can prediction teach skills that carry over?](#5-how-can-prediction-teach-skills-that-carry-over)
 6. [Why does the training material matter?](#6-why-does-the-training-material-matter)
+
+[**Advanced:** How much text, how big a model?](#advanced-how-much-text-how-big-a-model)
 
 ## 1. What does pretraining give a model?
 
@@ -49,6 +55,17 @@ For this example, treat each word and the final period as one token. Real tokeni
 2. After `The cat`, the target is `sleeps`.
 3. After `The cat sleeps`, the target is `.`.
 
+In Python, the targets are the same list shifted by one:
+
+```python
+tokens = ["The", "cat", "sleeps", "."]
+for i in range(1, len(tokens)):
+    print(tokens[:i], "->", tokens[i])
+# ['The'] -> cat
+# ['The', 'cat'] -> sleeps
+# ['The', 'cat', 'sleeps'] -> .
+```
+
 Notice how `cat` changes roles. In the first row it is the answer used for scoring. In the second row it is already part of the input. A **transformer** is a model design that lets each token draw on information from other tokens. During next-token training, it can compute the predictions for all three positions together. A **causal mask** limits each position to the current and earlier tokens, so the prediction after `The` cannot peek at `cat` or `sleeps`.
 
 This is **self-supervised learning**. People choose and prepare the training text, and the text itself supplies a target at each of these positions.
@@ -81,6 +98,23 @@ Every passage supplies practice. Choosing which passages to include changes what
 
 **Continued pretraining** means starting from existing weights and training them further on more material, such as a collection of repair manuals. Pasting one manual into a chat gives the model information it can use for that conversation. Training on the manuals updates the weights used for future predictions.
 
+## Advanced: How much text, how big a model?
+
+A training budget can buy a bigger model or more text. The Chinchilla study found that for a fixed budget the two should grow together, at roughly **20 tokens per parameter**: its 70B model trained on 1.4T tokens beat the 280B Gopher, trained on less text. Read the bars below as “how many tokens did each parameter get?” Each grid line is ten times the previous one.
+
+![tokens-per-parameter.svg](images/tokens-per-parameter.svg)
+
+Llama 3 405B sits near that target. Llama 3 8B is far past it on purpose: Meta trained its smaller models “much longer than is compute-optimal.” Training is paid once; every user reply is paid again, so a small model that learned more is cheaper to serve. The bottom panel gives the usual rule of thumb for the bill, about 6 operations per parameter per token:
+
+```python
+params = 405e9
+tokens = 15.6e12
+print(f"{6 * params * tokens:.1e}")  # 3.8e+25
+print(round(tokens / params))        # 39 tokens per parameter
+```
+
+That matches the 3.8 × 10²⁵ operations Meta reports for the run.
+
 ## Check your understanding
 
 1. A base model completes “The capital of France is …” correctly. Which later training stage could show it how to answer a request in exactly one word?
@@ -106,7 +140,7 @@ Every passage supplies practice. Choosing which passages to include changes what
    <details>
    <summary>Answer</summary>
 
-   **Backpropagation calculates how sensitive the loss is to each trainable weight.** During the forward pass, the model uses its weights to make predictions. Training then averages the losses for a batch of tokens. Backpropagation starts at that average and follows the calculations backward, layer by layer. The **chain rule** connects how a weight affects a layer’s output with how that output affects the loss.
+   **Backpropagation calculates how sensitive the loss is to each trainable weight.** It starts at the batch’s average loss and follows the calculations backward, layer by layer, using the **chain rule**.
 
    The result for each weight is a **gradient**. For example, a gradient of `−2` tells us that increasing just that weight by `0.01` should lower the batch loss by about `0.02`. The optimizer uses these gradients to update the weights. Its **learning rate** controls how large a step it takes.
 
@@ -165,6 +199,15 @@ Every passage supplies practice. Choosing which passages to include changes what
 
    </details>
 
+9. Chinchilla suggests about 20 tokens per parameter. Why would a team train an 8B model on about 15T tokens instead?
+
+   <details>
+   <summary>Answer</summary>
+
+   **To make it cheaper to run.** Extra training is paid once, while every reply is paid each time. A small model trained longer gets closer to a bigger one’s quality at a lower serving cost.
+
+   </details>
+
 # Sources
 
 - [Hugging Face, *How do Transformers work?*](https://huggingface.co/learn/llm-course/chapter1/4)
@@ -177,3 +220,6 @@ Every passage supplies practice. Choosing which passages to include changes what
 - [Qwen Team, *Qwen3 Technical Report*, §3](https://arxiv.org/html/2505.09388v1)
 - [Lee et al., *Deduplicating Training Data Makes Language Models Better*](https://arxiv.org/abs/2107.06499)
 - [Gururangan et al., *Don’t Stop Pretraining*](https://arxiv.org/abs/2004.10964)
+- [Hoffmann et al., *Training Compute-Optimal Large Language Models*](https://arxiv.org/abs/2203.15556)
+- [Llama Team, *The Llama 3 Herd of Models*](https://arxiv.org/abs/2407.21783)
+- [Kaplan et al., *Scaling Laws for Neural Language Models*](https://arxiv.org/abs/2001.08361)
