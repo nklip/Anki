@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 900 750" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">Where “Double that” gets its 396</title>
+  <desc id="desc">Second turn of a chat. Saved state, the chat history kept by the application, holds the first turn's question and its answer 396. The runtime copies that answer into the context for the second model call, together with the new message “Double that.” The model, whose weights are fixed numbers from training, reads the context and replies 2 × 396 = 792. The runtime shows the reply and saves it to the history. A lower panel shows that nothing from the chat is written back into the weights; only training changes them.</desc>
+  <!-- Shared typography and colors, matching the other diagrams in this folder:
+       orange = saved state, purple = runtime, blue = model/context, red = "never happens". -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #17243a; }
+      .title { font-size: 30px; font-weight: 700; }
+      .subtitle { font-size: 19px; fill: #475569; }
+      .label { font-size: 22px; font-weight: 700; }
+      .small-label { font-size: 17px; font-weight: 700; }
+      .copy { font-size: 18px; }
+      .hint { font-size: 16px; fill: #475569; }
+      .connector { fill: none; stroke: #64748b; stroke-width: 2.5; }
+      .head { fill: #64748b; }
+      .never-connector { fill: none; stroke: #dc2626; stroke-width: 2.5; stroke-dasharray: 8 6; }
+      .never-head { fill: #dc2626; }
+    </style>
+  </defs>
+  <rect width="900" height="750" fill="#ffffff"/>
+
+  <!-- Heading: the lesson in one sentence. -->
+  <g id="heading">
+    <text class="title" x="30" y="45">Where “Double that” gets its 396</text>
+    <text class="subtitle" x="30" y="77">Turn 2: the runtime copies the earlier answer into the context. The weights never change.</text>
+  </g>
+
+  <!-- Saved state: tall box on the left spanning both rows; holds history records. -->
+  <g id="saved-state">
+    <rect x="30" y="110" width="230" height="360" rx="12" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+    <text class="label" x="145" y="143" text-anchor="middle">Saved state</text>
+    <text class="copy" x="145" y="170" text-anchor="middle">Chat history kept</text>
+    <text class="copy" x="145" y="193" text-anchor="middle">by the application</text>
+    <rect x="48" y="212" width="194" height="70" rx="8" fill="#ffffff" stroke="#fdba74" stroke-width="1.5"/>
+    <text class="small-label" x="145" y="240" text-anchor="middle">Turn 1 question</text>
+    <text class="copy" x="145" y="266" text-anchor="middle">“What is 18 × 22?”</text>
+    <!-- The record that gets copied: thicker stroke to draw the eye. -->
+    <rect x="48" y="296" width="194" height="70" rx="8" fill="#ffffff" stroke="#c2410c" stroke-width="3"/>
+    <text class="small-label" x="145" y="324" text-anchor="middle">Turn 1 answer</text>
+    <text class="copy" x="145" y="350" text-anchor="middle">396</text>
+    <!-- Dashed record: written after this call's reply. -->
+    <rect x="48" y="380" width="194" height="70" rx="8" fill="#ffffff" stroke="#fdba74" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text class="small-label" x="145" y="408" text-anchor="middle">Turn 2 answer</text>
+    <text class="copy" x="145" y="434" text-anchor="middle">792 (saved after)</text>
+  </g>
+
+  <!-- Runtime: reads history and builds the context. -->
+  <g id="runtime">
+    <rect x="330" y="110" width="210" height="140" rx="12" fill="#f3e8ff" stroke="#9333ea" stroke-width="2"/>
+    <text class="label" x="435" y="146" text-anchor="middle">Runtime</text>
+    <text class="copy" x="435" y="178" text-anchor="middle">Reads the history</text>
+    <text class="copy" x="435" y="202" text-anchor="middle">and builds the</text>
+    <text class="copy" x="435" y="226" text-anchor="middle">context for call 2</text>
+  </g>
+
+  <!-- Context for the second model call. -->
+  <g id="context">
+    <rect x="610" y="110" width="260" height="140" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2" stroke-dasharray="8 5"/>
+    <text class="label" x="740" y="146" text-anchor="middle">Context for call 2</text>
+    <text class="copy" x="740" y="186" text-anchor="middle">Earlier: 18 × 22 = 396</text>
+    <text class="copy" x="740" y="220" text-anchor="middle">New: “Double that.”</text>
+  </g>
+
+  <!-- Model with its fixed weights. -->
+  <g id="model">
+    <rect x="610" y="320" width="260" height="150" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+    <text class="label" x="740" y="356" text-anchor="middle">Model</text>
+    <text class="copy" x="740" y="388" text-anchor="middle">Weights: fixed numbers</text>
+    <text class="copy" x="740" y="412" text-anchor="middle">from training</text>
+    <text class="copy" x="740" y="446" text-anchor="middle">Reads context, replies</text>
+  </g>
+
+  <!-- Reply shown to the user. -->
+  <g id="reply">
+    <rect x="330" y="340" width="210" height="110" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+    <text class="label" x="435" y="374" text-anchor="middle">Reply</text>
+    <text class="copy" x="435" y="404" text-anchor="middle">“2 × 396 = 792”</text>
+    <text class="copy" x="435" y="430" text-anchor="middle">shown to you</text>
+  </g>
+
+  <!-- Flow arrows. Each shaft ends inside its own triangle base; tips meet box strokes. -->
+  <g id="flow-arrows">
+    <!-- saved state -> runtime -->
+    <text class="hint" x="295" y="166" text-anchor="middle">copies</text>
+    <line class="connector" x1="261" y1="180" x2="318" y2="180"/>
+    <polygon class="head" points="329,180 316,173 316,187"/>
+    <!-- runtime -> context -->
+    <line class="connector" x1="541" y1="180" x2="598" y2="180"/>
+    <polygon class="head" points="609,180 596,173 596,187"/>
+    <!-- context -> model -->
+    <line class="connector" x1="740" y1="251" x2="740" y2="308"/>
+    <polygon class="head" points="740,319 733,306 747,306"/>
+    <!-- model -> reply (leftward) -->
+    <line class="connector" x1="609" y1="395" x2="552" y2="395"/>
+    <polygon class="head" points="541,395 554,388 554,402"/>
+    <!-- reply -> saved state (leftward) -->
+    <text class="hint" x="295" y="403" text-anchor="middle">saves</text>
+    <line class="connector" x1="329" y1="415" x2="272" y2="415"/>
+    <polygon class="head" points="261,415 274,408 274,422"/>
+  </g>
+
+  <!-- Lower panel: what a chat never changes. -->
+  <g id="never-panel">
+    <rect x="30" y="510" width="840" height="190" rx="14" fill="#fef2f2" stroke="#fecaca" stroke-width="2"/>
+    <text class="label" x="54" y="545">What a chat never changes</text>
+    <rect x="60" y="570" width="270" height="100" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+    <text class="small-label" x="195" y="605" text-anchor="middle">This chat</text>
+    <text class="copy" x="195" y="636" text-anchor="middle">396, “Double that.”, 792</text>
+    <rect x="570" y="570" width="270" height="100" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+    <text class="small-label" x="705" y="605" text-anchor="middle">Model weights</text>
+    <text class="copy" x="705" y="636" text-anchor="middle">Change only in training</text>
+    <!-- Broken red arrow: shaft stops short of the X mark so no line crosses it. -->
+    <line class="never-connector" x1="331" y1="620" x2="424" y2="620"/>
+    <line class="never-connector" x1="476" y1="620" x2="558" y2="620"/>
+    <polygon class="never-head" points="569,620 556,613 556,627"/>
+    <!-- X mark drawn as lines, not text. -->
+    <circle cx="450" cy="620" r="22" fill="#ffffff" stroke="#dc2626" stroke-width="2.5"/>
+    <path d="M440 610 L460 630 M460 610 L440 630" stroke="#dc2626" stroke-width="3.5" stroke-linecap="round"/>
+    <text class="hint" x="450" y="583" text-anchor="middle">not written back</text>
+  </g>
+
+  <!-- Footer takeaway. -->
+  <text class="copy" x="450" y="732" text-anchor="middle">The model “remembers” 396 only because the runtime put it back into the context.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo5MDFiZjIzYS0wNTcwLTQ1ODUtOTQwNC04MjI0ZWY4NWZkNTQAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaLiOoKbc6e/A2IU9hmEUQy4AAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDphZWRlNmYzMy1mMTg5LTQ1NGQtYTNlZi02NGM1NmQwMGQ5OWRscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoVsnrhz4alLYLR6EbVkCcEwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggwPbd03Ks5QGY0gzs7/uABcJsEw3ZHByxFzQGkbj6QrakZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaMZrvCGQt1XWSG9J/jGhmaUAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIOa78GydO8y+L+bplOsLrdMs5eBy9bN3K/+uRHuvdhEgZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GR+uZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjkwMWJmMjNhLTA1NzAtNDU4NS05NDA0LTgyMjRlZjg1ZmQ1NC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjUxY2RkZjZiLWIwZjItNGU4OS04OTNkLWY2ODMzMTEzMDQ3ZnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDA9t3TcqzlAZjSDOzv+4AFwmwTDdkcHLEXNAaRuPpCtqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggFSpBSNnitWJgn8R9kzcUW4/EouFb4guqEPolj0r7q/uiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggQSkIewlMtZYY+9qhFBTtoR3A62Ch/6P+eEc9xEq0Uoh0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQJ/WOVQAVvNsLf0nUi+tdudOwQ71KPhlPHXmHrLYlRa9AK2YY6gshbz5p6uOoxRDbP3D2Rhmc7lfyxtVbc4jVuQ=</c2pa:manifest></metadata></svg>
