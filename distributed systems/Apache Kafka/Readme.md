@@ -6,14 +6,13 @@
 
 Kafka is developed primarily in **Java and Scala** and runs on the **Java Virtual Machine (JVM)**.
 
-Start with the log and its readers, then explore storage guarantees, choose a deployment, apply the patterns to an order system, and recognize workloads where Kafka is the wrong tool. Delivery guarantees, offset commits, and Kafka transactions have their own article: [Apache Kafka. Delivery and transactions](../Apache%20Kafka.%20Delivery%20and%20transactions/Readme.md).
+Start with the log and its readers, then explore storage guarantees, choose a deployment, and recognize workloads where Kafka is the wrong tool. Seven common ways to use Kafka in an order system have their own article: [Apache Kafka. Patterns](../Apache%20Kafka.%20Patterns/Readme.md). Delivery guarantees, offset commits, and Kafka transactions have their own article: [Apache Kafka. Delivery and transactions](../Apache%20Kafka.%20Delivery%20and%20transactions/Readme.md).
 
 1. [Models and internals](#1-models-and-internals)
 2. [Storage and durability](#2-storage-and-durability)
 3. [Deployment topologies](#3-deployment-topologies)
 4. [Placement: Kafka, Redis, databases](#4-placement-kafka-redis-databases)
-5. [Patterns](#5-patterns)
-6. [When Kafka is the wrong tool](#6-when-kafka-is-the-wrong-tool)
+5. [When Kafka is the wrong tool](#5-when-kafka-is-the-wrong-tool)
 
 The article uses Apache Kafka 4.3 documentation and the standard `KafkaConsumer` subscription model. Its partition-assignment rules apply to consumer groups using either the classic or newer consumer protocol. **Share groups** use a different consumption model and are discussed separately. Topic names, event fields, and configuration examples are design choices, not universal defaults.
 
@@ -214,7 +213,13 @@ The **[last stable offset (LSO)](../Apache%20Kafka.%20Delivery%20and%20transacti
 
 In the final diagram state, log start `13` and high watermark `19` allow reads of `13–18`. In the earlier state, the leader already stores through `18`, but high watermark `16` allows only `13–15`. These are broker boundaries. A **consumer group's committed offset** saves that group's restart position and does not move the log start, log end, or replication boundary.
 
-The comparison diagram in [§5](#pattern-4-aggregate-streams-into-a-queryable-result) puts these broker offset boundaries beside event-time watermarks.
+The word **watermark** has a second, unrelated meaning in stream processing. An **event-time watermark** estimates how far a stream processor has progressed through event timestamps; an event arriving behind that estimate is late, and the processing policy decides whether it can still update a result. The estimate does not prove that older events can never arrive.
+
+Kafka Streams uses **stream time**, the maximum record timestamp observed so far by each task, and a window's **grace period** to decide when to reject late records. For a one-minute window covering `12:00:00 ≤ event time < 12:01:00`, a 30-second grace permits late updates until stream time moves past `12:01:30`. An arriving event timestamped `12:00:50` still belongs to that original window; grace extends acceptance time, not window membership. Choose grace for each window in the Kafka Streams API, for example with `TimeWindows.ofSizeAndGrace(size, grace)`; there is no broker `watermark` setting for this policy. [Count events as they arrive](../Apache%20Kafka.%20Patterns/Readme.md#4-count-events-as-they-arrive) uses it for a live dashboard.
+
+The comparison diagram brings the three watermark meanings together. Its top row compares the broker's low watermark (deletion progress, described above) and high watermark. In the upper-right panel, **Readable** contains records `41` and `42`, while **Held back** contains `43` and `44`. The bottom panel shows event-time progress owned by the stream processor, including stream time and grace. Compare its timestamp units with the broker offset boundaries above it.
+
+![kafka-watermarks.svg](images/kafka-watermarks.svg)
 
 When a leader fails, Kafka elects a suitable replacement and clients refresh their routing. Modern Kafka can track **eligible leader replicas (ELR)** outside the current ISR that are still safe election candidates. With ELR enabled, the strict minimum-ISR rule prevents the high watermark from advancing while the ISR is smaller than `min.insync.replicas`; this helps make those tracked replicas safe candidates. An unsafe, or **unclean**, election can instead lose acknowledged history. Keeping unsafe election disabled may leave a partition unavailable until a suitable copy returns.
 
@@ -230,7 +235,7 @@ Retention must cover the intended outage and catch-up window. A consumer that pr
 
 ### Archival and tiered storage
 
-For an **independent archive**, export records to files in object storage such as Amazon S3, using an application consumer or an installed Kafka Connect sink connector, a component that exports Kafka data to another system (Pattern 3). Give the archive its own retention policy, preserve the event IDs, keys, schemas, and source positions needed for replay, and advance export progress only after durable storage succeeds. Rehearse restoring those files into a new topic or application state. Export retries and replay still need duplicate handling; creating files alone does not establish a recovery procedure.
+For an **independent archive**, export records to files in object storage such as Amazon S3, using an application consumer or an installed Kafka Connect sink connector, a component that exports Kafka data to another system (see [Move data with Kafka Connect](../Apache%20Kafka.%20Patterns/Readme.md#3-move-data-with-kafka-connect)). Give the archive its own retention policy, preserve the event IDs, keys, schemas, and source positions needed for replay, and advance export progress only after durable storage succeeds. Rehearse restoring those files into a new topic or application state. Export retries and replay still need duplicate handling; creating files alone does not establish a recovery procedure.
 
 **Tiered storage** moves older, closed log segments to remote storage while Kafka continues to serve retained records through its normal fetch interface. It reduces the history that must remain on broker disks: `local.retention.ms` and `local.retention.bytes` govern the local tier, while `retention.ms` and `retention.bytes` govern the overall retained history. Remote segments still participate in Kafka's retention lifecycle, so that tier is not an independent historical backup.
 
@@ -281,125 +286,13 @@ Choose what each layer owns. A **source of truth** is the authoritative state fr
 | Store a large report, image, or video | Object storage; send an object reference through Kafka |
 | Deliver reusable web responses and files near users | Content delivery network (CDN) |
 
-Kafka's durable log can instead be authoritative in a deliberately designed **event-sourced system**, where recorded events define state. Pattern 7 develops its history, concurrency, and recovery requirements. Enabling Kafka alone does not make a database-derived topic the owner of the database's facts.
+Kafka's durable log can instead be authoritative in a deliberately designed **event-sourced system**, where recorded events define state. [Rebuild state from an event log](../Apache%20Kafka.%20Patterns/Readme.md#7-rebuild-state-from-an-event-log) develops its history, concurrency, and recovery requirements. Enabling Kafka alone does not make a database-derived topic the owner of the database's facts.
 
 A **materialized view** stores a derived result for convenient queries. Its consumer can lag, so accepting an order does not mean every search index and dashboard already includes it. Define what the user sees while those views catch up.
 
-Kafka is useful when retained history, independent consumers, and streaming throughput justify operating it. A shared cache, a simple synchronous call, or a small job queue can be sufficient for narrower requirements. Choose the required behavior before the product; [§6](#6-when-kafka-is-the-wrong-tool) names workloads where Kafka is the wrong choice, and one guarantee that no message system provides.
+Kafka is useful when retained history, independent consumers, and streaming throughput justify operating it. A shared cache, a simple synchronous call, or a small job queue can be sufficient for narrower requirements. Choose the required behavior before the product; [§5](#5-when-kafka-is-the-wrong-tool) names workloads where Kafka is the wrong choice, and one guarantee that no message system provides.
 
-## 5. Patterns
-
-Each pattern identifies the user-visible behavior, the Kafka data, its placement, and the failure that needs an application decision.
-
-**This is an evidence-informed teaching order, not a measured frequency ranking.** Apache Kafka's use-case page is editorial; the 2017 survey is nine years old at this article's 2026 review; question-tag counts can reflect both adoption and troubleshooting difficulty; and pattern literature is qualitative. None cleanly measures the frequency of these seven patterns. Confidence is strongest in placing independent reactions and buffering first and event sourcing last. Positions 3–6 are a judgment call: integration introduces the tooling, aggregation creates views, the outbox explains reliable publication, and replay repairs those views.
-
-### Pattern 1. Let services react independently
-
-The group diagram in [§1](#sharing-work-versus-independent-subscriptions) supplies this pattern: each service has its own progress through the same topic.
-
-**User interaction.** After an order is accepted, a shipping service arranges fulfillment and an analytics service updates demand statistics. Analytics can pause without making shipping wait for it.
-
-**Kafka data.** Both groups read `OrderCreated`; instances within `shipping` share shipping partitions. Choose topic contracts according to business meaning and access needs.
-
-**Placement.** Each service writes its own database or derived view. A public API reads those stores to display status.
-
-**Main trap.** Reading an event does not make several services one transaction. A later cancellation, a repeated event, and a consumer outage need explicit business handling. Partition order alone does not enforce workflow rules in an external system.
-
-### Pattern 2. Buffer ingestion during surges and sink outages
-
-The same separation between producer and consumer can deliberately hold work that a slower destination cannot process immediately. The diagram tracks unread records; reading them does not remove their retained Kafka copies.
-
-![kafka-ingestion-buffer.svg](images/kafka-ingestion-buffer.svg)
-
-**User interaction.** A monitoring agent submits measurements during a traffic surge. Here ingestion waits for a successful `acks=all` write with a suitable minimum ISR before acknowledging acceptance. A consumer writes those measurements to a time-series database, a store optimized for timestamped observations. The ingestion acknowledgment confirms Kafka's replication requirement was met; it does not mean the database already contains the measurements.
-
-**Kafka data.** A retained `measurements` topic absorbs the temporary difference between arrival and processing rates. In an illustrative burst of 6,000 records per second with a sink processing 2,000, a 30-second burst adds 120,000 unread records. If arrivals then fall to 1,000 per second and processing stays at 2,000, the backlog drains at 1,000 per second and takes 120 seconds to clear. These rates assume comparable records and sustained processing capacity.
-
-**Placement.** Kafka holds pending input independently of the sink; consumers pull batches at a rate the destination can sustain. This also permits ingestion during a bounded sink outage. Apply the same separation to email work or click aggregation when eventual processing is acceptable, with duplicate-safe effects and visible processing status where needed.
-
-**Main trap.** A buffer buys time, not unlimited throughput or storage. Retention can expire unread records while the backlog is still draining. Budget for the burst or outage plus catch-up time and a margin, including size-based retention. Watch the oldest unread event's age alongside lag. If sustained arrivals equal or exceed processing capacity, recovery cannot clear the backlog without more sink capacity, less work, or throttled intake. Adding workers helps only when partition parallelism and the destination can support them.
-
-### Pattern 3. Move data with Kafka Connect
-
-Follow the arrows from the product database through the source connector, Kafka topic, and sink connector to the search store. The source brings changes into Kafka; the sink takes them out. Connector tasks run in Connect workers, separate from the brokers storing the topic.
-
-![kafka-connect.svg](images/kafka-connect.svg)
-
-**User interaction.** A merchant updates a product; a search view later reflects the change.
-
-**Kafka data.** A **source connector** imports external data into Kafka. A **sink connector** exports Kafka data to another system. **Change data capture (CDC)** reads database changes for publication; a source connector such as Debezium can capture those changes. Kafka Connect runs the connector tasks in worker processes; distributed mode can rebalance tasks when workers change.
-
-**Placement.** The product database remains authoritative; a connector supplies events and another connector or application updates the search store. Connector implementations are installed components with their own supported sources, formats, and guarantees.
-
-**Main trap.** “Uses Connect” does not imply `exactly-once` delivery to every destination. Verify the connector's recovery behavior and the destination's write semantics. Also check the data contract: a **schema** defines fields and types, and replay may encounter older schemas long after the producer changes.
-
-For the source/sink sequences, worker recovery, and connector settings behind this example, see [Apache Kafka. Connect](../Apache%20Kafka.%20Connect/Readme.md).
-
-### Pattern 4. Aggregate streams into a queryable result
-
-The application below keeps an evolving count and publishes its result. Its processing code runs outside the Kafka brokers.
-
-![kafka-stream-processing.svg](images/kafka-stream-processing.svg)
-
-**User interaction.** A merchant dashboard shows orders per minute. **Kafka Streams** is an application library for transformations, joins, and aggregations over Kafka records.
-
-**Kafka data.** An application reads `orders`, groups events by the desired key and time window, and publishes counts to `order-counts`. A **window** groups events into a time interval. Event time means when the event happened; processing time means when the application handles it. An event can arrive after newer events, so closing an event-time window needs a deliberate late-arrival policy.
-
-The word **watermark** has three distinct meanings in this article. The broker's **high watermark** from [§2](#high-watermark-the-offset-boundary-for-consumer-reads) limits reads by replication progress. An **event-time watermark** in stream processing estimates progress through event timestamps; an event arriving behind that estimate is late, and the processing policy decides whether it can still update a result. The estimate does not prove that older events can never arrive.
-
-The **low watermark** from [§2](#low-watermark-deletion-progress-measured-by-log-start-offsets) tracks deletion progress across live replicas.
-
-Kafka Streams uses **stream time**, the maximum record timestamp observed so far by each task, and a window's **grace period** to decide when to reject late records. For a one-minute window covering `12:00:00 ≤ event time < 12:01:00`, a 30-second grace permits late updates until stream time moves past `12:01:30`. An arriving event timestamped `12:00:50` still belongs to that original window; grace extends acceptance time, not window membership. Stream time advances with records, not merely with the wall clock. Longer grace can accept more late events, but requires retaining window state longer and postpones when the result can be considered final; intermediate results may be emitted earlier.
-
-Choose grace for each window in the Kafka Streams API, for example with `TimeWindows.ofSizeAndGrace(size, grace)`. There is no global Kafka broker `watermark` setting for this late-event policy.
-
-The comparison diagram below brings the three watermark meanings together. Its top row compares broker deletion and replication progress. In the upper-right panel, **Readable** contains records `41` and `42`, while **Held back** contains `43` and `44`. The bottom panel shows event-time progress owned by the stream processor, including Kafka Streams' stream time and grace period. Compare its timestamp units with the broker offset boundaries above it.
-
-![kafka-watermarks.svg](images/kafka-watermarks.svg)
-
-**Placement.** Streams tasks keep local state; Kafka changelog topics support restoration. A downstream service can maintain a queryable dashboard view. Repartition topics may move records to place the same aggregation key together.
-
-**Main trap.** Replaying a naive increment can count twice. For supported Kafka processing, configure `processing.guarantee=exactly_once_v2` to coordinate offsets, state changes, and Kafka outputs. This still does not include an arbitrary external API call or remove duplicate business events already present in the input.
-
-### Pattern 5. Publish database changes with a transactional outbox
-
-Pattern 3 showed how changes reach Kafka. [Transactional Outbox](../Patterns.%20Transactional%20Outbox/Readme.md) preserves the obligation to publish when a database commit and a Kafka send cannot happen atomically. The database boundary below contains both the business row and the pending event; publication follows that transaction's commit.
-
-![kafka-outbox.svg](images/kafka-outbox.svg)
-
-**User interaction.** A customer submits an order. The order service commits the order and an **outbox row**, a pending publication record, in the same database transaction. It can then report that the order was accepted without waiting for shipping to finish.
-
-**Kafka data.** A relay publishes the outbox event `evt-901` to `orders`, keyed by `orderId`. The CDC tooling introduced in Pattern 3 can capture an outbox table and route its events; Debezium supports this approach. Keep that event ID stable across retries for deduplication and a per-order version when needed.
-
-**Placement.** The database owns the order and pending publication. Kafka retains the published event; each downstream service owns its own resulting state. Monitor how long rows remain unpublished.
-
-**Main trap.** Committing an order and directly sending to Kafka are two independent writes. A crash between them can omit the event. The outbox makes the publication obligation durable, but a relay retry can publish a duplicate. A consumer can atomically store `eventId` with its business effect in its own database so replay recognizes completed work.
-
-### Pattern 6. Rebuild a view and handle failed records
-
-**User interaction.** A corrected search index or dashboard should include previously published events. A new consumer group or controlled offset reset can reread the required retained data.
-
-**Kafka data.** Use a full retained event log to reconstruct history, or a suitable compacted topic to reconstruct latest keyed state. The retention diagram in [§2](#retention-and-compaction) shows why these are different inputs.
-
-**Placement.** Build into a separate destination, compare its results, then switch queries when it is ready. Replaying events that originally sent emails should rebuild state without unintentionally emailing users again.
-
-**Main trap.** A **poison record**, one that repeatedly fails processing, needs a policy. Retrying in place preserves the sequence but can block that partition. A retry topic or **dead-letter topic**, which holds failed records for investigation, permits progress but can break the original processing order. These are application or connector policies, not an automatic standard-consumer feature. Keep the original event ID, error context, and an explicit recovery owner; verify that failed-record publication succeeded before advancing past it.
-
-### Pattern 7. Reconstruct state from an authoritative event log
-
-Here the accepted events define state. Follow one ordered stream through ordinary updates and then through snapshot recovery.
-
-![kafka-event-sourcing.svg](images/kafka-event-sourcing.svg)
-
-**User interaction.** An order system accepts a change and later shows the state derived from its accepted events. A **command** requests a change; an **event** records an accepted fact. Business validation turns a request such as `CreateOrder` into a fact such as `OrderCreated`. A command log alone does not record whether each request was accepted or rejected.
-
-**Kafka data.** Preserve the accepted events needed to reconstruct state, with stable event IDs, entity keys, versions, and interpretable schemas. A **state machine** applies each event to the previous state using deterministic rules: the same starting state and ordered events produce the same result. For the running order example, the accepted creation fact remains `evt-901`.
-
-**Placement.** A **snapshot** saves derived state together with the stream position through which it was computed. Restore a snapshot through position `100`, then apply events `101` onward from that same ordered stream. With multiple Kafka partitions, recovery must track the corresponding position in each partition; Kafka has no single topic-wide offset. **Command Query Responsibility Segregation (CQRS)** separates the model handling changes from models serving queries. It is often paired with event sourcing, but neither requires the other, and derived query views can lag.
-
-**Main trap.** Kafka orders appends; it does not automatically enforce expected entity versions, validate business transitions, or provide an event store's per-entity query interface. The application must enforce ownership or concurrency rules around validation and append. Preserve the necessary history and schema interpretation, and verify that snapshots match their recorded positions. A snapshot accelerates recovery but cannot replace a complete event trail when an audit requires every change. Replaying state transitions must not resend emails or repeat payment calls; those effects require separate handling.
-
-## 6. When Kafka is the wrong tool
+## 5. When Kafka is the wrong tool
 
 [§4](#4-placement-kafka-redis-databases) explains when Kafka earns its place: retained history, independent consumers, and streaming throughput. If your main requirement is one of the following, consider a simpler tool or a different Kafka setup.
 
@@ -514,70 +407,34 @@ Try answering each question before expanding its answer.
 
    </details>
 
-7. In the product-to-search example, what does each Connect connector do, and where do its tasks run?
+7. Why can one partition per metric name become expensive even when most names have low traffic?
 
    <details>
    <summary>Answer</summary>
 
-   The source connector imports database changes into Kafka; the sink connector exports records to the search store. Their tasks run in Connect worker processes, outside the brokers.
+   Every replica adds logs, indexes, metadata, and operating-system resources, and more partitions add coordination and recovery work. Many metric-name keys can share a bounded partition count sized for measured capacity and parallelism.
 
    </details>
 
-8. Does an outbox guarantee that `evt-901` is published only once? How can a consumer recognize completed work on replay?
+8. Does moving old segments to Kafka's remote tier preserve an independent backup? How would you create an archive with separate retention?
 
    <details>
    <summary>Answer</summary>
 
-   No. The outbox preserves a publication obligation, but relay retries can duplicate events. A consumer can atomically store the event ID with its business effect in its own database so replay recognizes completed work.
+   No. Kafka retention still governs remote segments. Export records and replay metadata to independently retained files, checkpoint durable exports, and test restoration; the archive's own storage policy must preserve the required history.
 
    </details>
 
-9. A burst leaves 120,000 unread records. Arrivals then run at 1,000 records per second and the sink handles 2,000. How long does catch-up take? Can records expire before it finishes?
+9. The leader and one live follower start at `13`, but a second live follower still starts at `10`. What is the low watermark, and is a request to delete records below `13` complete? Would being outside the ISR exclude that second live follower from the calculation?
 
    <details>
    <summary>Answer</summary>
 
-   The net drain rate is 1,000 records per second, so catch-up takes 120 seconds at those sustained rates. Yes: retention cleanup does not wait for the consumer. The available history must cover both the accumulated delay and catch-up; size limits can shorten it.
+   The low watermark is `min(13, 13, 10) = 10`, so deletion below `13` is not complete. The leader uses it to track completion of administrative record deletion across live replicas. A live follower outside the ISR still counts; a follower on a broker no longer considered alive does not. This boundary is separate from a group's committed offset and the replication high watermark.
 
    </details>
 
-10. How does an accepted-event log differ from a command log? What must accompany a snapshot, and which side effects should recovery avoid?
-
-    <details>
-    <summary>Answer</summary>
-
-    Commands request changes; accepted events record the resulting facts. A snapshot needs the exact stream position or per-partition positions represented by its state, so replay starts immediately afterward. Recovery should rebuild state without repeating external payments, emails, or other original side effects.
-
-    </details>
-
-11. Why can one partition per metric name become expensive even when most names have low traffic?
-
-    <details>
-    <summary>Answer</summary>
-
-    Every replica adds logs, indexes, metadata, and operating-system resources, and more partitions add coordination and recovery work. Many metric-name keys can share a bounded partition count sized for measured capacity and parallelism.
-
-    </details>
-
-12. Does moving old segments to Kafka's remote tier preserve an independent backup? How would you create an archive with separate retention?
-
-    <details>
-    <summary>Answer</summary>
-
-    No. Kafka retention still governs remote segments. Export records and replay metadata to independently retained files, checkpoint durable exports, and test restoration; the archive's own storage policy must preserve the required history.
-
-    </details>
-
-13. The leader and one live follower start at `13`, but a second live follower still starts at `10`. What is the low watermark, and is a request to delete records below `13` complete? Would being outside the ISR exclude that second live follower from the calculation?
-
-    <details>
-    <summary>Answer</summary>
-
-    The low watermark is `min(13, 13, 10) = 10`, so deletion below `13` is not complete. The leader uses it to track completion of administrative record deletion across live replicas. A live follower outside the ISR still counts; a follower on a broker no longer considered alive does not. This boundary is separate from a group's committed offset and the replication high watermark.
-
-    </details>
-
-14. Checkout must tell a customer immediately whether a coupon is valid. What does a completed `send()` future tell checkout? What happens to the request if checkout times out first?
+10. Checkout must tell a customer immediately whether a coupon is valid. What does a completed `send()` future tell checkout? What happens to the request if checkout times out first?
 
     <details>
     <summary>Answer</summary>
@@ -586,7 +443,7 @@ Try answering each question before expanding its answer.
 
     </details>
 
-15. Image resizes take 1–30 seconds, and the topic has three partitions. Why can a fourth standard-group worker sit idle while resizes wait? Why can't a worker that finished record `43` commit past it while record `42` still runs? Which Kafka feature targets this workload?
+11. Image resizes take 1–30 seconds, and the topic has three partitions. Why can a fourth standard-group worker sit idle while resizes wait? Why can't a worker that finished record `43` commit past it while record `42` still runs? Which Kafka feature targets this workload?
 
     <details>
     <summary>Answer</summary>
@@ -595,7 +452,7 @@ Try answering each question before expanding its answer.
 
     </details>
 
-16. A consumer charges a card through a payment API, then crashes before committing its offset. Do Kafka transactions prevent a second charge? What does?
+12. A consumer charges a card through a payment API, then crashes before committing its offset. Do Kafka transactions prevent a second charge? What does?
 
     <details>
     <summary>Answer</summary>
@@ -608,9 +465,6 @@ Try answering each question before expanding its answer.
 
 - [Apache Kafka 4.3.0: Java and Scala build requirements](https://github.com/apache/kafka/blob/4.3.0/README.md)
 - [Apache Kafka introduction: events, topics, partitions, and retention independent of consumption](https://kafka.apache.org/43/getting-started/introduction/)
-- [Apache Kafka use cases: editorial descriptions of messaging, buffering, processing, and event sourcing](https://kafka.apache.org/uses/)
-- [Confluent's 2017 Kafka community survey: historical, overlapping pipeline, processing, and integration categories](https://www.confluent.io/blog/2017-apache-kafka-survey-streaming-data-on-the-rise/)
-- [Stack Exchange tags API: tag popularity counts questions, not application deployments](https://api.stackexchange.com/docs/tags)
 - [ProducerRecord API: record fields, partition selection, and timestamps](https://kafka.apache.org/43/javadoc/org/apache/kafka/clients/producer/ProducerRecord.html)
 - [ConsumerRecord API: topic, partition, offset, key, and value](https://kafka.apache.org/43/javadoc/org/apache/kafka/clients/consumer/ConsumerRecord.html)
 - [Kafka design: delivery guarantees, log storage, pull consumption, replication, transactions, share groups, and compaction](https://kafka.apache.org/43/design/design/)
@@ -642,17 +496,10 @@ Try answering each question before expanding its answer.
 - [Cross-cluster mirroring: MirrorMaker 2, topology, lag, and consumer migration](https://kafka.apache.org/43/operations/geo-replication-cross-cluster-data-mirroring/)
 - [Kafka Connect overview: reusable integration with external systems](https://kafka.apache.org/43/kafka-connect/overview/)
 - [Kafka Connect user guide: workers, connectors, data formats, errors, and delivery guarantees](https://kafka.apache.org/43/kafka-connect/user-guide/)
-- [AWS transactional outbox: database changes and reliable eventual publication](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html)
-- [Debezium outbox event router: event identity, entity keys, and routing](https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html)
 - [Kafka Streams core concepts: windows, event time, and processing state](https://kafka.apache.org/43/streams/core-concepts/)
 - [Apache Beam programming guide: event-time watermarks and late data](https://beam.apache.org/documentation/programming-guide/#watermarks-and-late-data)
 - [Kafka Streams ProcessingContext: per-task stream time](https://kafka.apache.org/43/javadoc/org/apache/kafka/streams/processor/api/ProcessingContext.html#currentStreamTimeMs())
 - [Kafka Streams TimeWindows: window boundaries and grace periods](https://kafka.apache.org/43/javadoc/org/apache/kafka/streams/kstream/TimeWindows.html)
-- [Kafka Streams architecture: tasks, local state, and recovery](https://kafka.apache.org/43/streams/architecture/)
-- [Kafka Streams configuration: exactly-once processing and state durability](https://kafka.apache.org/43/streams/developer-guide/config-streams/)
-- [Queue-based load leveling: buffering bursts and bounding downstream load](https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling)
-- [Event sourcing: accepted events, replay, snapshots, concurrency, and event-store requirements](https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing)
-- [CQRS: separating models for changes and queries](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs)
 - [PostgreSQL transactions: committing several changes atomically](https://www.postgresql.org/docs/current/tutorial-transactions.html)
 - [PostgreSQL constraints: enforcing unique event identities](https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-UNIQUE-CONSTRAINTS)
 - [PostgreSQL SELECT locking clause: `SKIP LOCKED` for multiple consumers of a queue-like table](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE)

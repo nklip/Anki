@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc">
+  <title id="title">An outbox saves an order and its event together</title>
+  <desc id="desc">Without an outbox the order service saves order 42 and then crashes before sending to Kafka, so the event is lost. With an outbox it saves the order row and an outbox row for evt-901 in one transaction. A relay reads unsent outbox rows, sends them to the orders topic, and marks them sent; if it crashes before marking, it sends evt-901 again. The consumer stores processed event IDs with its own change and skips evt-901 the second time.</desc>
+  <!-- Shared Kafka-pattern palette: blue = Kafka, green = database or store, white = application,
+       yellow = note, red = trap. Arrows are a shaft path plus a separate triangle head. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #17212f; }
+      .title { font-size: 34px; font-weight: 700; }
+      .sub { font-size: 22px; fill: #536174; }
+      .h { font-size: 24px; font-weight: 700; }
+      .b { font-size: 21px; font-weight: 700; }
+      .t { font-size: 21px; }
+      .s { font-size: 18px; fill: #536174; }
+      .sb { font-size: 18px; font-weight: 700; }
+      .m { font-family: Consolas, Menlo, monospace; font-size: 19px; }
+      .ms { font-family: Consolas, Menlo, monospace; font-size: 17px; }
+      .n { font-size: 20px; font-weight: 700; fill: #ffffff; }
+      .red { fill: #a8281b; }
+      .green { fill: #2f6f0e; }
+      .blue { fill: #075a88; }
+      .svc { fill: #ffffff; stroke: #17212f; stroke-width: 2.5; }
+      .kafka { fill: #eaf6ff; stroke: #0b78b5; stroke-width: 2.5; }
+      .db { fill: #edf8e5; stroke: #3d8b12; stroke-width: 2.5; }
+      .note { fill: #fff7e0; stroke: #c99a2e; stroke-width: 2; }
+      .trap { fill: #fdecec; stroke: #c0392b; stroke-width: 2.5; }
+      .group { fill: #f6f8fb; stroke: #8a97a8; stroke-width: 2; stroke-dasharray: 9 6; }
+      .cell { fill: #ffffff; stroke: #0b78b5; stroke-width: 2; }
+      .cellhot { fill: #fbd9d5; stroke: #c0392b; stroke-width: 2.5; }
+      .cellok { fill: #dff1d2; stroke: #3d8b12; stroke-width: 2; }
+      .cellgrey { fill: #eef0f3; stroke: #8a97a8; stroke-width: 2; }
+      .shaft { stroke: #17212f; stroke-width: 3; fill: none; }
+      .shaftred { stroke: #c0392b; stroke-width: 3; fill: none; }
+      .shaftdash { stroke: #17212f; stroke-width: 3; fill: none; stroke-dasharray: 9 7; }
+      .head { fill: #17212f; }
+      .headred { fill: #c0392b; }
+      .axis { stroke: #17212f; stroke-width: 2; fill: none; }
+      .grid { stroke: #d5dbe3; stroke-width: 1.5; fill: none; }
+    </style>
+  </defs>
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <!-- Lesson heading. -->
+  <text x="40" y="56" class="title">An outbox saves an order and its event together</text>
+  <text x="40" y="94" class="sub">The event is published at least once, even if a service crashes at the wrong moment.</text>
+
+  <!-- Problem strip: two separate writes lose the event when the service crashes between them. -->
+  <rect x="40" y="125" width="1120" height="120" rx="10" class="group"/>
+  <text x="60" y="157" class="b red">Without an outbox: two separate writes</text>
+  <rect x="60" y="175" width="300" height="52" rx="8" class="db"/>
+  <text x="210" y="208" class="s" text-anchor="middle">save order 42 in DB: done</text>
+  <rect x="450" y="175" width="250" height="52" rx="8" class="trap"/>
+  <text x="575" y="208" class="sb red" text-anchor="middle">service crashes here</text>
+  <rect x="790" y="175" width="350" height="52" rx="8" class="cellgrey"/>
+  <text x="965" y="208" class="s" text-anchor="middle">send evt-901 to Kafka: never runs</text>
+  <path d="M360 201 L433 201" class="shaft" data-connector="true"/>
+  <path d="M448 201 L430.0 209.0 L430.0 193.0 Z" class="head"/>
+  <path d="M700 201 L773 201" class="shaftdash" data-connector="true"/>
+  <path d="M788 201 L770.0 209.0 L770.0 193.0 Z" class="head"/>
+  <text x="40" y="292" class="h green">With an outbox</text>
+
+  <!-- Column 1: the order row and the outbox row commit in one transaction. -->
+  <circle cx="57" cy="330" r="17" fill="#0b78b5"/>
+  <text x="57" y="337" class="n" text-anchor="middle">1</text>
+  <g class="icon-app" transform="translate(84 315.7)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="126" y="337" class="sb">Order service: one transaction</text>
+  <rect x="40" y="360" width="360" height="270" rx="10" class="db"/>
+  <g class="icon-db" transform="translate(60 370.65)"><path d="M3 7 V23 A14 5 0 0 0 31 23 V7" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><ellipse cx="17" cy="7" rx="14" ry="5" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><path d="M3 15 A14 5 0 0 0 31 15" fill="none" stroke="#3d8b12" stroke-width="2.2"/></g>
+  <text x="102" y="393" class="b">Order DB</text>
+  <rect x="60" y="418" width="320" height="70" rx="6" class="svc"/>
+  <text x="76" y="446" class="sb">orders table</text>
+  <text x="76" y="472" class="ms">order 42, created</text>
+  <rect x="60" y="500" width="320" height="70" rx="6" class="svc"/>
+  <text x="76" y="528" class="sb">outbox table</text>
+  <text x="76" y="554" class="ms">evt-901, OrderCreated, unsent</text>
+  <text x="220" y="607" class="sb green" text-anchor="middle">both rows commit, or neither</text>
+
+  <!-- Column 2: the relay publishes unsent outbox rows after the commit. -->
+  <circle cx="467" cy="330" r="17" fill="#0b78b5"/>
+  <text x="467" y="337" class="n" text-anchor="middle">2</text>
+  <text x="494" y="337" class="sb">Relay</text>
+  <rect x="450" y="360" width="210" height="160" rx="10" class="svc"/>
+  <g class="icon-app" transform="translate(505.992 372.65)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="547.992" y="395" class="b">Relay</text>
+  <text x="555" y="425" class="s" text-anchor="middle">reads unsent rows,</text>
+  <text x="555" y="451" class="s" text-anchor="middle">sends each one,</text>
+  <text x="555" y="477" class="s" text-anchor="middle">then marks it sent</text>
+  <text x="555" y="552" class="s" text-anchor="middle">a small process, or CDC</text>
+  <text x="555" y="576" class="s" text-anchor="middle">such as Debezium</text>
+  <path d="M400 460 L433 460" class="shaft" data-connector="true"/>
+  <path d="M448 460 L430.0 468.0 L430.0 452.0 Z" class="head"/>
+
+  <!-- Column 3: a crash before 'mark sent' makes the relay send evt-901 twice. -->
+  <circle cx="722" cy="330" r="17" fill="#0b78b5"/>
+  <text x="722" y="337" class="n" text-anchor="middle">3</text>
+  <text x="749" y="337" class="sb">Kafka</text>
+  <rect x="705" y="360" width="230" height="160" rx="10" class="kafka"/>
+  <g class="icon-broker" transform="translate(732.703 370.65)"><rect x="1" y="1" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><rect x="1" y="16" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><circle cx="7" cy="7" r="2" fill="#0b78b5"/><circle cx="7" cy="22" r="2" fill="#0b78b5"/><path d="M13 7 H27 M13 22 H27" stroke="#0b78b5" stroke-width="2.2"/></g>
+  <text x="774.703" y="393" class="b blue">Topic: orders</text>
+  <rect x="745" y="412" width="150" height="42" rx="6" class="cell"/>
+  <text x="820" y="440" class="ms" text-anchor="middle">evt-901</text>
+  <rect x="745" y="464" width="150" height="42" rx="6" class="cellhot"/>
+  <text x="820" y="492" class="ms" text-anchor="middle">evt-901 again</text>
+  <text x="820" y="552" class="s red" text-anchor="middle">relay retried after</text>
+  <text x="820" y="576" class="s red" text-anchor="middle">a crash: duplicate</text>
+  <path d="M660 440 L688 440" class="shaft" data-connector="true"/>
+  <path d="M703 440 L685.0 448.0 L685.0 432.0 Z" class="head"/>
+
+  <!-- Column 4: the consumer records processed IDs in its own transaction and skips repeats. -->
+  <circle cx="997" cy="330" r="17" fill="#0b78b5"/>
+  <text x="997" y="337" class="n" text-anchor="middle">4</text>
+  <text x="1024" y="337" class="sb">Consumer</text>
+  <rect x="980" y="360" width="180" height="110" rx="10" class="svc"/>
+  <g class="icon-app" transform="translate(1004.1 374.65)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="1046.1" y="397" class="b">Shipping</text>
+  <text x="1070" y="425" class="s" text-anchor="middle">seen this</text>
+  <text x="1070" y="449" class="s" text-anchor="middle">event ID?</text>
+  <path d="M935 415 L963 415" class="shaft" data-connector="true"/>
+  <path d="M978 415 L960.0 423.0 L960.0 407.0 Z" class="head"/>
+  <rect x="980" y="500" width="180" height="130" rx="10" class="db"/>
+  <g class="icon-db" transform="translate(995 506.7)"><path d="M3 7 V23 A14 5 0 0 0 31 23 V7" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><ellipse cx="17" cy="7" rx="14" ry="5" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><path d="M3 15 A14 5 0 0 0 31 15" fill="none" stroke="#3d8b12" stroke-width="2.2"/></g>
+  <text x="1037" y="528" class="sb">Shipping DB</text>
+  <text x="996" y="560" class="s">processed IDs:</text>
+  <text x="996" y="583" class="ms">evt-901</text>
+  <text x="996" y="606" class="s">+ shipment row</text>
+  <path d="M1070 470 L1070 483" class="shaft" data-connector="true"/>
+  <path d="M1070 498 L1062.0 480.0 L1078.0 480.0 Z" class="head"/>
+
+  <!-- Notes: how the consumer stays correct. -->
+  <rect x="40" y="665" width="1120" height="125" rx="10" class="note"/>
+  <text x="62" y="700" class="b">How the consumer stays correct</text>
+  <text x="62" y="732" class="t">In one local transaction, the consumer saves evt-901 as processed together with the shipment.</text>
+  <text x="62" y="764" class="t">When evt-901 arrives again, it finds the ID and skips the repeated work.</text>
+
+  <!-- Trap: the decision this pattern leaves to you. -->
+  <rect x="40" y="840" width="1120" height="90" rx="10" class="trap"/>
+  <text x="62" y="876" class="b red">Trap:</text>
+  <text x="125.344" y="876" class="t">The outbox gives at least once, not exactly once. Keep the event ID the</text>
+  <text x="125.344" y="906" class="t">same across retries, and monitor how long rows stay unsent.</text>
+
+  <!-- Icon legend: what kind of thing each box is. -->
+  <g transform="translate(240.789 950)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="284.789" y="972" class="s">application process</text>
+  <g transform="translate(474.93 950)"><path d="M3 7 V23 A14 5 0 0 0 31 23 V7" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><ellipse cx="17" cy="7" rx="14" ry="5" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><path d="M3 15 A14 5 0 0 0 31 15" fill="none" stroke="#3d8b12" stroke-width="2.2"/></g>
+  <text x="518.93" y="972" class="s">database or store</text>
+  <g transform="translate(695.07 950)"><rect x="1" y="1" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><rect x="1" y="16" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><circle cx="7" cy="7" r="2" fill="#0b78b5"/><circle cx="7" cy="22" r="2" fill="#0b78b5"/><path d="M13 7 H27 M13 22 H27" stroke="#0b78b5" stroke-width="2.2"/></g>
+  <text x="739.07" y="972" class="s">Kafka brokers (store topics)</text>
+</svg>

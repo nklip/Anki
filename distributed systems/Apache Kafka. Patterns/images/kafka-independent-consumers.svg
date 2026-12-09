@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc">
+  <title id="title">Each consumer group reads the same events at its own pace</title>
+  <desc id="desc">The order service appends OrderCreated events to the orders topic, which has partitions P0 and P1. The shipping group has two instances, one per partition, and has read everything. The analytics group is down for an hour; its saved positions are offset 2 in P0 and offset 1 in P1, so it resumes there. Reading does not delete records, and each group stores its own committed offsets.</desc>
+  <!-- Shared Kafka-pattern palette: blue = Kafka, green = database or store, white = application,
+       yellow = note, red = trap. Arrows are a shaft path plus a separate triangle head. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #17212f; }
+      .title { font-size: 34px; font-weight: 700; }
+      .sub { font-size: 22px; fill: #536174; }
+      .h { font-size: 24px; font-weight: 700; }
+      .b { font-size: 21px; font-weight: 700; }
+      .t { font-size: 21px; }
+      .s { font-size: 18px; fill: #536174; }
+      .sb { font-size: 18px; font-weight: 700; }
+      .m { font-family: Consolas, Menlo, monospace; font-size: 19px; }
+      .ms { font-family: Consolas, Menlo, monospace; font-size: 17px; }
+      .n { font-size: 20px; font-weight: 700; fill: #ffffff; }
+      .red { fill: #a8281b; }
+      .green { fill: #2f6f0e; }
+      .blue { fill: #075a88; }
+      .svc { fill: #ffffff; stroke: #17212f; stroke-width: 2.5; }
+      .kafka { fill: #eaf6ff; stroke: #0b78b5; stroke-width: 2.5; }
+      .db { fill: #edf8e5; stroke: #3d8b12; stroke-width: 2.5; }
+      .note { fill: #fff7e0; stroke: #c99a2e; stroke-width: 2; }
+      .trap { fill: #fdecec; stroke: #c0392b; stroke-width: 2.5; }
+      .group { fill: #f6f8fb; stroke: #8a97a8; stroke-width: 2; stroke-dasharray: 9 6; }
+      .cell { fill: #ffffff; stroke: #0b78b5; stroke-width: 2; }
+      .cellhot { fill: #fbd9d5; stroke: #c0392b; stroke-width: 2.5; }
+      .cellok { fill: #dff1d2; stroke: #3d8b12; stroke-width: 2; }
+      .cellgrey { fill: #eef0f3; stroke: #8a97a8; stroke-width: 2; }
+      .shaft { stroke: #17212f; stroke-width: 3; fill: none; }
+      .shaftred { stroke: #c0392b; stroke-width: 3; fill: none; }
+      .shaftdash { stroke: #17212f; stroke-width: 3; fill: none; stroke-dasharray: 9 7; }
+      .head { fill: #17212f; }
+      .headred { fill: #c0392b; }
+      .axis { stroke: #17212f; stroke-width: 2; fill: none; }
+      .grid { stroke: #d5dbe3; stroke-width: 1.5; fill: none; }
+    </style>
+  </defs>
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <!-- Lesson heading. -->
+  <text x="40" y="56" class="title">Each consumer group reads the same events at its own pace</text>
+  <text x="40" y="94" class="sub">Shipping and analytics read one orders topic. Neither waits for the other.</text>
+
+  <!-- Step labels across the top. -->
+  <circle cx="57" cy="150" r="17" fill="#0b78b5"/>
+  <text x="57" y="157" class="n" text-anchor="middle">1</text>
+  <text x="84" y="157" class="h">Write</text>
+  <circle cx="297" cy="150" r="17" fill="#0b78b5"/>
+  <text x="297" y="157" class="n" text-anchor="middle">2</text>
+  <text x="324" y="157" class="h">Keep</text>
+  <circle cx="817" cy="150" r="17" fill="#0b78b5"/>
+  <text x="817" y="157" class="n" text-anchor="middle">3</text>
+  <text x="844" y="157" class="h">Read independently</text>
+
+  <!-- Producer: the order service. -->
+  <rect x="30" y="300" width="205" height="120" rx="10" class="svc"/>
+  <g class="icon-app" transform="translate(43.8203 320.65)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="85.8203" y="343" class="b">Order service</text>
+  <text x="132.5" y="371" class="s" text-anchor="middle">producer</text>
+  <text x="132.5" y="395" class="s" text-anchor="middle">order 42: evt-901</text>
+  <text x="135" y="452" class="s" text-anchor="middle">appends each new</text>
+  <text x="135" y="476" class="s" text-anchor="middle">order as an event</text>
+  <path d="M235 360 L263 360" class="shaft" data-connector="true"/>
+  <path d="M278 360 L260.0 368.0 L260.0 352.0 Z" class="head"/>
+
+  <!-- Kafka topic with two partitions; small triangles mark each group's next offset. -->
+  <rect x="280" y="185" width="470" height="380" rx="10" class="kafka"/>
+  <g class="icon-broker" transform="translate(398.328 199.65)"><rect x="1" y="1" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><rect x="1" y="16" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><circle cx="7" cy="7" r="2" fill="#0b78b5"/><circle cx="7" cy="22" r="2" fill="#0b78b5"/><path d="M13 7 H27 M13 22 H27" stroke="#0b78b5" stroke-width="2.2"/></g>
+  <text x="440.328" y="222" class="b blue">Kafka topic: orders</text>
+  <text x="515" y="248" class="s" text-anchor="middle">records stay after they are read</text>
+  <text x="300" y="313" class="sb">P0</text>
+  <rect x="345" y="280" width="50" height="50" rx="6" class="cell"/>
+  <text x="370" y="313" class="m" text-anchor="middle">0</text>
+  <rect x="401" y="280" width="50" height="50" rx="6" class="cell"/>
+  <text x="426" y="313" class="m" text-anchor="middle">1</text>
+  <rect x="457" y="280" width="50" height="50" rx="6" class="cell"/>
+  <text x="482" y="313" class="m" text-anchor="middle">2</text>
+  <rect x="513" y="280" width="50" height="50" rx="6" class="cell"/>
+  <text x="538" y="313" class="m" text-anchor="middle">3</text>
+  <rect x="569" y="280" width="50" height="50" rx="6" class="cell"/>
+  <text x="594" y="313" class="m" text-anchor="middle">4</text>
+  <rect x="625" y="280" width="50" height="50" rx="6" class="cell"/>
+  <text x="650" y="313" class="m" text-anchor="middle">5</text>
+  <path d="M706 338 L697 354 L715 354 Z" fill="#2f6f0e"/>
+  <path d="M482 338 L473 354 L491 354 Z" fill="#a8281b"/>
+  <text x="482" y="378" class="s red" text-anchor="middle">analytics next</text>
+  <text x="720" y="378" class="s green" text-anchor="end">shipping next</text>
+  <text x="300" y="443" class="sb">P1</text>
+  <rect x="345" y="410" width="50" height="50" rx="6" class="cell"/>
+  <text x="370" y="443" class="m" text-anchor="middle">0</text>
+  <rect x="401" y="410" width="50" height="50" rx="6" class="cell"/>
+  <text x="426" y="443" class="m" text-anchor="middle">1</text>
+  <rect x="457" y="410" width="50" height="50" rx="6" class="cell"/>
+  <text x="482" y="443" class="m" text-anchor="middle">2</text>
+  <rect x="513" y="410" width="50" height="50" rx="6" class="cell"/>
+  <text x="538" y="443" class="m" text-anchor="middle">3</text>
+  <rect x="569" y="410" width="50" height="50" rx="6" class="cell"/>
+  <text x="594" y="443" class="m" text-anchor="middle">4</text>
+  <path d="M650 468 L641 484 L659 484 Z" fill="#2f6f0e"/>
+  <path d="M426 468 L417 484 L435 484 Z" fill="#a8281b"/>
+  <text x="426" y="508" class="s red" text-anchor="middle">analytics next</text>
+  <text x="664" y="508" class="s green" text-anchor="end">shipping next</text>
+  <text x="515" y="552" class="s" text-anchor="middle">offset = position inside one partition</text>
+
+  <!-- Consumer group shipping: two instances share the two partitions. -->
+  <rect x="820" y="185" width="340" height="175" rx="10" class="group"/>
+  <g class="icon-app" transform="translate(840 197.65)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="882" y="220" class="b">Group: shipping</text>
+  <rect x="840" y="238" width="145" height="62" rx="8" class="svc"/>
+  <text x="912" y="264" class="sb" text-anchor="middle">instance A</text>
+  <text x="912" y="288" class="s" text-anchor="middle">reads P0</text>
+  <rect x="995" y="238" width="145" height="62" rx="8" class="svc"/>
+  <text x="1067" y="264" class="sb" text-anchor="middle">instance B</text>
+  <text x="1067" y="288" class="s" text-anchor="middle">reads P1</text>
+  <text x="840" y="332" class="s">caught up; writes the shipping DB</text>
+
+  <!-- Consumer group analytics: paused, resumes from its own saved offsets. -->
+  <rect x="820" y="390" width="340" height="175" rx="10" class="group"/>
+  <g class="icon-app" transform="translate(840 402.65)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="882" y="425" class="b">Group: analytics</text>
+  <rect x="840" y="443" width="300" height="62" rx="8" class="trap"/>
+  <text x="990" y="469" class="sb red" text-anchor="middle">instance C: down for 1 hour</text>
+  <text x="990" y="493" class="s" text-anchor="middle">reads P0 and P1</text>
+  <text x="840" y="537" class="s">resumes at P0 offset 2, P1 offset 1</text>
+  <path d="M750 272 L803 272" class="shaft" data-connector="true"/>
+  <path d="M818 272 L800.0 280.0 L800.0 264.0 Z" class="head"/>
+  <path d="M750 474 L803 474" class="shaft" data-connector="true"/>
+  <path d="M818 474 L800.0 482.0 L800.0 466.0 Z" class="head"/>
+
+  <!-- What to notice: inside a group versus between groups. -->
+  <rect x="40" y="615" width="545" height="170" rx="10" class="note"/>
+  <text x="62" y="655" class="b">Inside one group: share the work</text>
+  <text x="62" y="687" class="t">Each partition goes to one instance of the</text>
+  <text x="62" y="719" class="t">group. Add instances to process faster, up</text>
+  <text x="62" y="751" class="t">to one instance per partition.</text>
+  <rect x="615" y="615" width="545" height="170" rx="10" class="note"/>
+  <text x="637" y="655" class="b">Between groups: share nothing</text>
+  <text x="637" y="687" class="t">Each group saves its own committed offsets.</text>
+  <text x="637" y="719" class="t">A slow or broken group never holds back</text>
+  <text x="637" y="751" class="t">another group or deletes its records.</text>
+
+  <!-- Trap: the decision this pattern leaves to you. -->
+  <rect x="40" y="850" width="1120" height="90" rx="10" class="trap"/>
+  <text x="62" y="886" class="b red">Trap:</text>
+  <text x="125.344" y="886" class="t">Two groups reading one event are not one transaction. A late</text>
+  <text x="125.344" y="916" class="t">cancellation or a repeated event still needs business handling.</text>
+
+  <!-- Icon legend: what kind of thing each box is. -->
+  <g transform="translate(350.859 950)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="394.859" y="972" class="s">application process</text>
+  <g transform="translate(585 950)"><rect x="1" y="1" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><rect x="1" y="16" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><circle cx="7" cy="7" r="2" fill="#0b78b5"/><circle cx="7" cy="22" r="2" fill="#0b78b5"/><path d="M13 7 H27 M13 22 H27" stroke="#0b78b5" stroke-width="2.2"/></g>
+  <text x="629" y="972" class="s">Kafka brokers (store topics)</text>
+</svg>

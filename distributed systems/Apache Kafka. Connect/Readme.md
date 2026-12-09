@@ -4,7 +4,7 @@
 
 **Kafka Connect is a tool that ships with Apache Kafka for streaming data between Kafka and other systems, such as databases, search engines, and file stores. You configure a ready-made connector plugin, and Connect runs the copying, remembers how far it got, and can move the work to another worker process when one dies.**
 
-This article follows one example from start to finish. An online shop keeps its products in PostgreSQL, and customers find them through a separate search engine. When a merchant changes product 7, the new version should show up in search shortly afterwards. The example comes from [Pattern 3 of the Apache Kafka article](../Apache%20Kafka/Readme.md#pattern-3-move-data-with-kafka-connect); this article opens it up.
+This article follows one example from start to finish. An online shop keeps its products in PostgreSQL, and customers find them through a separate search engine. When a merchant changes product 7, the new version should show up in search shortly afterwards. The example comes from [Move data with Kafka Connect in Apache Kafka. Patterns](../Apache%20Kafka.%20Patterns/Readme.md#3-move-data-with-kafka-connect); this article opens it up.
 
 The sections go from why Connect exists and how it is built, through one change's trip into Kafka and out again, to failures, the outbox pattern, and when to use Connect. Kafka details follow the Kafka 4.4 documentation, and details of the Debezium plugins follow Debezium 3.7. Plugins change between versions, so check the documentation of the version you run.
 

@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc">
+  <title id="title">Replay rebuilds a view; a dead-letter topic parks a record that keeps failing</title>
+  <desc id="desc">Panel A: after a bug fix, a new consumer group search-v2 starts at offset 0 of the products topic and rebuilds a new search index beside the old one; queries switch only after the new index is checked. Panel B: record 12 fails every time. Retrying it in place keeps the order but blocks records 13 and 14. Moving it to a dead-letter topic with its error lets 13 and 14 continue, but they are now processed before 12.</desc>
+  <!-- Shared Kafka-pattern palette: blue = Kafka, green = database or store, white = application,
+       yellow = note, red = trap. Arrows are a shaft path plus a separate triangle head. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #17212f; }
+      .title { font-size: 34px; font-weight: 700; }
+      .sub { font-size: 22px; fill: #536174; }
+      .h { font-size: 24px; font-weight: 700; }
+      .b { font-size: 21px; font-weight: 700; }
+      .t { font-size: 21px; }
+      .s { font-size: 18px; fill: #536174; }
+      .sb { font-size: 18px; font-weight: 700; }
+      .m { font-family: Consolas, Menlo, monospace; font-size: 19px; }
+      .ms { font-family: Consolas, Menlo, monospace; font-size: 17px; }
+      .n { font-size: 20px; font-weight: 700; fill: #ffffff; }
+      .red { fill: #a8281b; }
+      .green { fill: #2f6f0e; }
+      .blue { fill: #075a88; }
+      .svc { fill: #ffffff; stroke: #17212f; stroke-width: 2.5; }
+      .kafka { fill: #eaf6ff; stroke: #0b78b5; stroke-width: 2.5; }
+      .db { fill: #edf8e5; stroke: #3d8b12; stroke-width: 2.5; }
+      .note { fill: #fff7e0; stroke: #c99a2e; stroke-width: 2; }
+      .trap { fill: #fdecec; stroke: #c0392b; stroke-width: 2.5; }
+      .group { fill: #f6f8fb; stroke: #8a97a8; stroke-width: 2; stroke-dasharray: 9 6; }
+      .cell { fill: #ffffff; stroke: #0b78b5; stroke-width: 2; }
+      .cellhot { fill: #fbd9d5; stroke: #c0392b; stroke-width: 2.5; }
+      .cellok { fill: #dff1d2; stroke: #3d8b12; stroke-width: 2; }
+      .cellgrey { fill: #eef0f3; stroke: #8a97a8; stroke-width: 2; }
+      .shaft { stroke: #17212f; stroke-width: 3; fill: none; }
+      .shaftred { stroke: #c0392b; stroke-width: 3; fill: none; }
+      .shaftdash { stroke: #17212f; stroke-width: 3; fill: none; stroke-dasharray: 9 7; }
+      .head { fill: #17212f; }
+      .headred { fill: #c0392b; }
+      .axis { stroke: #17212f; stroke-width: 2; fill: none; }
+      .grid { stroke: #d5dbe3; stroke-width: 1.5; fill: none; }
+    </style>
+  </defs>
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <!-- Lesson heading. -->
+  <text x="40" y="56" class="title">Replay rebuilds a view; a dead-letter topic parks a failing record</text>
+  <text x="40" y="94" class="sub">Kafka keeps records after they are read, so you can read them again or set one aside.</text>
+
+  <!-- Panel A: replay with a new consumer group into a new index. -->
+  <rect x="40" y="120" width="1120" height="345" rx="10" class="group"/>
+  <text x="60" y="155" class="b">A. Rebuild the search index after a bug fix</text>
+  <rect x="60" y="175" width="560" height="200" rx="10" class="kafka"/>
+  <g class="icon-broker" transform="translate(80 183.7)"><rect x="1" y="1" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><rect x="1" y="16" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><circle cx="7" cy="7" r="2" fill="#0b78b5"/><circle cx="7" cy="22" r="2" fill="#0b78b5"/><path d="M13 7 H27 M13 22 H27" stroke="#0b78b5" stroke-width="2.2"/></g>
+  <text x="122" y="205" class="sb blue">Topic: products (full retention)</text>
+  <rect x="80" y="225" width="56" height="48" rx="6" class="cell"/>
+  <text x="108" y="256" class="m" text-anchor="middle">0</text>
+  <rect x="144" y="225" width="56" height="48" rx="6" class="cell"/>
+  <text x="172" y="256" class="m" text-anchor="middle">1</text>
+  <rect x="208" y="225" width="56" height="48" rx="6" class="cell"/>
+  <text x="236" y="256" class="m" text-anchor="middle">2</text>
+  <rect x="272" y="225" width="56" height="48" rx="6" class="cell"/>
+  <text x="300" y="256" class="m" text-anchor="middle">3</text>
+  <rect x="336" y="225" width="56" height="48" rx="6" class="cell"/>
+  <text x="364" y="256" class="m" text-anchor="middle">4</text>
+  <rect x="400" y="225" width="56" height="48" rx="6" class="cell"/>
+  <text x="428" y="256" class="m" text-anchor="middle">5</text>
+  <rect x="464" y="225" width="56" height="48" rx="6" class="cell"/>
+  <text x="492" y="256" class="m" text-anchor="middle">6</text>
+  <rect x="528" y="225" width="56" height="48" rx="6" class="cell"/>
+  <text x="556" y="256" class="m" text-anchor="middle">7</text>
+  <path d="M108 281 L99 297 L117 297 Z" fill="#2f6f0e"/>
+  <text x="80" y="322" class="s green">search-v2 (new group) starts here</text>
+  <text x="80" y="347" class="s green">and reads every record again</text>
+  <path d="M600 281 L591 297 L609 297 Z" fill="#8a97a8"/>
+  <text x="605" y="322" class="s" text-anchor="end">search-v1 (old group)</text>
+  <text x="605" y="347" class="s" text-anchor="end">already at the end</text>
+  <rect x="690" y="175" width="450" height="85" rx="10" class="cellgrey"/>
+  <g class="icon-db" transform="translate(710 186.7)"><path d="M3 7 V23 A14 5 0 0 0 31 23 V7" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><ellipse cx="17" cy="7" rx="14" ry="5" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><path d="M3 15 A14 5 0 0 0 31 15" fill="none" stroke="#3d8b12" stroke-width="2.2"/></g>
+  <text x="752" y="208" class="sb">Old index (built by search-v1)</text>
+  <text x="710" y="240" class="s">has the bug; keeps serving queries for now</text>
+  <rect x="690" y="290" width="450" height="85" rx="10" class="db"/>
+  <g class="icon-db" transform="translate(710 301.7)"><path d="M3 7 V23 A14 5 0 0 0 31 23 V7" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><ellipse cx="17" cy="7" rx="14" ry="5" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><path d="M3 15 A14 5 0 0 0 31 15" fill="none" stroke="#3d8b12" stroke-width="2.2"/></g>
+  <text x="752" y="323" class="sb">New index (built by search-v2)</text>
+  <text x="710" y="355" class="s">rebuilt beside the old one, from offset 0</text>
+  <path d="M620 332 L673 332" class="shaft" data-connector="true"/>
+  <path d="M688 332 L670.0 340.0 L670.0 324.0 Z" class="head"/>
+  <text x="60" y="412" class="t">Then compare the two indexes and switch queries to the new one.</text>
+  <text x="60" y="442" class="s">A compacted topic keeps only the latest record per key: it rebuilds current state, not history.</text>
+
+  <!-- Panel B: one poison record, two policies. -->
+  <rect x="40" y="490" width="1120" height="320" rx="10" class="group"/>
+  <text x="60" y="525" class="b">B. Record 12 fails every time it is processed (a poison record)</text>
+  <text x="60" y="580" class="sb">Option 1: retry in place</text>
+  <rect x="330" y="548" width="60" height="48" rx="6" class="cellok"/>
+  <text x="360" y="579" class="m" text-anchor="middle">10</text>
+  <rect x="400" y="548" width="60" height="48" rx="6" class="cellok"/>
+  <text x="430" y="579" class="m" text-anchor="middle">11</text>
+  <rect x="470" y="548" width="60" height="48" rx="6" class="cellhot"/>
+  <text x="500" y="579" class="m" text-anchor="middle">12</text>
+  <rect x="540" y="548" width="60" height="48" rx="6" class="cellgrey"/>
+  <text x="570" y="579" class="m" text-anchor="middle">13</text>
+  <rect x="610" y="548" width="60" height="48" rx="6" class="cellgrey"/>
+  <text x="640" y="579" class="m" text-anchor="middle">14</text>
+  <text x="690" y="568" class="s red">12 is retried again and again;</text>
+  <text x="690" y="592" class="s red">13 and 14 wait: the partition is blocked</text>
+  <text x="690" y="616" class="s green">order kept</text>
+  <text x="60" y="687" class="sb">Option 2: dead-letter topic</text>
+  <rect x="330" y="655" width="60" height="48" rx="6" class="cellok"/>
+  <text x="360" y="686" class="m" text-anchor="middle">10</text>
+  <rect x="400" y="655" width="60" height="48" rx="6" class="cellok"/>
+  <text x="430" y="686" class="m" text-anchor="middle">11</text>
+  <rect x="470" y="655" width="60" height="48" rx="6" class="cellgrey"/>
+  <text x="500" y="686" class="m" text-anchor="middle">12</text>
+  <rect x="540" y="655" width="60" height="48" rx="6" class="cellok"/>
+  <text x="570" y="686" class="m" text-anchor="middle">13</text>
+  <rect x="610" y="655" width="60" height="48" rx="6" class="cellok"/>
+  <text x="640" y="686" class="m" text-anchor="middle">14</text>
+  <text x="690" y="675" class="s green">13 and 14 are processed:</text>
+  <text x="690" y="699" class="s green">the partition moves on</text>
+  <text x="690" y="723" class="s red">but 13 and 14 now go before 12</text>
+  <rect x="330" y="735" width="340" height="66" rx="8" class="trap"/>
+  <g class="icon-broker" transform="translate(345 738.7)"><rect x="1" y="1" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><rect x="1" y="16" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><circle cx="7" cy="7" r="2" fill="#0b78b5"/><circle cx="7" cy="22" r="2" fill="#0b78b5"/><path d="M13 7 H27 M13 22 H27" stroke="#0b78b5" stroke-width="2.2"/></g>
+  <text x="387" y="760" class="sb">Dead-letter topic: record 12</text>
+  <text x="345" y="790" class="s">+ event ID + error, for an owner to fix</text>
+  <path d="M500 703 L500 718" class="shaftred" data-connector="true"/>
+  <path d="M500 733 L492.0 715.0 L508.0 715.0 Z" class="headred"/>
+  <text x="60" y="738" class="s red">red = keeps failing</text>
+  <text x="60" y="762" class="s green">green = processed</text>
+  <text x="60" y="786" class="s">grey = waiting or moved</text>
+
+  <!-- Trap: the decision this pattern leaves to you. -->
+  <rect x="40" y="840" width="1120" height="90" rx="10" class="trap"/>
+  <text x="62" y="876" class="b red">Trap:</text>
+  <text x="125.344" y="876" class="t">The standard consumer does neither for you: your code or connector picks a</text>
+  <text x="125.344" y="906" class="t">policy. Replay must not resend emails or repeat payments.</text>
+
+  <!-- Icon legend: what kind of thing each box is. -->
+  <g transform="translate(357.859 950)"><rect x="1" y="1" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><rect x="1" y="16" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><circle cx="7" cy="7" r="2" fill="#0b78b5"/><circle cx="7" cy="22" r="2" fill="#0b78b5"/><path d="M13 7 H27 M13 22 H27" stroke="#0b78b5" stroke-width="2.2"/></g>
+  <text x="401.859" y="972" class="s">Kafka brokers (store topics)</text>
+  <g transform="translate(658 950)"><path d="M3 7 V23 A14 5 0 0 0 31 23 V7" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><ellipse cx="17" cy="7" rx="14" ry="5" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><path d="M3 15 A14 5 0 0 0 31 15" fill="none" stroke="#3d8b12" stroke-width="2.2"/></g>
+  <text x="702" y="972" class="s">database or store</text>
+</svg>

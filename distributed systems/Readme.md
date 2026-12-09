@@ -7,10 +7,11 @@ Each topic has its own folder, with diagrams in its `images/` directory.
 
 ## Content
  * [Apache Flink](./Apache%20Flink/Readme.md) — why stream processing helps, a live sales total with Java code, state and checkpoints, Alibaba’s Double 11 use, when to pick Kafka Streams or Spark instead, and a short quiz.
- * [Apache Kafka](./Apache%20Kafka/Readme.md) — partitioned logs, consumer groups, durability, deployments, and event-driven patterns.
+ * [Apache Kafka](./Apache%20Kafka/Readme.md) — partitioned logs, consumer groups, durability, deployments, and when Kafka is the wrong tool.
  * [Apache Kafka. Connect](./Apache%20Kafka.%20Connect/Readme.md) — source and sink connectors, workers and tasks, CDC, recovery, delivery boundaries, and the outbox pattern.
  * [Apache Kafka. Delivery and transactions](./Apache%20Kafka.%20Delivery%20and%20transactions/Readme.md) — offset commits, replay, idempotence, Kafka transactions, Spring integration, and recovery boundaries.
- * [Apache Kafka. Streams](./Apache%20Kafka.%20Streams/Readme.md) — application-side stream processing, filtering, state and recovery, use cases, and delayed-delivery designs.
+ * [Apache Kafka. Patterns](./Apache%20Kafka.%20Patterns/Readme.md) — seven ways to use Kafka in one online shop: independent services, burst buffering, Connect, live counts, the outbox, replay and dead-letter topics, and event sourcing.
+* [Apache Kafka. Streams](./Apache%20Kafka.%20Streams/Readme.md) — application-side stream processing, filtering, state and recovery, use cases, and delayed-delivery designs.
  * [Apache Seata](./Apache%20Seata/Readme.md) — purpose, coordinator architecture, AT/TCC/Saga/XA modes, integration, and recovery limits.
  * [Apache Spark](./Apache%20Spark/Readme.md) — purpose, real-world uses, partitions, drivers and executors, and a sales-total example.
  * [Apache ZooKeeper](./Apache%20ZooKeeper/Readme.md) — why programs need a referee, znodes and sessions, group membership, leader election, a Java Curator example, majority ensembles, HDFS NameNode failover, and Kafka’s move to KRaft.

@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc">
+  <title id="title">Kafka Streams counts orders per merchant per minute</title>
+  <desc id="desc">A Kafka Streams application inside your own process reads the orders topic, groups orders by merchant and one-minute window, keeps the counts in a local state store backed by a changelog topic, and writes them to the order-counts topic for a dashboard. A late order stamped 12:00:50 still updates the 12:00 window while stream time is 12:01:20, inside the 30-second grace period, but is dropped once stream time passes 12:01:30.</desc>
+  <!-- Shared Kafka-pattern palette: blue = Kafka, green = database or store, white = application,
+       yellow = note, red = trap. Arrows are a shaft path plus a separate triangle head. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #17212f; }
+      .title { font-size: 34px; font-weight: 700; }
+      .sub { font-size: 22px; fill: #536174; }
+      .h { font-size: 24px; font-weight: 700; }
+      .b { font-size: 21px; font-weight: 700; }
+      .t { font-size: 21px; }
+      .s { font-size: 18px; fill: #536174; }
+      .sb { font-size: 18px; font-weight: 700; }
+      .m { font-family: Consolas, Menlo, monospace; font-size: 19px; }
+      .ms { font-family: Consolas, Menlo, monospace; font-size: 17px; }
+      .n { font-size: 20px; font-weight: 700; fill: #ffffff; }
+      .red { fill: #a8281b; }
+      .green { fill: #2f6f0e; }
+      .blue { fill: #075a88; }
+      .svc { fill: #ffffff; stroke: #17212f; stroke-width: 2.5; }
+      .kafka { fill: #eaf6ff; stroke: #0b78b5; stroke-width: 2.5; }
+      .db { fill: #edf8e5; stroke: #3d8b12; stroke-width: 2.5; }
+      .note { fill: #fff7e0; stroke: #c99a2e; stroke-width: 2; }
+      .trap { fill: #fdecec; stroke: #c0392b; stroke-width: 2.5; }
+      .group { fill: #f6f8fb; stroke: #8a97a8; stroke-width: 2; stroke-dasharray: 9 6; }
+      .cell { fill: #ffffff; stroke: #0b78b5; stroke-width: 2; }
+      .cellhot { fill: #fbd9d5; stroke: #c0392b; stroke-width: 2.5; }
+      .cellok { fill: #dff1d2; stroke: #3d8b12; stroke-width: 2; }
+      .cellgrey { fill: #eef0f3; stroke: #8a97a8; stroke-width: 2; }
+      .shaft { stroke: #17212f; stroke-width: 3; fill: none; }
+      .shaftred { stroke: #c0392b; stroke-width: 3; fill: none; }
+      .shaftdash { stroke: #17212f; stroke-width: 3; fill: none; stroke-dasharray: 9 7; }
+      .head { fill: #17212f; }
+      .headred { fill: #c0392b; }
+      .axis { stroke: #17212f; stroke-width: 2; fill: none; }
+      .grid { stroke: #d5dbe3; stroke-width: 1.5; fill: none; }
+    </style>
+  </defs>
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <!-- Lesson heading. -->
+  <text x="40" y="56" class="title">Kafka Streams counts orders per merchant per minute</text>
+  <text x="40" y="94" class="sub">The counting code runs inside your application, not on the brokers.</text>
+
+  <!-- Input topic: records carry a merchant key and an event time; the last one arrives late. -->
+  <rect x="40" y="135" width="250" height="345" rx="10" class="kafka"/>
+  <g class="icon-broker" transform="translate(77.7031 145.65)"><rect x="1" y="1" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><rect x="1" y="16" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><circle cx="7" cy="7" r="2" fill="#0b78b5"/><circle cx="7" cy="22" r="2" fill="#0b78b5"/><path d="M13 7 H27 M13 22 H27" stroke="#0b78b5" stroke-width="2.2"/></g>
+  <text x="119.703" y="168" class="b blue">Topic: orders</text>
+  <text x="165" y="199" class="s" text-anchor="middle">merchant, event time</text>
+  <rect x="60" y="210" width="210" height="42" rx="6" class="cell"/>
+  <text x="165" y="238" class="ms" text-anchor="middle">m7  12:00:10</text>
+  <rect x="60" y="260" width="210" height="42" rx="6" class="cell"/>
+  <text x="165" y="288" class="ms" text-anchor="middle">m9  12:00:45</text>
+  <rect x="60" y="310" width="210" height="42" rx="6" class="cell"/>
+  <text x="165" y="338" class="ms" text-anchor="middle">m7  12:00:40</text>
+  <rect x="60" y="360" width="210" height="42" rx="6" class="cell"/>
+  <text x="165" y="388" class="ms" text-anchor="middle">m7  12:01:05</text>
+  <rect x="60" y="410" width="210" height="42" rx="6" class="cellhot"/>
+  <text x="165" y="438" class="ms" text-anchor="middle">m7  12:00:50</text>
+  <text x="165" y="472" class="s red" text-anchor="middle">last one arrives late</text>
+
+  <!-- Your application: the Kafka Streams library groups, counts, and keeps state. -->
+  <rect x="340" y="135" width="480" height="340" rx="10" class="group"/>
+  <g class="icon-app" transform="translate(360 144.7)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="402" y="166" class="sb">Your application (JVM) + Kafka Streams</text>
+  <rect x="360" y="185" width="440" height="95" rx="10" class="svc"/>
+  <text x="580" y="222" class="b" text-anchor="middle">Group by merchant</text>
+  <text x="580" y="252" class="s" text-anchor="middle">and one-minute window of event time</text>
+  <rect x="360" y="320" width="440" height="140" rx="10" class="db"/>
+  <g class="icon-db" transform="translate(380 332.65)"><path d="M3 7 V23 A14 5 0 0 0 31 23 V7" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><ellipse cx="17" cy="7" rx="14" ry="5" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><path d="M3 15 A14 5 0 0 0 31 15" fill="none" stroke="#3d8b12" stroke-width="2.2"/></g>
+  <text x="422" y="355" class="b">Local state store</text>
+  <text x="380" y="385" class="ms">m7, 12:00 window → 3</text>
+  <text x="380" y="411" class="ms">m9, 12:00 window → 1</text>
+  <text x="380" y="437" class="ms">m7, 12:01 window → 1</text>
+  <path d="M580 280 L580 303" class="shaft" data-connector="true"/>
+  <path d="M580 318 L572.0 300.0 L588.0 300.0 Z" class="head"/>
+  <path d="M290 232 L343 232" class="shaft" data-connector="true"/>
+  <path d="M358 232 L340.0 240.0 L340.0 224.0 Z" class="head"/>
+  <text x="296" y="266" class="s">read</text>
+
+  <!-- Output topic and the dashboard that reads it. -->
+  <rect x="870" y="135" width="290" height="145" rx="10" class="kafka"/>
+  <g class="icon-broker" transform="translate(895.625 145.65)"><rect x="1" y="1" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><rect x="1" y="16" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><circle cx="7" cy="7" r="2" fill="#0b78b5"/><circle cx="7" cy="22" r="2" fill="#0b78b5"/><path d="M13 7 H27 M13 22 H27" stroke="#0b78b5" stroke-width="2.2"/></g>
+  <text x="937.625" y="168" class="b blue">Topic: order-counts</text>
+  <rect x="890" y="190" width="250" height="42" rx="6" class="cellok"/>
+  <text x="1015" y="218" class="ms" text-anchor="middle">m7, 12:00 = 3</text>
+  <text x="1015" y="262" class="s" text-anchor="middle">updated as counts change</text>
+  <path d="M820 232 L853 232" class="shaft" data-connector="true"/>
+  <path d="M868 232 L850.0 240.0 L850.0 224.0 Z" class="head"/>
+  <rect x="870" y="340" width="290" height="120" rx="10" class="svc"/>
+  <g class="icon-screen" transform="translate(890.75 357.65)"><rect x="1" y="1" width="32" height="22" rx="2" fill="#fff" stroke="#17212f" stroke-width="2.2"/><path d="M12 29 H22 M17 23 V29" stroke="#17212f" stroke-width="2.2"/><path d="M8 18 V13 M14 18 V8 M20 18 V11 M26 18 V6" stroke="#0b78b5" stroke-width="3"/></g>
+  <text x="932.75" y="380" class="b">Merchant dashboard</text>
+  <text x="1015" y="410" class="s" text-anchor="middle">orders per minute,</text>
+  <text x="1015" y="436" class="s" text-anchor="middle">updated live</text>
+  <path d="M1015 280 L1015 323" class="shaft" data-connector="true"/>
+  <path d="M1015 338 L1007.0 320.0 L1023.0 320.0 Z" class="head"/>
+
+  <!-- Changelog topic on the brokers: records every state change so a replacement instance can restore it. -->
+  <rect x="360" y="515" width="440" height="55" rx="10" class="kafka"/>
+  <g class="icon-broker" transform="translate(412.859 527.7)"><rect x="1" y="1" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><rect x="1" y="16" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><circle cx="7" cy="7" r="2" fill="#0b78b5"/><circle cx="7" cy="22" r="2" fill="#0b78b5"/><path d="M13 7 H27 M13 22 H27" stroke="#0b78b5" stroke-width="2.2"/></g>
+  <text x="454.859" y="549" class="s">Changelog topic: every state change</text>
+  <path d="M470 460 L470 498" class="shaft" data-connector="true"/>
+  <path d="M470 513 L462.0 495.0 L478.0 495.0 Z" class="head"/>
+  <text x="456" y="503" class="s" text-anchor="end">log each change</text>
+  <path d="M690 515 L690 477" class="shaft" data-connector="true"/>
+  <path d="M690 462 L698.0 480.0 L682.0 480.0 Z" class="head"/>
+  <text x="704" y="503" class="s">restore after crash</text>
+
+  <!-- Grace timeline: 8 px per second from x=120 (12:00:00). Window ends at x=600, grace at x=840. -->
+  <rect x="40" y="590" width="1120" height="225" rx="10" class="group"/>
+  <text x="60" y="622" class="b">When does the late order (event time 12:00:50) still count?</text>
+  <text x="1140" y="622" class="s" text-anchor="end">triangles mark stream time</text>
+  <rect x="120" y="640" width="480" height="40" rx="4" class="kafka"/>
+  <text x="330" y="667" class="s" text-anchor="middle">window: event time 12:00:00 to 12:01:00</text>
+  <rect x="600" y="640" width="240" height="40" rx="4" class="note"/>
+  <text x="720" y="667" class="sb" text-anchor="middle">grace: 30 s</text>
+  <path d="M520 648 L529 660 L520 672 L511 660 Z" fill="#c0392b"/>
+  <line x1="120" y1="700" x2="1080" y2="700" class="axis"/>
+  <line x1="120" y1="694" x2="120" y2="706" class="axis"/>
+  <text x="120" y="728" class="s" text-anchor="middle">12:00:00</text>
+  <line x1="360" y1="694" x2="360" y2="706" class="axis"/>
+  <text x="360" y="728" class="s" text-anchor="middle">12:00:30</text>
+  <line x1="600" y1="694" x2="600" y2="706" class="axis"/>
+  <text x="600" y="728" class="s" text-anchor="middle">12:01:00</text>
+  <line x1="840" y1="694" x2="840" y2="706" class="axis"/>
+  <text x="840" y="728" class="s" text-anchor="middle">12:01:30</text>
+  <line x1="1080" y1="694" x2="1080" y2="706" class="axis"/>
+  <text x="1080" y="728" class="s" text-anchor="middle">12:02:00</text>
+  <path d="M760 704 L752 716 L768 716 Z" fill="#2f6f0e"/>
+  <text x="760" y="738" class="sb green" text-anchor="middle">A</text>
+  <path d="M920 704 L912 716 L928 716 Z" fill="#a8281b"/>
+  <text x="920" y="738" class="sb red" text-anchor="middle">B</text>
+  <text x="60" y="768" class="s green">A. Stream time 12:01:20 is before 12:01:30: the late order still updates the window (count 3).</text>
+  <text x="60" y="796" class="s red">B. Stream time 12:01:40 is past 12:01:30: the same late order is dropped as too late.</text>
+
+  <!-- Trap: the decision this pattern leaves to you. -->
+  <rect x="40" y="845" width="1120" height="90" rx="10" class="trap"/>
+  <text x="62" y="881" class="b red">Trap:</text>
+  <text x="125.344" y="881" class="t">Replay after a crash can count an order twice. exactly_once_v2 commits Kafka</text>
+  <text x="125.344" y="911" class="t">offsets, state, and output together, but not calls to outside APIs.</text>
+
+  <!-- Icon legend: what kind of thing each box is. -->
+  <g transform="translate(153.75 950)"><rect x="1" y="1" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><rect x="1" y="16" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><circle cx="7" cy="7" r="2" fill="#0b78b5"/><circle cx="7" cy="22" r="2" fill="#0b78b5"/><path d="M13 7 H27 M13 22 H27" stroke="#0b78b5" stroke-width="2.2"/></g>
+  <text x="197.75" y="972" class="s">Kafka brokers (store topics)</text>
+  <g transform="translate(453.891 950)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="497.891" y="972" class="s">application process</text>
+  <g transform="translate(688.031 950)"><path d="M3 7 V23 A14 5 0 0 0 31 23 V7" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><ellipse cx="17" cy="7" rx="14" ry="5" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><path d="M3 15 A14 5 0 0 0 31 15" fill="none" stroke="#3d8b12" stroke-width="2.2"/></g>
+  <text x="732.031" y="972" class="s">database or store</text>
+  <g transform="translate(908.172 950)"><rect x="1" y="1" width="32" height="22" rx="2" fill="#fff" stroke="#17212f" stroke-width="2.2"/><path d="M12 29 H22 M17 23 V29" stroke="#17212f" stroke-width="2.2"/><path d="M8 18 V13 M14 18 V8 M20 18 V11 M26 18 V6" stroke="#0b78b5" stroke-width="3"/></g>
+  <text x="952.172" y="972" class="s">user screen</text>
+</svg>

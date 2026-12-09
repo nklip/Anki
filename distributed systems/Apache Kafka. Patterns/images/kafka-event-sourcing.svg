@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc">
+  <title id="title">Event sourcing: accepted events are the source of truth</title>
+  <desc id="desc">A command AddItem(42) asks for a change. Business rules check it against the current state of order 42; a rejected command appends nothing. An accepted command appends ItemAdded at position 101 after OrderCreated at 100; OrderConfirmed follows at 102. Applying the events in order gives the current state, and query views are derived from it and can lag. Recovery restores a snapshot through position 100, then replays 101 and 102 to reach the same state.</desc>
+  <!-- Shared Kafka-pattern palette: blue = Kafka, green = database or store, white = application,
+       yellow = note, red = trap. Arrows are a shaft path plus a separate triangle head. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #17212f; }
+      .title { font-size: 34px; font-weight: 700; }
+      .sub { font-size: 22px; fill: #536174; }
+      .h { font-size: 24px; font-weight: 700; }
+      .b { font-size: 21px; font-weight: 700; }
+      .t { font-size: 21px; }
+      .s { font-size: 18px; fill: #536174; }
+      .sb { font-size: 18px; font-weight: 700; }
+      .m { font-family: Consolas, Menlo, monospace; font-size: 19px; }
+      .ms { font-family: Consolas, Menlo, monospace; font-size: 17px; }
+      .n { font-size: 20px; font-weight: 700; fill: #ffffff; }
+      .red { fill: #a8281b; }
+      .green { fill: #2f6f0e; }
+      .blue { fill: #075a88; }
+      .svc { fill: #ffffff; stroke: #17212f; stroke-width: 2.5; }
+      .kafka { fill: #eaf6ff; stroke: #0b78b5; stroke-width: 2.5; }
+      .db { fill: #edf8e5; stroke: #3d8b12; stroke-width: 2.5; }
+      .note { fill: #fff7e0; stroke: #c99a2e; stroke-width: 2; }
+      .trap { fill: #fdecec; stroke: #c0392b; stroke-width: 2.5; }
+      .group { fill: #f6f8fb; stroke: #8a97a8; stroke-width: 2; stroke-dasharray: 9 6; }
+      .cell { fill: #ffffff; stroke: #0b78b5; stroke-width: 2; }
+      .cellhot { fill: #fbd9d5; stroke: #c0392b; stroke-width: 2.5; }
+      .cellok { fill: #dff1d2; stroke: #3d8b12; stroke-width: 2; }
+      .cellgrey { fill: #eef0f3; stroke: #8a97a8; stroke-width: 2; }
+      .shaft { stroke: #17212f; stroke-width: 3; fill: none; }
+      .shaftred { stroke: #c0392b; stroke-width: 3; fill: none; }
+      .shaftdash { stroke: #17212f; stroke-width: 3; fill: none; stroke-dasharray: 9 7; }
+      .head { fill: #17212f; }
+      .headred { fill: #c0392b; }
+      .axis { stroke: #17212f; stroke-width: 2; fill: none; }
+      .grid { stroke: #d5dbe3; stroke-width: 1.5; fill: none; }
+    </style>
+  </defs>
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <!-- Lesson heading. -->
+  <text x="40" y="56" class="title">Event sourcing: accepted events are the source of truth</text>
+  <text x="40" y="94" class="sub">The event log, not a table, holds the truth. State is rebuilt by applying events in order.</text>
+
+  <!-- Panel 1: normal flow from command to event to state. -->
+  <rect x="40" y="120" width="1120" height="400" rx="10" class="group"/>
+  <text x="60" y="155" class="b">1. Normal flow</text>
+  <rect x="60" y="180" width="200" height="120" rx="10" class="svc"/>
+  <text x="160" y="215" class="b" text-anchor="middle">Command</text>
+  <text x="160" y="243" class="ms" text-anchor="middle">AddItem(42)</text>
+  <text x="160" y="271" class="s" text-anchor="middle">asks for a change</text>
+  <rect x="310" y="180" width="230" height="120" rx="10" class="svc"/>
+  <g class="icon-app" transform="translate(336.328 192.65)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="378.328" y="215" class="b">Validate rules</text>
+  <text x="425" y="245" class="s" text-anchor="middle">check the current</text>
+  <text x="425" y="271" class="s" text-anchor="middle">state of order 42</text>
+  <path d="M260 240 L293 240" class="shaft" data-connector="true"/>
+  <path d="M308 240 L290.0 248.0 L290.0 232.0 Z" class="head"/>
+  <rect x="310" y="375" width="230" height="85" rx="10" class="trap"/>
+  <text x="425" y="408" class="sb red" text-anchor="middle">rejected</text>
+  <text x="425" y="436" class="s" text-anchor="middle">nothing is appended</text>
+  <path d="M425 300 L425 358" class="shaftred" data-connector="true"/>
+  <path d="M425 373 L417.0 355.0 L433.0 355.0 Z" class="headred"/>
+  <text x="440" y="345" class="sb red">no</text>
+  <rect x="600" y="180" width="300" height="280" rx="10" class="kafka"/>
+  <g class="icon-broker" transform="translate(628.938 190.7)"><rect x="1" y="1" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><rect x="1" y="16" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><circle cx="7" cy="7" r="2" fill="#0b78b5"/><circle cx="7" cy="22" r="2" fill="#0b78b5"/><path d="M13 7 H27 M13 22 H27" stroke="#0b78b5" stroke-width="2.2"/></g>
+  <text x="670.938" y="212" class="sb blue">Event log: topic, key 42</text>
+  <rect x="620" y="232" width="260" height="48" rx="6" class="cell"/>
+  <text x="750" y="263" class="ms" text-anchor="middle">100 OrderCreated</text>
+  <rect x="620" y="294" width="260" height="48" rx="6" class="cellok"/>
+  <text x="750" y="325" class="ms" text-anchor="middle">101 ItemAdded</text>
+  <rect x="620" y="356" width="260" height="48" rx="6" class="cell"/>
+  <text x="750" y="387" class="ms" text-anchor="middle">102 OrderConfirmed</text>
+  <text x="750" y="438" class="s" text-anchor="middle">accepted facts, kept in order</text>
+  <path d="M540 240 L572 240 L572 318 L603 318" class="shaft" data-connector="true"/>
+  <path d="M618 318 L600.0 326.0 L600.0 310.0 Z" class="head"/>
+  <text x="548" y="228" class="sb green">yes</text>
+  <rect x="950" y="180" width="200" height="150" rx="10" class="db"/>
+  <g class="icon-db" transform="translate(963.656 192.65)"><path d="M3 7 V23 A14 5 0 0 0 31 23 V7" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><ellipse cx="17" cy="7" rx="14" ry="5" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><path d="M3 15 A14 5 0 0 0 31 15" fill="none" stroke="#3d8b12" stroke-width="2.2"/></g>
+  <text x="1005.66" y="215" class="b">Current state</text>
+  <text x="1050" y="245" class="s" text-anchor="middle">order 42:</text>
+  <text x="1050" y="269" class="s" text-anchor="middle">confirmed,</text>
+  <text x="1050" y="293" class="s" text-anchor="middle">1 item</text>
+  <path d="M900 255 L933 255" class="shaft" data-connector="true"/>
+  <path d="M948 255 L930.0 263.0 L930.0 247.0 Z" class="head"/>
+  <text x="924" y="240" class="s" text-anchor="middle">apply</text>
+  <rect x="950" y="375" width="200" height="85" rx="10" class="svc"/>
+  <g class="icon-screen" transform="translate(975.961 386.7)"><rect x="1" y="1" width="32" height="22" rx="2" fill="#fff" stroke="#17212f" stroke-width="2.2"/><path d="M12 29 H22 M17 23 V29" stroke="#17212f" stroke-width="2.2"/><path d="M8 18 V13 M14 18 V8 M20 18 V11 M26 18 V6" stroke="#0b78b5" stroke-width="3"/></g>
+  <text x="1017.96" y="408" class="sb">Query views</text>
+  <text x="1050" y="438" class="s" text-anchor="middle">derived; can lag</text>
+  <path d="M1050 330 L1050 358" class="shaft" data-connector="true"/>
+  <path d="M1050 373 L1042.0 355.0 L1058.0 355.0 Z" class="head"/>
+  <text x="60" y="495" class="s">Same starting state + same events in the same order = same result, every time.</text>
+
+  <!-- Panel 2: recovery from a snapshot plus the events after it. -->
+  <rect x="40" y="545" width="1120" height="255" rx="10" class="group"/>
+  <text x="60" y="580" class="b">2. Recovery after a crash</text>
+  <rect x="60" y="605" width="300" height="120" rx="10" class="db"/>
+  <g class="icon-db" transform="translate(141.172 617.65)"><path d="M3 7 V23 A14 5 0 0 0 31 23 V7" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><ellipse cx="17" cy="7" rx="14" ry="5" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><path d="M3 15 A14 5 0 0 0 31 15" fill="none" stroke="#3d8b12" stroke-width="2.2"/></g>
+  <text x="183.172" y="640" class="b">Snapshot</text>
+  <text x="210" y="668" class="s" text-anchor="middle">state through position 100</text>
+  <text x="210" y="694" class="s" text-anchor="middle">order 42: created</text>
+  <text x="395" y="674" class="h" text-anchor="middle">+</text>
+  <rect x="430" y="605" width="320" height="120" rx="10" class="kafka"/>
+  <g class="icon-broker" transform="translate(471.008 617.65)"><rect x="1" y="1" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><rect x="1" y="16" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><circle cx="7" cy="7" r="2" fill="#0b78b5"/><circle cx="7" cy="22" r="2" fill="#0b78b5"/><path d="M13 7 H27 M13 22 H27" stroke="#0b78b5" stroke-width="2.2"/></g>
+  <text x="513.008" y="640" class="b">Replay from the log</text>
+  <text x="590" y="668" class="ms" text-anchor="middle">101 ItemAdded</text>
+  <text x="590" y="694" class="ms" text-anchor="middle">102 OrderConfirmed</text>
+  <path d="M750 665 L803 665" class="shaft" data-connector="true"/>
+  <path d="M818 665 L800.0 673.0 L800.0 657.0 Z" class="head"/>
+  <rect x="820" y="605" width="320" height="120" rx="10" class="db"/>
+  <g class="icon-db" transform="translate(886.07 617.65)"><path d="M3 7 V23 A14 5 0 0 0 31 23 V7" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><ellipse cx="17" cy="7" rx="14" ry="5" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><path d="M3 15 A14 5 0 0 0 31 15" fill="none" stroke="#3d8b12" stroke-width="2.2"/></g>
+  <text x="928.07" y="640" class="b">Restored state</text>
+  <text x="980" y="668" class="s" text-anchor="middle">order 42: confirmed, 1 item</text>
+  <text x="980" y="694" class="s" text-anchor="middle">same as before the crash</text>
+  <text x="60" y="760" class="s">The snapshot must store the position it covers. With several partitions,</text>
+  <text x="60" y="784" class="s">store one position per partition: Kafka has no single topic-wide offset.</text>
+
+  <!-- Trap: the decision this pattern leaves to you. -->
+  <rect x="40" y="840" width="1120" height="90" rx="10" class="trap"/>
+  <text x="62" y="876" class="b red">Trap:</text>
+  <text x="125.344" y="876" class="t">Kafka does not check versions or business rules: stop conflicting writers</text>
+  <text x="125.344" y="906" class="t">yourself. Replay rebuilds state, so it must not repeat payments or emails.</text>
+
+  <!-- Icon legend: what kind of thing each box is. -->
+  <g transform="translate(153.75 950)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="197.75" y="972" class="s">application process</text>
+  <g transform="translate(387.891 950)"><rect x="1" y="1" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><rect x="1" y="16" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><circle cx="7" cy="7" r="2" fill="#0b78b5"/><circle cx="7" cy="22" r="2" fill="#0b78b5"/><path d="M13 7 H27 M13 22 H27" stroke="#0b78b5" stroke-width="2.2"/></g>
+  <text x="431.891" y="972" class="s">Kafka brokers (store topics)</text>
+  <g transform="translate(688.031 950)"><path d="M3 7 V23 A14 5 0 0 0 31 23 V7" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><ellipse cx="17" cy="7" rx="14" ry="5" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><path d="M3 15 A14 5 0 0 0 31 15" fill="none" stroke="#3d8b12" stroke-width="2.2"/></g>
+  <text x="732.031" y="972" class="s">database or store</text>
+  <g transform="translate(908.172 950)"><rect x="1" y="1" width="32" height="22" rx="2" fill="#fff" stroke="#17212f" stroke-width="2.2"/><path d="M12 29 H22 M17 23 V29" stroke="#17212f" stroke-width="2.2"/><path d="M8 18 V13 M14 18 V8 M20 18 V11 M26 18 V6" stroke="#0b78b5" stroke-width="3"/></g>
+  <text x="952.172" y="972" class="s">user screen</text>
+</svg>

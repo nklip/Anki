@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc">
+  <title id="title">Kafka Connect copies a product change from the database into search</title>
+  <desc id="desc">A merchant updates product 7 in the product database. A source connector in Connect worker A reads the committed change with change data capture and writes ProductUpdated(7) to the products topic on the Kafka brokers. A sink connector in Connect worker B reads the topic and writes the search store, so a shopper sees the new product a little later. Connect workers are separate processes from the brokers.</desc>
+  <!-- Shared Kafka-pattern palette: blue = Kafka, green = database or store, white = application,
+       yellow = note, red = trap. Arrows are a shaft path plus a separate triangle head. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #17212f; }
+      .title { font-size: 34px; font-weight: 700; }
+      .sub { font-size: 22px; fill: #536174; }
+      .h { font-size: 24px; font-weight: 700; }
+      .b { font-size: 21px; font-weight: 700; }
+      .t { font-size: 21px; }
+      .s { font-size: 18px; fill: #536174; }
+      .sb { font-size: 18px; font-weight: 700; }
+      .m { font-family: Consolas, Menlo, monospace; font-size: 19px; }
+      .ms { font-family: Consolas, Menlo, monospace; font-size: 17px; }
+      .n { font-size: 20px; font-weight: 700; fill: #ffffff; }
+      .red { fill: #a8281b; }
+      .green { fill: #2f6f0e; }
+      .blue { fill: #075a88; }
+      .svc { fill: #ffffff; stroke: #17212f; stroke-width: 2.5; }
+      .kafka { fill: #eaf6ff; stroke: #0b78b5; stroke-width: 2.5; }
+      .db { fill: #edf8e5; stroke: #3d8b12; stroke-width: 2.5; }
+      .note { fill: #fff7e0; stroke: #c99a2e; stroke-width: 2; }
+      .trap { fill: #fdecec; stroke: #c0392b; stroke-width: 2.5; }
+      .group { fill: #f6f8fb; stroke: #8a97a8; stroke-width: 2; stroke-dasharray: 9 6; }
+      .cell { fill: #ffffff; stroke: #0b78b5; stroke-width: 2; }
+      .cellhot { fill: #fbd9d5; stroke: #c0392b; stroke-width: 2.5; }
+      .cellok { fill: #dff1d2; stroke: #3d8b12; stroke-width: 2; }
+      .cellgrey { fill: #eef0f3; stroke: #8a97a8; stroke-width: 2; }
+      .shaft { stroke: #17212f; stroke-width: 3; fill: none; }
+      .shaftred { stroke: #c0392b; stroke-width: 3; fill: none; }
+      .shaftdash { stroke: #17212f; stroke-width: 3; fill: none; stroke-dasharray: 9 7; }
+      .head { fill: #17212f; }
+      .headred { fill: #c0392b; }
+      .axis { stroke: #17212f; stroke-width: 2; fill: none; }
+      .grid { stroke: #d5dbe3; stroke-width: 1.5; fill: none; }
+    </style>
+  </defs>
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <!-- Lesson heading. -->
+  <text x="40" y="56" class="title">Kafka Connect copies a product change into search</text>
+  <text x="40" y="94" class="sub">Ready-made connectors do the plumbing: a source brings data in, a sink copies it out.</text>
+
+  <!-- Row 1: the change starts in the product database and enters Kafka through the source connector. -->
+  <rect x="40" y="175" width="200" height="125" rx="10" class="svc"/>
+  <g class="icon-person" transform="translate(72.3281 202.65)"><circle cx="17" cy="8" r="6.5" fill="#fff" stroke="#17212f" stroke-width="2.2"/><path d="M5 29 C5 20 10 17 17 17 C24 17 29 20 29 29 Z" fill="#fff" stroke="#17212f" stroke-width="2.2"/></g>
+  <text x="114.328" y="225" class="b">Merchant</text>
+  <text x="140" y="253" class="s" text-anchor="middle">updates product 7</text>
+  <circle cx="40" cy="175" r="17" fill="#0b78b5"/>
+  <text x="40" y="182" class="n" text-anchor="middle">1</text>
+  <rect x="300" y="175" width="250" height="125" rx="10" class="db"/>
+  <g class="icon-db" transform="translate(346.25 189.65)"><path d="M3 7 V23 A14 5 0 0 0 31 23 V7" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><ellipse cx="17" cy="7" rx="14" ry="5" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><path d="M3 15 A14 5 0 0 0 31 15" fill="none" stroke="#3d8b12" stroke-width="2.2"/></g>
+  <text x="388.25" y="212" class="b">Product DB</text>
+  <text x="425" y="240" class="s" text-anchor="middle">source of truth</text>
+  <text x="425" y="268" class="s" text-anchor="middle">product 7 = new price</text>
+  <circle cx="300" cy="175" r="17" fill="#0b78b5"/>
+  <text x="300" y="182" class="n" text-anchor="middle">2</text>
+  <rect x="610" y="150" width="550" height="175" rx="10" class="group"/>
+  <g class="icon-worker" transform="translate(660 160.7)"><rect x="1" y="1" width="32" height="28" rx="3" fill="#fff" stroke="#536174" stroke-width="2.2"/><path d="M13 6 V11 M21 6 V11" stroke="#536174" stroke-width="2.4"/><rect x="10" y="11" width="14" height="8" rx="2" fill="#536174"/><path d="M17 19 V25" stroke="#536174" stroke-width="2.4"/></g>
+  <text x="702" y="182" class="sb">Connect worker A: its own process</text>
+  <rect x="630" y="210" width="330" height="100" rx="10" class="svc"/>
+  <g class="icon-app" transform="translate(660.828 220.65)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="702.828" y="243" class="b">Source connector task</text>
+  <text x="795" y="271" class="s" text-anchor="middle">reads committed DB changes</text>
+  <text x="795" y="297" class="s" text-anchor="middle">(CDC, for example Debezium)</text>
+  <circle cx="630" cy="210" r="17" fill="#0b78b5"/>
+  <text x="630" y="217" class="n" text-anchor="middle">3</text>
+  <text x="980" y="240" class="s">brings data</text>
+  <text x="980" y="264" class="sb">into Kafka</text>
+  <path d="M240 238 L283 238" class="shaft" data-connector="true"/>
+  <path d="M298 238 L280.0 246.0 L280.0 230.0 Z" class="head"/>
+  <path d="M550 238 L613 238" class="shaft" data-connector="true"/>
+  <path d="M628 238 L610.0 246.0 L610.0 230.0 Z" class="head"/>
+
+  <!-- Row 2: the topic on the Kafka brokers stores the change event. -->
+  <rect x="40" y="395" width="1120" height="125" rx="10" class="kafka"/>
+  <circle cx="40" cy="395" r="17" fill="#0b78b5"/>
+  <text x="40" y="402" class="n" text-anchor="middle">4</text>
+  <g class="icon-broker" transform="translate(70 409.65)"><rect x="1" y="1" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><rect x="1" y="16" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><circle cx="7" cy="7" r="2" fill="#0b78b5"/><circle cx="7" cy="22" r="2" fill="#0b78b5"/><path d="M13 7 H27 M13 22 H27" stroke="#0b78b5" stroke-width="2.2"/></g>
+  <text x="112" y="432" class="b blue">Kafka brokers: topic products</text>
+  <text x="70" y="464" class="s">Brokers store and replicate records.</text>
+  <text x="70" y="488" class="s">They do not run connectors.</text>
+  <rect x="470" y="425" width="210" height="60" rx="6" class="cell"/>
+  <text x="575" y="462" class="ms" text-anchor="middle">ProductUpdated(5)</text>
+  <rect x="695" y="425" width="210" height="60" rx="6" class="cell"/>
+  <text x="800" y="462" class="ms" text-anchor="middle">ProductUpdated(9)</text>
+  <rect x="920" y="425" width="210" height="60" rx="6" class="cellhot"/>
+  <text x="1025" y="462" class="ms" text-anchor="middle">ProductUpdated(7)</text>
+  <text x="1030" y="507" class="s red" text-anchor="middle">newest</text>
+  <path d="M795 310 L795 378" class="shaft" data-connector="true"/>
+  <path d="M795 393 L787.0 375.0 L803.0 375.0 Z" class="head"/>
+  <text x="810" y="360" class="s">write</text>
+
+  <!-- Row 3: the sink connector copies the event out to the search store. -->
+  <rect x="40" y="590" width="550" height="175" rx="10" class="group"/>
+  <g class="icon-worker" transform="translate(400 608.7)"><rect x="1" y="1" width="32" height="28" rx="3" fill="#fff" stroke="#536174" stroke-width="2.2"/><path d="M13 6 V11 M21 6 V11" stroke="#536174" stroke-width="2.4"/><rect x="10" y="11" width="14" height="8" rx="2" fill="#536174"/><path d="M17 19 V25" stroke="#536174" stroke-width="2.4"/></g>
+  <text x="442" y="630" class="sb">Worker B</text>
+  <text x="400" y="662" class="s">Kafka Connect,</text>
+  <text x="400" y="684" class="s">own process</text>
+  <rect x="60" y="625" width="330" height="115" rx="10" class="svc"/>
+  <g class="icon-app" transform="translate(104.25 642.65)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="146.25" y="665" class="b">Sink connector task</text>
+  <text x="225" y="693" class="s" text-anchor="middle">reads products topic</text>
+  <text x="225" y="719" class="s" text-anchor="middle">writes search documents</text>
+  <circle cx="60" cy="625" r="17" fill="#0b78b5"/>
+  <text x="60" y="632" class="n" text-anchor="middle">5</text>
+  <text x="400" y="716" class="s">copies data</text>
+  <text x="400" y="740" class="sb">out of Kafka</text>
+  <path d="M225 520 L225 608" class="shaft" data-connector="true"/>
+  <path d="M225 623 L217.0 605.0 L233.0 605.0 Z" class="head"/>
+  <text x="240" y="570" class="s">read</text>
+  <rect x="650" y="615" width="240" height="125" rx="10" class="db"/>
+  <g class="icon-db" transform="translate(685.406 629.65)"><path d="M3 7 V23 A14 5 0 0 0 31 23 V7" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><ellipse cx="17" cy="7" rx="14" ry="5" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><path d="M3 15 A14 5 0 0 0 31 15" fill="none" stroke="#3d8b12" stroke-width="2.2"/></g>
+  <text x="727.406" y="652" class="b">Search store</text>
+  <text x="770" y="680" class="s" text-anchor="middle">derived view</text>
+  <text x="770" y="708" class="s" text-anchor="middle">can lag behind the DB</text>
+  <circle cx="650" cy="615" r="17" fill="#0b78b5"/>
+  <text x="650" y="622" class="n" text-anchor="middle">6</text>
+  <rect x="950" y="615" width="210" height="125" rx="10" class="svc"/>
+  <g class="icon-person" transform="translate(991.422 629.65)"><circle cx="17" cy="8" r="6.5" fill="#fff" stroke="#17212f" stroke-width="2.2"/><path d="M5 29 C5 20 10 17 17 17 C24 17 29 20 29 29 Z" fill="#fff" stroke="#17212f" stroke-width="2.2"/></g>
+  <text x="1033.42" y="652" class="b">Shopper</text>
+  <text x="1055" y="680" class="s" text-anchor="middle">sees product 7</text>
+  <text x="1055" y="708" class="s" text-anchor="middle">a little later</text>
+  <path d="M590 677 L633 677" class="shaft" data-connector="true"/>
+  <path d="M648 677 L630.0 685.0 L630.0 669.0 Z" class="head"/>
+  <path d="M890 677 L933 677" class="shaft" data-connector="true"/>
+  <path d="M948 677 L930.0 685.0 L930.0 669.0 Z" class="head"/>
+
+  <!-- Trap: the decision this pattern leaves to you. -->
+  <rect x="40" y="830" width="1120" height="90" rx="10" class="trap"/>
+  <text x="62" y="866" class="b red">Trap:</text>
+  <text x="125.344" y="866" class="t">"We use Connect" does not mean exactly once everywhere. Check each</text>
+  <text x="125.344" y="896" class="t">connector's recovery, the destination's writes, and old schemas on replay.</text>
+
+  <!-- Icon legend: what kind of thing each box is. -->
+  <g transform="translate(70.2109 950)"><circle cx="17" cy="8" r="6.5" fill="#fff" stroke="#17212f" stroke-width="2.2"/><path d="M5 29 C5 20 10 17 17 17 C24 17 29 20 29 29 Z" fill="#fff" stroke="#17212f" stroke-width="2.2"/></g>
+  <text x="114.211" y="972" class="s">person</text>
+  <g transform="translate(205.273 950)"><path d="M3 7 V23 A14 5 0 0 0 31 23 V7" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><ellipse cx="17" cy="7" rx="14" ry="5" fill="#fff" stroke="#3d8b12" stroke-width="2.2"/><path d="M3 15 A14 5 0 0 0 31 15" fill="none" stroke="#3d8b12" stroke-width="2.2"/></g>
+  <text x="249.273" y="972" class="s">database or store</text>
+  <g transform="translate(425.414 950)"><rect x="1" y="1" width="32" height="28" rx="3" fill="#fff" stroke="#536174" stroke-width="2.2"/><path d="M13 6 V11 M21 6 V11" stroke="#536174" stroke-width="2.4"/><rect x="10" y="11" width="14" height="8" rx="2" fill="#536174"/><path d="M17 19 V25" stroke="#536174" stroke-width="2.4"/></g>
+  <text x="469.414" y="972" class="s">Connect worker</text>
+  <g transform="translate(631.508 950)"><rect x="1" y="2" width="32" height="26" rx="3" fill="#fff" stroke="#17212f" stroke-width="2.2"/><rect x="1" y="2" width="32" height="7" rx="3" fill="#17212f"/><path d="M7 15 L12 19 L7 23 M15 23 L24 23" fill="none" stroke="#17212f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="675.508" y="972" class="s">application process</text>
+  <g transform="translate(865.648 950)"><rect x="1" y="1" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><rect x="1" y="16" width="32" height="12" rx="2" fill="#fff" stroke="#0b78b5" stroke-width="2.2"/><circle cx="7" cy="7" r="2" fill="#0b78b5"/><circle cx="7" cy="22" r="2" fill="#0b78b5"/><path d="M13 7 H27 M13 22 H27" stroke="#0b78b5" stroke-width="2.2"/></g>
+  <text x="909.648" y="972" class="s">Kafka brokers (store topics)</text>
+</svg>
