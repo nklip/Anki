@@ -29,7 +29,7 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
 
 ### Inference
 
- * [Inference. What happens when a model answers](./Inference.%20What%20happens%20when%20a%20model%20answers/Readme.md) - one request as a token loop with fixed weights, four scopes from one token to the application, and the questions an inference engineer asks
+ * [Inference. What happens when a model answers](./Inference.%20What%20happens%20when%20a%20model%20answers/Readme.md) - one request as a token loop with fixed weights (toy Python loop, Llama 3 stop tokens, Claude stop_reason), why follow-ups need the history resent, four scopes from one token to the application, and timing TTFT and ITL on a streamed reply
  * [Inference. From logits to text with decoding and sampling](./Inference.%20From%20logits%20to%20text%20with%20decoding%20and%20sampling/Readme.md) - softmax, greedy decoding, temperature, top-k, top-p, stopping, and reproducibility
  * [Inference. Prefill and KV cache](./Inference.%20Prefill%20and%20KV%20cache/Readme.md) - prompt processing, cached keys and values, token-by-token reuse, cache growth, and latency
  * [Inference. Prompt caching across requests](./Inference.%20Prompt%20caching%20across%20requests/Readme.md) - shared prefixes, cache hits and misses, stable prompt layout, boundaries, and provider rules
