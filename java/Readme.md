@@ -81,7 +81,9 @@ Every topic lives in its own folder as `Readme.md`, with its teaching diagrams i
 | [Concurrency. Lock vs Monitor](./Concurrency.%20Lock%20vs%20Monitor/Readme.md) | Article |
 | [Concurrency. LongAdder](./Concurrency.%20LongAdder/Readme.md) | Article |
 | [Concurrency. Ordering](./Concurrency.%20Ordering/Readme.md) | Simple card |
-| [Concurrency. Parallel Stream Internals](./Concurrency.%20Parallel%20Stream%20Internals/Readme.md) | Article |
+| [Concurrency. Parallel Streams 1. Splitting the work](./Concurrency.%20Parallel%20Streams%201.%20Splitting%20the%20work/Readme.md) | Article |
+| [Concurrency. Parallel Streams 2. Threads and correct results](./Concurrency.%20Parallel%20Streams%202.%20Threads%20and%20correct%20results/Readme.md) | Article |
+| [Concurrency. Parallel Streams 3. Order and speed](./Concurrency.%20Parallel%20Streams%203.%20Order%20and%20speed/Readme.md) | Article |
 | [Concurrency. Progress Guarantees](./Concurrency.%20Progress%20Guarantees/Readme.md) | Article |
 | [Concurrency. ReentrantLock](./Concurrency.%20ReentrantLock/Readme.md) | Article |
 | [Concurrency. ThreadLocal](./Concurrency.%20ThreadLocal/Readme.md) | Article |
