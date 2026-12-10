@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1250" viewBox="0 0 1500 1250" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">Where Envoy runs in Istio: sidecar mode, ambient mode, and proxyless gRPC</title>
+  <desc id="desc">istiod sits at the top and configures every proxy with dashed lines; it is not Envoy. Three columns show a call from Checkout to Payments. Sidecar mode: each Pod has the app plus an orange Envoy container, so Envoy runs in every Pod. Ambient mode: Pods hold only the app; a grey ztunnel per node, written in Rust, handles Layer 4 mutual TLS; an orange Envoy waypoint is optional and handles Layer 7 HTTP rules. Proxyless gRPC, experimental: the gRPC app reads xDS itself, a small agent handles certificates outside the call path, and no proxy carries the call. A bottom row says ingress gateways are Envoy in both main modes. A note answers that Istio can carry calls between services without Envoy only in ambient mode without waypoints or with proxyless gRPC, and HTTP features bring Envoy back.</desc>
+
+  <!-- Shared styles reuse the Istio folder's palette. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #18324b; }
+      .title { font-size: 30px; font-weight: 700; }
+      .section { font-size: 23px; font-weight: 700; }
+      .heading { font-size: 22px; font-weight: 700; }
+      .body { font-size: 18px; }
+      .small { font-size: 16px; fill: #52677b; }
+      .label { font-size: 17px; font-weight: 700; fill: #24639a; }
+      .badge { font-size: 18px; font-weight: 700; fill: #ffffff; }
+      .flow { fill: none; stroke: #3279b5; stroke-width: 4; stroke-linejoin: round; }
+      .config { fill: none; stroke: #8a96a3; stroke-width: 2.5; stroke-dasharray: 9 6; }
+    </style>
+    <marker id="arrow-blue" viewBox="0 0 18 16" refX="16" refY="8" markerWidth="18" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 L18 8 L0 16 Z" fill="#3279b5"/>
+    </marker>
+    <marker id="arrow-grey" viewBox="0 0 18 16" refX="16" refY="8" markerWidth="18" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 L18 8 L0 16 Z" fill="#8a96a3"/>
+    </marker>
+  </defs>
+
+  <rect width="1500" height="1250" fill="#ffffff"/>
+  <!-- Title, legend, and istiod at the top. -->
+  <text x="32" y="48" class="title">Where Envoy runs in Istio</text>
+  <text x="32" y="82" class="body">Orange boxes are Envoy. Grey boxes are Istio parts that are not Envoy. Blue arrows carry the call.</text>
+  <rect x="560" y="110" width="380" height="70" rx="12" fill="#eef2f6" stroke="#8a9bab" stroke-width="1.8"/>
+  <text x="750" y="138" class="heading" text-anchor="middle">istiod</text>
+  <text x="750" y="164" class="small" text-anchor="middle">control plane, not Envoy</text>
+  <rect x="40" y="230" width="420" height="690" rx="16" fill="#f8fafc" stroke="#9aaebf" stroke-width="2"/>
+  <text x="250" y="268" class="section" text-anchor="middle">Sidecar mode</text>
+  <path d="M750 180 L250.0 228" class="config" marker-end="url(#arrow-grey)"/>
+  <rect x="540" y="230" width="420" height="690" rx="16" fill="#f8fafc" stroke="#9aaebf" stroke-width="2"/>
+  <text x="750" y="268" class="section" text-anchor="middle">Ambient mode</text>
+  <path d="M750 180 L750.0 228" class="config" marker-end="url(#arrow-grey)"/>
+  <rect x="1040" y="230" width="420" height="690" rx="16" fill="#f8fafc" stroke="#9aaebf" stroke-width="2"/>
+  <text x="1250" y="268" class="section" text-anchor="middle">Proxyless gRPC</text>
+  <path d="M750 180 L1250.0 228" class="config" marker-end="url(#arrow-grey)"/>
+  <text x="1250" y="294" class="small" text-anchor="middle">experimental</text>
+  <!-- Sidecar mode: Envoy in every Pod. -->
+  <rect x="70" y="310" width="360" height="200" rx="12" fill="#fff7ed" stroke="#e2c49b" stroke-width="1.8"/>
+  <text x="90" y="342" class="heading">Pod: checkout</text>
+  <rect x="90" y="360" width="140" height="120" rx="12" fill="#ffffff" stroke="#9aaebf" stroke-width="1.8"/>
+  <text x="160" y="413" class="body" text-anchor="middle">Checkout</text>
+  <text x="160" y="439" class="small" text-anchor="middle">app</text>
+  <rect x="270" y="360" width="140" height="120" rx="12" fill="#fff1e0" stroke="#e08a2c" stroke-width="1.8"/>
+  <text x="340" y="413" class="heading" text-anchor="middle">Envoy</text>
+  <text x="340" y="439" class="small" text-anchor="middle">sidecar</text>
+  <rect x="70" y="590" width="360" height="200" rx="12" fill="#fff7ed" stroke="#e2c49b" stroke-width="1.8"/>
+  <text x="90" y="622" class="heading">Pod: payments</text>
+  <rect x="90" y="640" width="140" height="120" rx="12" fill="#ffffff" stroke="#9aaebf" stroke-width="1.8"/>
+  <text x="160" y="693" class="body" text-anchor="middle">Payments</text>
+  <text x="160" y="719" class="small" text-anchor="middle">app</text>
+  <rect x="270" y="640" width="140" height="120" rx="12" fill="#fff1e0" stroke="#e08a2c" stroke-width="1.8"/>
+  <text x="340" y="693" class="heading" text-anchor="middle">Envoy</text>
+  <text x="340" y="719" class="small" text-anchor="middle">sidecar</text>
+  <path d="M230 420 L268 420" class="flow" marker-end="url(#arrow-blue)"/>
+  <path d="M340 480 L340 638" class="flow" marker-end="url(#arrow-blue)"/>
+  <path d="M270 700 L232 700" class="flow" marker-end="url(#arrow-blue)"/>
+  <text x="355" y="560" class="label">mTLS</text>
+  <text x="250" y="830" class="heading" text-anchor="middle">Envoy in every Pod</text>
+  <text x="250" y="860" class="body" text-anchor="middle">Istio cannot work here</text>
+  <text x="250" y="886" class="body" text-anchor="middle">without Envoy</text>
+  <!-- Ambient mode: ztunnel per node, optional Envoy waypoint. -->
+  <rect x="570" y="310" width="170" height="120" rx="12" fill="#fff7ed" stroke="#e2c49b" stroke-width="1.8"/>
+  <text x="655" y="360" class="body" text-anchor="middle">Checkout</text>
+  <text x="655" y="386" class="small" text-anchor="middle">app only</text>
+  <rect x="760" y="310" width="170" height="120" rx="12" fill="#fff7ed" stroke="#e2c49b" stroke-width="1.8"/>
+  <text x="845" y="360" class="body" text-anchor="middle">Payments</text>
+  <text x="845" y="386" class="small" text-anchor="middle">app only</text>
+  <rect x="570" y="470" width="170" height="100" rx="12" fill="#eef2f6" stroke="#8a9bab" stroke-width="1.8"/>
+  <text x="655" y="500" class="heading" text-anchor="middle">ztunnel</text>
+  <text x="655" y="526" class="small" text-anchor="middle">per node, Rust</text>
+  <text x="655" y="552" class="small" text-anchor="middle">Layer 4, mTLS</text>
+  <rect x="760" y="470" width="170" height="100" rx="12" fill="#eef2f6" stroke="#8a9bab" stroke-width="1.8"/>
+  <text x="845" y="500" class="heading" text-anchor="middle">ztunnel</text>
+  <text x="845" y="526" class="small" text-anchor="middle">per node, Rust</text>
+  <text x="845" y="552" class="small" text-anchor="middle">Layer 4, mTLS</text>
+  <rect x="635" y="640" width="230" height="110" rx="12" fill="#fff1e0" stroke="#e08a2c" stroke-width="1.8" stroke-dasharray="8 6"/>
+  <text x="750" y="675" class="heading" text-anchor="middle">Waypoint: Envoy</text>
+  <text x="750" y="701" class="small" text-anchor="middle">optional</text>
+  <text x="750" y="727" class="small" text-anchor="middle">Layer 7 HTTP rules</text>
+  <path d="M655 430 L655 468" class="flow" marker-end="url(#arrow-blue)"/>
+  <path d="M655 570 L655 605 L700 605 L700 638" class="flow" marker-end="url(#arrow-blue)"/>
+  <path d="M800 640 L800 605 L845 605 L845 572" class="flow" marker-end="url(#arrow-blue)"/>
+  <path d="M845 470 L845 432" class="flow" marker-end="url(#arrow-blue)"/>
+  <text x="750" y="830" class="heading" text-anchor="middle">Envoy only where you need HTTP</text>
+  <text x="750" y="860" class="body" text-anchor="middle">No waypoint: ztunnel to ztunnel,</text>
+  <text x="750" y="886" class="body" text-anchor="middle">no Envoy in the call path</text>
+  <!-- Proxyless gRPC: no proxy in the call path. -->
+  <rect x="1070" y="310" width="360" height="200" rx="12" fill="#fff7ed" stroke="#e2c49b" stroke-width="1.8"/>
+  <text x="1250" y="340" class="heading" text-anchor="middle">Pod: checkout</text>
+  <rect x="1090" y="360" width="180" height="120" rx="12" fill="#ffffff" stroke="#9aaebf" stroke-width="1.8"/>
+  <text x="1180" y="413" class="body" text-anchor="middle">gRPC app</text>
+  <text x="1180" y="439" class="small" text-anchor="middle">reads xDS itself</text>
+  <rect x="1285" y="360" width="125" height="120" rx="12" fill="#eef2f6" stroke="#8a9bab" stroke-width="1.8"/>
+  <text x="1348" y="400" class="heading" text-anchor="middle">agent</text>
+  <text x="1348" y="426" class="small" text-anchor="middle">certificates</text>
+  <text x="1348" y="452" class="small" text-anchor="middle">not in path</text>
+  <rect x="1070" y="590" width="360" height="120" rx="12" fill="#fff7ed" stroke="#e2c49b" stroke-width="1.8"/>
+  <text x="1250" y="640" class="heading" text-anchor="middle">Pod: payments</text>
+  <text x="1250" y="668" class="small" text-anchor="middle">gRPC app</text>
+  <path d="M1180 480 L1180 588" class="flow" marker-end="url(#arrow-blue)"/>
+  <text x="1195" y="545" class="label">direct gRPC</text>
+  <text x="1250" y="830" class="heading" text-anchor="middle">No proxy at all</text>
+  <text x="1250" y="860" class="body" text-anchor="middle">Only part of Istio&#x27;s</text>
+  <text x="1250" y="886" class="body" text-anchor="middle">features work</text>
+  <!-- Gateway row and the answer box. -->
+  <rect x="40" y="950" width="1420" height="70" rx="12" fill="#fff1e0" stroke="#e08a2c" stroke-width="1.8"/>
+  <text x="750" y="993" class="body" text-anchor="middle">Ingress gateways at the mesh edge are Envoy in both sidecar and ambient mode.</text>
+  <rect x="40" y="1050" width="1420" height="160" rx="12" fill="#fff8d6" stroke="#d8b84a" stroke-width="1.8"/>
+  <text x="750" y="1095" class="section" text-anchor="middle">Can Istio run without Envoy?</text>
+  <text x="750" y="1135" class="body" text-anchor="middle">Between services, partly: ambient mode without waypoints, or proxyless gRPC.</text>
+  <text x="750" y="1167" class="body" text-anchor="middle">As soon as you want HTTP routing, retries, or HTTP-aware policies, Envoy comes back in fewer places.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpiZGQ0MzU2Yi1jYWJhLTQwZmEtODkwMC1iODc0MjMyYWFiZDAAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaB9ZD4XnN1AjD4nIDrzs07QAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDowNTE0NmYwMi03OTRmLTQyZDktYWUxMC04MThjZmY4OWIyMGFscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNol4kb7sxDgJ1KlwGP/FrtMQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggQAK0u260uwUDiH37ZwKaZ46+jLNoki9wPYkL/QTgoX+kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaDMYgyvY68pC4IAKQ4pWnb4AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIMFLBmaAj93CWgkiGRrPTsOMAC+h8S1+s8QC+tiHKxsvZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSg9Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmJkZDQzNTZiLWNhYmEtNDBmYS04OTAwLWI4NzQyMzJhYWJkMC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjc5YjFkN2M0LThmYzAtNGFiYi05NDE4LWNlY2Y5ZWRiMmJiOHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBAArS7brS7BQOIfftnAppnjr6Ms2iSL3A9iQv9BOChf6JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggkAIYy9H1dnEsXxdQFuJG2Y1gCBYtuB+bAHbQHJD+LSmiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggWpOgi+8Y1R7yEWWMfyqLoqKGsAzSBN622eLeK3Nl/XJ0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQLWU9/GMuLFzofK8FZXJvXaOU+lRSIsPZjDU+gBPTLjefwChTYVy9Hyn4W0buLiWw64gtGJcTtfRDs1M4awxP+o=</c2pa:manifest></metadata></svg>
