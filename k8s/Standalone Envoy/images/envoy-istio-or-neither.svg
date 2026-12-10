@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1250" viewBox="0 0 1500 1250" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">Envoy, Istio, or neither: who configures the proxy</title>
+  <desc id="desc">Three option cards from left to right. No proxy: rules live in application code such as Resilience4j, fits a few services in one language. Standalone Envoy: your team writes envoy.yaml or runs its own xDS server, fits an edge gateway or a few services that need timeouts and retries outside their code. Istio: istiod configures Envoy and issues certificates, fits many services that need mutual TLS, access policies, canary splits, and the same metrics. Arrows between the cards name the pain that justifies moving right. A bar shows operating cost rising from low to high. A note says Istio is not an alternative to Envoy but runs Envoy for you.</desc>
+
+  <!-- Shared styles reuse the Istio folder's palette. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #18324b; }
+      .title { font-size: 30px; font-weight: 700; }
+      .section { font-size: 23px; font-weight: 700; }
+      .heading { font-size: 22px; font-weight: 700; }
+      .body { font-size: 18px; }
+      .small { font-size: 16px; fill: #52677b; }
+      .label { font-size: 17px; font-weight: 700; fill: #24639a; }
+      .badge { font-size: 18px; font-weight: 700; fill: #ffffff; }
+      .flow { fill: none; stroke: #3279b5; stroke-width: 4; stroke-linejoin: round; }
+      .config { fill: none; stroke: #8a96a3; stroke-width: 2.5; stroke-dasharray: 9 6; }
+    </style>
+    <marker id="arrow-blue" viewBox="0 0 18 16" refX="16" refY="8" markerWidth="18" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 L18 8 L0 16 Z" fill="#3279b5"/>
+    </marker>
+    <marker id="arrow-grey" viewBox="0 0 18 16" refX="16" refY="8" markerWidth="18" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 L18 8 L0 16 Z" fill="#8a96a3"/>
+    </marker>
+  </defs>
+
+  <rect width="1500" height="1250" fill="#ffffff"/>
+  <!-- Title and reading instruction. -->
+  <text x="32" y="48" class="title">Envoy, Istio, or neither: who configures the proxy?</text>
+  <text x="32" y="82" class="body">Start on the left. Move right only when the pain under “Move right when” appears.</text>
+  <!-- Option card: No proxy. -->
+  <rect x="40" y="115" width="420" height="885" rx="16" fill="#f8fafc" stroke="#5f6b76" stroke-width="3"/>
+  <rect x="40" y="115" width="420" height="58" rx="16" fill="#5f6b76"/>
+  <rect x="40" y="150" width="420" height="23" fill="#5f6b76"/>
+  <text x="250" y="153" class="section" text-anchor="middle" style="fill:#ffffff">No proxy</text>
+  <text x="250" y="210" class="heading" text-anchor="middle">Who configures: nobody</text>
+  <text x="250" y="238" class="small" text-anchor="middle">Rules live in the app code</text>
+  <rect x="100" y="270" width="300" height="80" rx="12" fill="#ffffff" stroke="#9aaebf" stroke-width="1.8"/>
+  <text x="250" y="303" class="heading" text-anchor="middle">Checkout app</text>
+  <text x="250" y="329" class="body" text-anchor="middle">+ Resilience4j</text>
+  <path d="M250.0 350 L250.0 408" class="flow" marker-end="url(#arrow-blue)"/>
+  <rect x="100" y="410" width="300" height="60" rx="12" fill="#ffffff" stroke="#9aaebf" stroke-width="1.8"/>
+  <text x="250" y="446" class="heading" text-anchor="middle">Payments Service</text>
+  <text x="64" y="560" class="heading">Pick it when</text>
+  <text x="70" y="594" class="body">• A few services</text>
+  <text x="70" y="630" class="body">• One language</text>
+  <text x="70" y="666" class="body">• Ingress or cloud load</text>
+  <text x="86" y="694" class="body">balancer at the edge</text>
+  <text x="64" y="770" class="heading">Java view</text>
+  <text x="70" y="802" class="body">Resilience4j Retry,</text>
+  <text x="70" y="828" class="body">TimeLimiter, CircuitBreaker;</text>
+  <text x="70" y="854" class="body">Spring Cloud LoadBalancer</text>
+  <line x1="60" y1="895" x2="440" y2="895" stroke="#d5dde5" stroke-width="1.5"/>
+  <text x="64" y="925" class="heading" style="fill:#24639a">Move right when</text>
+  <text x="70" y="955" class="small">edge needs grow, or the same rules</text>
+  <text x="70" y="979" class="small">must cover several languages</text>
+  <!-- Option card: Standalone Envoy. -->
+  <rect x="540" y="115" width="420" height="885" rx="16" fill="#f8fafc" stroke="#e08a2c" stroke-width="3"/>
+  <rect x="540" y="115" width="420" height="58" rx="16" fill="#e08a2c"/>
+  <rect x="540" y="150" width="420" height="23" fill="#e08a2c"/>
+  <text x="750" y="153" class="section" text-anchor="middle" style="fill:#ffffff">Standalone Envoy</text>
+  <text x="750" y="210" class="heading" text-anchor="middle">Who configures: your team</text>
+  <text x="750" y="238" class="small" text-anchor="middle">envoy.yaml, or your own xDS</text>
+  <rect x="600" y="270" width="300" height="70" rx="12" fill="#ffffff" stroke="#9aaebf" stroke-width="1.8"/>
+  <text x="750" y="298" class="heading" text-anchor="middle">Checkout app</text>
+  <text x="750" y="324" class="small" text-anchor="middle">calls localhost:9001</text>
+  <path d="M750.0 340 L750.0 368" class="flow" marker-end="url(#arrow-blue)"/>
+  <rect x="600" y="370" width="300" height="70" rx="12" fill="#fff1e0" stroke="#e08a2c" stroke-width="1.8"/>
+  <text x="750" y="398" class="heading" text-anchor="middle">Envoy</text>
+  <text x="750" y="424" class="small" text-anchor="middle">sidecar or edge</text>
+  <path d="M750.0 440 L750.0 468" class="flow" marker-end="url(#arrow-blue)"/>
+  <rect x="600" y="470" width="300" height="40" rx="12" fill="#ffffff" stroke="#9aaebf" stroke-width="1.8"/>
+  <text x="750" y="496" class="body" text-anchor="middle">Payments</text>
+  <text x="564" y="560" class="heading">Pick it when</text>
+  <text x="570" y="594" class="body">• Edge gateway: TLS, path</text>
+  <text x="586" y="622" class="body">routing, rate limits, gRPC</text>
+  <text x="570" y="658" class="body">• A few services need</text>
+  <text x="586" y="686" class="body">timeouts and retries</text>
+  <text x="586" y="714" class="body">outside their code</text>
+  <text x="564" y="770" class="heading">Java view</text>
+  <text x="570" y="802" class="body">Same rules for Java,</text>
+  <text x="570" y="828" class="body">Go, and Python apps</text>
+  <text x="570" y="854" class="body">without rebuilding them</text>
+  <line x1="560" y1="895" x2="940" y2="895" stroke="#d5dde5" stroke-width="1.5"/>
+  <text x="564" y="925" class="heading" style="fill:#24639a">Move right when</text>
+  <text x="570" y="955" class="small">hand-written configs and certificates</text>
+  <text x="570" y="979" class="small">across many services start to hurt</text>
+  <!-- Option card: Istio. -->
+  <rect x="1040" y="115" width="420" height="885" rx="16" fill="#f8fafc" stroke="#7a5fb0" stroke-width="3"/>
+  <rect x="1040" y="115" width="420" height="58" rx="16" fill="#7a5fb0"/>
+  <rect x="1040" y="150" width="420" height="23" fill="#7a5fb0"/>
+  <text x="1250" y="153" class="section" text-anchor="middle" style="fill:#ffffff">Istio</text>
+  <text x="1250" y="210" class="heading" text-anchor="middle">Who configures: istiod</text>
+  <text x="1250" y="238" class="small" text-anchor="middle">xDS config + certificates</text>
+  <rect x="1100" y="270" width="300" height="70" rx="12" fill="#ffffff" stroke="#9aaebf" stroke-width="1.8"/>
+  <text x="1250" y="298" class="heading" text-anchor="middle">Checkout app</text>
+  <text x="1250" y="324" class="small" text-anchor="middle">calls payments</text>
+  <path d="M1250.0 340 L1250.0 368" class="flow" marker-end="url(#arrow-blue)"/>
+  <rect x="1100" y="370" width="300" height="70" rx="12" fill="#fff1e0" stroke="#e08a2c" stroke-width="1.8"/>
+  <text x="1250" y="398" class="heading" text-anchor="middle">Envoy or ztunnel</text>
+  <text x="1250" y="424" class="small" text-anchor="middle">injected for you</text>
+  <path d="M1250.0 440 L1250.0 468" class="flow" marker-end="url(#arrow-blue)"/>
+  <rect x="1100" y="470" width="300" height="40" rx="12" fill="#ffffff" stroke="#9aaebf" stroke-width="1.8"/>
+  <text x="1250" y="496" class="body" text-anchor="middle">Payments</text>
+  <text x="1064" y="560" class="heading">Pick it when</text>
+  <text x="1070" y="594" class="body">• Many services on Kubernetes</text>
+  <text x="1070" y="630" class="body">• mTLS + who-may-call</text>
+  <text x="1086" y="658" class="body">policies everywhere</text>
+  <text x="1070" y="694" class="body">• Canary splits and the</text>
+  <text x="1086" y="722" class="body">same metrics everywhere</text>
+  <text x="1064" y="770" class="heading">Java view</text>
+  <text x="1070" y="802" class="body">Replaces per-app security</text>
+  <text x="1070" y="828" class="body">and routing code across</text>
+  <text x="1070" y="854" class="body">the whole fleet</text>
+  <path d="M462 300 L536 300" class="flow" marker-end="url(#arrow-blue)"/>
+  <path d="M962 300 L1036 300" class="flow" marker-end="url(#arrow-blue)"/>
+  <!-- Operating cost bar and the key takeaway note. -->
+  <text x="40" y="1040" class="heading">Operating cost</text>
+  <defs><linearGradient id="cost" x1="0" x2="1"><stop offset="0" stop-color="#e2f3e8"/><stop offset="1" stop-color="#fbe6dc"/></linearGradient></defs>
+  <rect x="220" y="1018" width="1240" height="34" rx="8" fill="url(#cost)" stroke="#b8c4d0"/>
+  <text x="250" y="1042" class="small">low: a library</text>
+  <text x="840" y="1042" class="small" text-anchor="middle">medium: proxies you configure</text>
+  <text x="1440" y="1042" class="small" text-anchor="end">high: a control plane to upgrade</text>
+  <rect x="40" y="1090" width="1420" height="120" rx="12" fill="#fff8d6" stroke="#d8b84a" stroke-width="1.8"/>
+  <text x="750" y="1135" class="section" text-anchor="middle">Istio is not an alternative to Envoy: it runs Envoy for you.</text>
+  <text x="750" y="1172" class="body" text-anchor="middle">The real choice is who writes Envoy&#x27;s configuration: nobody, your team, or istiod.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo0ZTAwMTFkZS1jOGY0LTRiMDItODM2NC0yZjA1YjE4ZmM1NzIAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaEA4rSDeQWnhEltoHH43YxMAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpmYmVmMDRkZC0wNGU5LTQxYmQtYjE2ZC1kM2RiM2M3NGE2ZjNscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoDVApX7R44hXLK+GlhEXydQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggN7oN54YrdiJZm2+rRG7pS3Jd7aVfcMYweXQjk923d/2kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaLhYLjlPRKg003btUojHuDwAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIGfu+ee2v6LatmWkjNQQv+QtY4V9iBFoHzjXs6BK2hJPZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSeqZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjRlMDAxMWRlLWM4ZjQtNGIwMi04MzY0LTJmMDViMThmYzU3Mi9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjFkZjBiNjY4LWNhMjEtNDBhZS05N2Y5LWQ1NTJlOGUzOGQ5OXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCA3ug3nhit2Ilmbb6tEbulLcl3tpV9wxjB5dCOT3bd3/aJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg8/YLEtVaaQzDO7Pdka1IKxlfVaJHezE8O6kLO4LaEHWiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggAT9hLrZEv5vWqiyqNk29uSuYt9ojGtEXNS/ATH/PDj10Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQN8idUXKD/5XLFyVHK8fHN7lSVjZ3YjwL9Y514VELhC28mvDe6q67jw+QuqQ5kDCQ5ZCjFKjbpSqtI+ikxBAgsw=</c2pa:manifest></metadata></svg>
