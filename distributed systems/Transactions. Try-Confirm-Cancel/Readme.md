@@ -2,397 +2,400 @@
 
 <sub>[Back to Distributed Systems](../Readme.md#content)</sub>
 
-**Try-Confirm/Cancel (TCC) coordinates a distributed business operation by first reserving resources, then confirming all reservations or canceling them.** Each participant implements these operations in application code. In a database-backed implementation, each operation commits its own local transaction; the database transaction does not stay open while the coordinator waits for other services.
+**Try-Confirm/Cancel (TCC) runs one business operation across several services in two phases. In phase 1, every service runs Try: it checks the request and reserves what it needs, such as money or a seat. In phase 2, a coordinator tells all of them either Confirm, which turns each reservation into the real change, or Cancel, which releases it.** Each operation commits its own local transaction, so no database holds locks while the coordinator decides.
 
-There are **two phases**: **Try**, followed by **Confirm or Cancel**. The three operation names do not mean three sequential phases. After successful confirmation, a later customer refund is a separate business operation.
+**Why this matters.** Once each service owns its own database, a payment touches several databases, and no single `COMMIT` covers them. [Two-phase commit](../Transactions.%20Two-phase%20commit/Readme.md) holds database locks until everyone agrees; a [Saga](../Transactions.%20Saga/Readme.md) commits real changes and refunds them later. TCC sits between: it commits early, but only a *hold*, so cancelling never needs a refund. Ant Group, which runs Alipay, uses it for bank balances. Its bugs come from a few traps: a lost reply, a Cancel before its Try, an expired hold.
 
-This article follows chapter 27's Digital Wallet example: move **$1 from account A to account C**, stored in separate database partitions. The chapter's SVGs explain the phases, durable progress, and message reordering. We will connect their simplified balance updates to the reservation and recovery rules needed for a reliable implementation.
+This article follows the sibling articles' transfer, **$1 from Alice to Bob**, in the layout of the System Design [Digital Wallet](../../system%20design/27.%20Digital%20Wallet/Readme.md) chapter: Alice's account **A** lives in database A, Bob's account **C** in database C. We run the three operations, then add recovery, safe retries, reordered messages, and Java with Apache Seata.
 
-## TCC in practice
+[**Prerequisites:** One transfer, two databases](#prerequisites-one-transfer-two-databases)
 
-**Ant Group is a Chinese financial technology company behind Alipay**, a digital wallet and payment platform used to pay merchants and access financial services.
+**Try-Confirm/Cancel, from the idea to production:**
 
-In a **July 2022 engineering case study**, Ant Group's overseas banking team described using **Seata TCC for account services** in a system built with Spring and Dubbo. Their design reserves the amount involved in a transfer, then confirms or releases it. This lets other transactions use the account's remaining available funds while the transfer is pending. The team chose TCC to protect funds under concurrent requests while keeping database transactions short. This documents a specific banking subsystem's design.
+1. [The idea: reserve now, decide later](#1-the-idea-reserve-now-decide-later)
+2. [Phase 1 — Try: reserve A's dollar](#2-phase-1--try-reserve-as-dollar)
+3. [Phase 2 — Confirm: finish the transfer](#3-phase-2--confirm-finish-the-transfer)
+4. [Phase 2 alternative — Cancel: release the hold](#4-phase-2-alternative--cancel-release-the-hold)
+5. [The coordinator's log: decide, then deliver](#5-the-coordinators-log-decide-then-deliver)
+6. [Safe retries: one record per branch](#6-safe-retries-one-record-per-branch)
+7. [Cancel before Try: empty rollback and hanging](#7-cancel-before-try-empty-rollback-and-hanging)
+8. [TCC in Java with Apache Seata](#8-tcc-in-java-with-apache-seata)
+9. [What TCC does not give you: isolation and expiring holds](#9-what-tcc-does-not-give-you-isolation-and-expiring-holds)
+10. [TCC in practice](#10-tcc-in-practice)
 
-For a sense of Alipay's scale, Alibaba reported **1.48 billion payment transactions during the November 11, 2017 Singles' Day shopping festival**, with a **peak of 256,000 payment transactions per second**. These are historical Alipay traffic figures, with no breakdown by transaction protocol.
+[**Advanced:** TCC, Saga, and two-phase commit](#advanced-tcc-saga-and-two-phase-commit)
 
-## The model: reserve now, decide later
+## Prerequisites: One transfer, two databases
 
-A **participant** owns one part of the operation, such as an account and its transfer records. A **local transaction** groups related operations in one database so they can commit or roll back together. A **coordinator** tracks the participants and drives the overall outcome. A **reservation** sets aside a resource for one operation so competing operations cannot consume it.
+A **local transaction** is an ordinary transaction inside one database: its changes commit together, or not at all. Before the transfer, Alice's account **A = $1** and Bob's account **C = $0**.
 
-**Atomicity** means all or nothing within a specified boundary. For a local transaction, the debit and its reservation record must commit together or neither must commit. For the distributed business operation, the intended final outcome is that all participants confirm or all cancel. Successful local commits do not, by themselves, guarantee the distributed outcome. Readers can still observe a transfer between its local commits.
+If both accounts lived in one database, one `BEGIN … COMMIT` would move the dollar. Here the transfer needs two commits, and a crash between them can make a dollar vanish.
 
-| Operation | Participant's responsibility | Result |
+TCC needs one more idea: a balance can have a part that is **set aside**. Each database keeps two numbers per account:
+
+```sql
+CREATE TABLE accounts (
+    id        text PRIMARY KEY,
+    available numeric(12, 2) NOT NULL CHECK (available >= 0),  -- can be spent now
+    reserved  numeric(12, 2) NOT NULL DEFAULT 0                -- held for unfinished transfers
+);
+-- Database A holds ('A', 1.00, 0); database C holds ('C', 0.00, 0).
+```
+
+Moving money from `available` to `reserved` is an ordinary local transaction. Once it commits, the lock is gone, yet no other transfer can spend that dollar, because every spending path checks `available`. That committed hold is the whole trick of TCC.
+
+## 1. The idea: reserve now, decide later
+
+A **participant** owns one part of the operation: service A or service C. A **branch** is one participant's share of one transfer, such as A's debit of `tr-42`. A **reservation**, or **hold**, sets a resource aside for one operation. The **coordinator** calls Try everywhere, decides, records the decision, and drives phase 2.
+
+| Operation | What the participant does | Result |
 | --- | --- | --- |
-| Try | Validate the request and reserve what completion needs. | A durable pending reservation. |
-| Confirm | Finalize the work using that reservation. | The reserved resource is consumed or the pending action becomes final. |
-| Cancel | Release the reservation or reverse its provisional effect. | The resource becomes available again. |
+| **Try** | Checks the request and reserves what completion needs | A committed hold |
+| **Confirm** | Turns the hold into the final change | The resource is used |
+| **Cancel** | Releases the hold | The resource is free again |
 
-The reservation is a business rule, not necessarily a database lock. A reserved seat can remain unavailable after the local database transaction has committed. Funds can similarly move out of an account's available balance while the transfer is pending.
+**Three names, two phases.** Try is phase 1. Confirm and Cancel are the two endings of phase 2: the coordinator picks one for all participants, Confirm if every Try succeeded, Cancel if any failed or timed out.
 
-This is often called a **semantic lock**: application state restricts business operations. The reservation has observable effects even before Confirm; another customer can find fewer seats available. Hiding an unfinished booking from one screen does not give all services a common snapshot.
+A successful Try promises: "if you ask me to confirm, I can." So Try runs every check that could refuse the operation and secures the resource, not just looks at it: checking that a seat is free and buying it later is not a hold. A hold is sometimes called a **semantic lock**: the rule lives in application state, and others see its effect, such as one seat fewer.
 
-Try must do more than check availability. If A has $1 and two transfers each merely read that balance, both might promise to spend it. In our wallet implementation, the funds check and reservation belong in one local transaction, with concurrent access controlled so both transfers cannot reserve the same dollar. Local atomicity keeps the debit and reservation record together; controlling concurrent access prevents double-spending.
-
-## Transaction types and coordination protocols
-
-**Local and distributed describe transaction scope. Compensating describes purpose, and autonomous describes independence from a calling transaction.** These categories can overlap.
-
-| Transaction term | What it means | Example |
-| --- | --- | --- |
-| Local transaction | Related operations share one database commit-or-rollback boundary. | A's balance reduction and its reservation record commit together. |
-| Distributed transaction, often called a global transaction | One coordinated transaction spans independent transactional resources, such as two databases. | A transfer involves a debit in A's database and a credit in C's database. |
-| Compensating transaction | New work counteracts the effects of earlier committed work according to business rules. | Refund a committed debit after a later action fails. |
-| Autonomous transaction | A transaction commits or rolls back independently of the transaction that called it. | An Oracle routine commits a diagnostic record that survives the calling transaction's rollback. |
-
-Local refers to the transaction boundary, not the database's physical location. A database on another server can still execute a local transaction, and that transaction can update several tables. In the first row, the application commits only after both required writes succeed; otherwise, it rolls back the local transaction. That commit does not include C's separate database.
-
-**A distributed transaction is the work being coordinated; two-phase commit (2PC) is one protocol for deciding its outcome.** Using 2PC for the transfer means A's and C's databases first prepare their uncommitted changes, then apply the coordinator's commit-or-rollback decision. The word *distributed* identifies the scope; it does not name the coordination protocol.
-
-TCC coordinates distributed business operations through reservations; Saga coordinates committed business actions and their compensations. In this article's TCC design, each Try, Confirm, or Cancel runs in its own local transaction. A Saga's compensating action can also be a local transaction: *local* describes its scope, while *compensating* describes its purpose. Their local commits do not provide the same guarantees as a single atomic database commit across all participants; the later comparison explains the differences.
-
-## Reading the wallet diagrams
-
-The three phase diagrams start with **A = $1 and C = $0**. In these timelines, time moves left to right and slanted arrows carry requests and responses. Spans between ticks labeled `lock A` / `unlock A` or `lock C` / `unlock C` show database locks held during individual balance updates; these spans are also colored red. **NOP** means *no operation*: here, no balance change. Protocol bookkeeping may still be necessary.
-
-The chapter reserves the dollar by debiting A during Try. For this article, interpret the displayed balance as **available money**, and pair that debit with a durable pending-transfer record. This makes the reservation explicit even though the original diagrams show only balance arithmetic.
-
-| Point in the example | A available | C available | Pending transfer |
-| --- | --- | --- | --- |
-| Before Try | $1 | $0 | None |
-| After successful Try | $0 | $0 | $1 reserved for this transfer |
-| After Confirm completes | $0 | $1 | Completed |
-| After Cancel completes instead | $1 | $0 | Canceled |
-
-The pending amount explains why adding only the two displayed balances temporarily gives $0. It is an illustrative accounting model, not a complete ledger schema. The system must retain enough information to explain where the dollar is while the operation remains unfinished.
-
-## Phase 1 — Try: reserve A's dollar
+## 2. Phase 1 — Try: reserve A's dollar
 
 ![tcc-try-phase.svg](images/tcc-try-phase.svg)
 
-Before this phase, A can spend $1 and C has $0. A transfer request, identified here as `tr-42`, triggers Try on both participants.
+In this and the next two figures, time runs left to right, each row is the coordinator or a database, and slanted arrows are requests and replies. Spans between `lock` and `unlock` ticks are short database locks. **NOP** means *no operation*: no balance change. Balances shown are **available** money.
 
-A's participant validates the debit, reduces A's available balance by $1, and records the reservation for `tr-42` in the same local transaction. After it commits, A's database lock is released. The dollar remains reserved through the application state. C's balance stays unchanged.
+The coordinator sends Try for transfer `tr-42` to both services. Service A reserves the dollar in one local transaction:
 
-When every required Try succeeds, the coordinator can choose Confirm. If a required Try is rejected, it chooses Cancel. The successful Try state is **A = $0, C = $0, transfer pending**. The transfer has not yet delivered money to C.
+```sql
+-- Database A: Try
+UPDATE accounts
+SET    available = available - 1.00, reserved = reserved + 1.00
+WHERE  id = 'A' AND available >= 1.00;
+```
 
-As a design inference from this rule, an application could overlap flight and hotel Try calls if they are independent and its coordinator supports concurrent calls. The coordinator must still collect every required successful Try before choosing Confirm. This scheduling choice depends on the implementation.
+`UPDATE 1` means the hold committed; `UPDATE 0` means Alice has less than $1 available, and Try fails. Check and hold are one statement, so two transfers cannot reserve the same dollar: PostgreSQL re-checks the `WHERE` condition if another transaction changed the row first. Separate check and write statements would race.
 
-### What C's NOP leaves out
+C's Try shows **NOP** because receiving money needs no hold, but it must still check that Bob's account is open. If C could refuse later, Confirm could fail after A was told to finish.
 
-The diagram treats C's Try as having no balance effect. A real participant must still establish that it can honor Confirm. If C can reject an incoming transfer because an account is closed or a limit is exceeded, handle that condition during Try and preserve the accepted transfer's right to complete.
+After both Try calls: **A available $0, $1 reserved, C $0**. The dollar is neither Alice's to spend nor Bob's yet.
 
-Likewise, the SQL shown in the figure illustrates subtraction only. It omits sufficient-funds checks, request deduplication, and the reservation record. Running that statement alone does not implement TCC.
-
-## Phase 2a — Confirm: finish an accepted transfer
+## 3. Phase 2 — Confirm: finish the transfer
 
 ![tcc-confirm-phase.svg](images/tcc-confirm-phase.svg)
 
-This is the success path after all required Try operations have succeeded. The coordinator durably chooses Confirm and requests confirmation from the participants.
+Every Try succeeded, so the coordinator records **Confirm** and sends it to both services. A runs `reserved = reserved - 1.00`: it consumes the hold, so the figure shows NOP for its available balance, and no second dollar is subtracted. C runs `available = available + 1.00`. The result is **A = $0, C = $1**, still two separate commits.
 
-A does not subtract the dollar again: it finalizes its existing reservation. C adds $1 and records that its confirmation completed, together in a local transaction. The coordinator marks the transfer completed after it has established that every required confirmation succeeded.
+Confirm must not fail for a business reason: Try checked everything. It can fail for a technical one, such as database C being down. Then the coordinator **retries Confirm until it succeeds** and never switches to Cancel: C may already have credited Bob, with only the reply lost.
 
-The final example balances are **A = $0 and C = $1**. A's Try commit and C's Confirm commit are separate database commits. The coordinator's result does not turn them into one simultaneous database write.
-
-Design Confirm so a successful Try has already secured its business prerequisites. Temporary failures, such as a database outage, can still prevent execution. Keep confirmation pending and retry safely after recovery. A lost Confirm response does not justify changing the decision to Cancel: C might already have received the dollar.
-
-## Phase 2b — Cancel: release an unsuccessful transfer
+## 4. Phase 2 alternative — Cancel: release the hold
 
 ![tcc-cancel-phase.svg](images/tcc-cancel-phase.svg)
 
-This is the **alternative to Phase 2a**. In the diagram, A's Try commits, but C's Try reports failure. Before cancellation, A has $0, C has $0, and A's dollar is reserved.
+The other ending of phase 2: A's Try commits but C's Try fails, say because Bob's account is closed. The coordinator records **Cancel**, and service A releases its hold in a new local transaction:
 
-The coordinator chooses Cancel. A releases its recorded reservation, adding $1 back to its available balance in a new local transaction. C receives no balance adjustment. Once cancellation completes, **A = $1 and C = $0**.
+```sql
+-- Database A: Cancel, the hold goes back
+UPDATE accounts SET available = available + 1.00, reserved = reserved - 1.00 WHERE id = 'A';
+```
 
-The refund is conditional on A having a reservation to release. If A's Try never committed, blindly executing `A + $1` would create money. A repeated Cancel must also leave the balance unchanged after the first successful release.
+C has nothing to undo. The result is **A = $1, C = $0**, as if nothing happened.
 
-Cancel reverses this transfer's effect, not the entire account history. For example, if A receives an unrelated $5 deposit while `tr-42` is pending, releasing the reserved $1 should leave A with $6. Restoring a saved balance of $1 would erase the deposit.
+Two rules keep Cancel correct:
 
-## Durable progress makes coordinator recovery possible
+- **Release only what was reserved.** If A's Try never committed, adding $1 back would create money. A repeated Cancel must not add it twice either; [section 6](#6-safe-retries-one-record-per-branch) shows how.
+- **Undo the effect, not the snapshot.** If Alice receives a $5 deposit while `tr-42` is pending, Cancel adds the held $1 back and she has $6. Restoring a saved balance of $1 would erase the deposit.
 
-Chapter 27 places a **Phase Status Table** beside each partition's balance table. The diagram's wallet services coordinate transfers. The cylinder labeled `Partition Info`, with the caption `ZooKeeper` beneath it, is the partition directory that tells them where data lives. That routing choice is part of the chapter's architecture, not a requirement of TCC.
+## 5. The coordinator's log: decide, then deliver
+
+The coordinator remembers more than any one request. Chapter 27 keeps a **Phase Status Table** next to each partition's balances:
 
 ![phase-status-tables.svg](images/phase-status-tables.svg)
 
-For this wallet, a **branch** is one participant's part of `tr-42`. Two kinds of durable information serve different purposes:
+Wallet services coordinate transfers; **Partition Info**, labelled ZooKeeper, only maps accounts to partitions and is not part of TCC. Two kinds of record matter:
 
-| Record | What it needs to establish |
+| Record | What it holds |
 | --- | --- |
-| Coordinator progress | Transfer ID and contents, participants, Try results, the chosen second phase, and which participants still need completion. |
-| Participant progress | This branch's reservation, whether it was confirmed or canceled, and the result needed to recognize repeated requests. |
+| Coordinator progress | Transfer `tr-42`, its participants, each Try result, the chosen phase 2, and which branches still need it |
+| Participant progress | This branch's state and the result to return to a repeated request |
 
-Persist each branch's state change together with its balance mutation. Otherwise a crash could leave a debit without the reservation needed to release it, or a confirmation record without the credit it claims to represent.
+The rule: **log the decision, then deliver it.** If the coordinator sends Confirm and crashes before logging it, its replacement finds no decision while C may already have credited Bob, and might choose Cancel. Logged first, the decision survives, and the replacement only finishes it.
 
-The coordinator must recover its chosen outcome and unfinished work after a crash. Record the decision before sending second-phase requests. If it sends first and crashes before recording, participants may already have acted while the replacement worker has no durable decision to recover. Recording first lets the replacement worker resume the chosen decision; it must not independently choose the opposite outcome. Sending a request and receiving its successful result are separate progress states.
+Tables alone recover nothing: a background worker resends the logged phase 2 with growing delays and alerts a person about stuck transfers. Two-phase commit uses the same rule; see its [crash recovery](../Transactions.%20Two-phase%20commit/Readme.md#6-crash-recovery-the-logs-decide).
 
-Persisting tables alone does not perform recovery. The application needs workers that revisit unfinished transfers and surface cases they cannot resolve.
+## 6. Safe retries: one record per branch
 
-## Duplicate requests and uncertain responses
+An operation is **idempotent** if running it twice has the same effect as once. Any reply can be lost: C credits Bob, the reply disappears, the coordinator retries Confirm, and an unguarded `available + 1.00` pays Bob twice.
 
-An **idempotent** operation has the same business effect when the same request is repeated. TCC needs this because a participant can commit and lose its response.
+The fix is a **branch record**: one row per branch, keyed by transfer and branch, written in the **same local transaction** as the balance change. The figure shows its states for A's branch:
 
-For example, C credits `tr-42`, then its reply disappears. Retrying an unguarded `C + $1` credits twice. Instead, identify the branch and operation with stable keys, such as `(tr-42, credit-c, Confirm)`. A retry carries the same parameters and returns the recorded outcome without another credit. Reject reuse of the same key for a different amount or recipient.
+![tcc-branch-states.svg](images/tcc-branch-states.svg)
 
-Apply the same protection to Try and Cancel. Combine request recognition, the business mutation, and the durable result within one participant's local transaction. A key in a message alone provides no protection. Keep history for the supported retry and delayed-delivery window.
+Follow the arrows: Try records `TRIED`; from there Confirm records `CONFIRMED`, or Cancel records `CANCELED`. The bottom table is the idempotency rule: a request whose answer is already recorded returns it and changes nothing.
 
-Before a final decision, a Try timeout may cause the coordinator to cancel the operation. That is a decision to abandon the transfer, not evidence that Try did nothing. Cancel must safely handle both an existing reservation and one that never existed.
+Row and balance commit together, so a crash leaves both or neither: never a hold without the record that releases it. Keep records longer than the longest possible retry.
 
-## Cancel can arrive before Try
+A **timeout on Try is not a failure**. The coordinator may decide Cancel, but Try may have committed with only the reply lost, so Cancel must handle both "a hold exists" and "no hold exists".
 
-In this chapter diagram, A reports a Try failure while the request to C is delayed. The coordinator sends Cancel, which reaches C before its original Try. Follow the two arrowheads on C's timeline to see the reversed arrival order.
+## 7. Cancel before Try: empty rollback and hanging
+
+Networks reorder messages. In this figure, A's Try fails while the Try to C is delayed, so the coordinator's Cancel reaches C **before** its Try; follow the two arrowheads on C's row.
 
 ![out-of-order-execution.svg](images/out-of-order-execution.svg)
 
-An **empty rollback** is Cancel with no successful Try to undo. It must not refund or release a resource that was never reserved. But simply returning success and forgetting the request is insufficient: the delayed Try could subsequently reserve resources for an operation that has already ended.
+Two traps follow, named in Apache Seata's documentation:
 
-Record cancellation for the branch even when no reservation exists. A later Try checks that durable state and refuses to create the reservation. This prevents the stranded reservation that Seata calls **suspension** or **hanging**.
+- **Empty rollback.** Cancel finds no Try to undo. It must change no balance, or it would release a dollar that was never held.
+- **Hanging**, or **suspension**. The delayed Try then arrives. If it runs, it reserves resources for a finished transfer, and nothing will ever release them.
 
-The diagram shows reversed arrivals at C, whose Try has no balance effect. To make the reservation effects concrete, the table below applies the same ordering rule to **A's branch**, whose Try reserves the dollar when it succeeds. A **terminal state** is a completed outcome, here `CONFIRMED` or `CANCELED`. These state names are illustrative.
+The cure is the right side of the branch-state figure in [section 6](#6-safe-retries-one-record-per-branch): an empty Cancel still **records `CANCELED`**, and a Try that finds `CANCELED` refuses, as the yellow box shows. Finished states never reverse: `CONFIRMED` never accepts Cancel, `CANCELED` never accepts Confirm.
 
-| Stored state | Incoming operation | Business effect |
-| --- | --- | --- |
-| No record | Try | Validate, reserve $1, and record `TRIED`. |
-| `TRIED` | Duplicate Try | Return the prior outcome; reserve nothing more. |
-| `TRIED` | Confirm | Finalize the reservation and record `CONFIRMED`. |
-| `TRIED` | Cancel | Release the reservation once and record `CANCELED`. |
-| No record | Cancel | Record `CANCELED`; change no balance. |
-| `CANCELED` | Late Try | Reject it; change no balance. |
-| Terminal state | Repeated matching completion | Return the recorded outcome; change no balance. |
+Check and write must be atomic: "read the record, then write" lets a Try and a Cancel arriving together both pass. Insert the record under a primary key, or lock its row, in the same local transaction.
 
-Opposite completion requests must not reverse a terminal state. Concurrent handlers must serialize the state check and mutation; an unlocked check followed by a separate write leaves a race.
+## 8. TCC in Java with Apache Seata
 
-## Reservations protect resources, but do not provide global isolation
+**[Apache Seata](../Apache%20Seata/Readme.md)** is an open-source transaction coordinator for Java. Its server, the **TC**, records each global transaction and drives phase 2. A participant marks its Try method with `@TwoPhaseBusinessAction`, naming its Confirm and Cancel methods; the method that starts the transfer is `@GlobalTransactional`.
 
-**Isolation** concerns what concurrent operations can observe and how they interfere. TCC does not automatically make every cross-service read observe one instantaneous transfer. In the example, a read between debit and credit sees A = $0 and C = $0.
+With `useTCCFence = true`, Seata keeps section 6's branch record for you in its `tcc_fence_log` table (since Seata 1.5.1), keyed by global transaction and branch, with states *tried*, *committed*, *rollbacked*, and *suspended*, committed together with your SQL. A Cancel with no record inserts *suspended*, so a late Try fails.
 
-Reservations let the application protect a specific business rule, such as preventing A from spending the same dollar twice. Every spending path must respect the available balance and reservation rules. Keeping local database locks short does not make reserved funds available to other transfers.
+Service A's participant, with Seata 2.6.0 and Spring's `JdbcTemplate`:
 
-Expiry also needs an explicit contract. Some TCC implementations let reservations expire automatically. If one participant expires its reservation while another has already confirmed, the operation can reach a **heuristic outcome**, specifically a **heuristic mixed outcome**: some participants confirmed while others canceled. This violates atomicity at the distributed business level, even if every participant's local writes were atomic. In Jakarta Transactions, `HeuristicMixedException` reports the analogous split between committed and rolled-back updates. Retrying cannot recreate a resource that has since been allocated elsewhere. Coordinate deadlines with the chosen protocol and provide reconciliation for unresolved outcomes.
+```java
+@LocalTCC
+interface DebitAction {
+    @TwoPhaseBusinessAction(name = "debitA", commitMethod = "confirm",
+                            rollbackMethod = "cancel", useTCCFence = true)
+    boolean tryDebit(BusinessActionContext ctx,
+                     @BusinessActionContextParameter(paramName = "account") String account,
+                     @BusinessActionContextParameter(paramName = "amount") BigDecimal amount);
 
-Thus, TCC aims for all-confirmed or all-canceled completion through reservations and recovery. That goal depends on participant behavior, durable records, and eventual ability to finish the chosen action; it is not an unconditional promise that every failure will repair itself.
+    boolean confirm(BusinessActionContext ctx);
 
-### Request timeouts, reservation expiry, and recovery deadlines
+    boolean cancel(BusinessActionContext ctx);
+}
 
-These clocks serve different purposes. A **request timeout** stops a caller waiting, without proving whether the participant acted. A reservation's **time to live (TTL)** defines its lifetime under the reservation contract. A **recovery deadline** triggers investigation or escalation for work that remains unfinished.
+class DebitActionImpl implements DebitAction {
+    private final JdbcTemplate db;   // database A
 
-Use a background recovery process to find overdue reservations and incomplete Confirm or Cancel operations. It must apply the protocol's recorded outcome and expiry rules, retain the cancellation records that prevent **suspension** from late Try requests, and surface unresolved conflicts. Blindly deleting every old reservation can race with confirmation and recreate the mixed outcome described above. Exhausting automatic retries does not change a recorded Confirm into Cancel.
+    DebitActionImpl(JdbcTemplate db) { this.db = db; }
 
-## How TCC differs from database 2PC and Saga
+    public boolean tryDebit(BusinessActionContext ctx, String account, BigDecimal amount) {
+        int rows = db.update("""
+            UPDATE accounts SET available = available - ?, reserved = reserved + ?
+            WHERE id = ? AND available >= ?""", amount, amount, account, amount);
+        if (rows == 0) throw new IllegalStateException("not enough available funds");
+        return true;
+    }
 
-The table and subsections below compare TCC with database 2PC and Saga, explain balance reservation support in Oracle Database and PostgreSQL, and identify when TCC fits. For full walkthroughs of the other protocols, see [Transactions. Two-phase commit](../Transactions.%20Two-phase%20commit/Readme.md) and [Transactions. Saga](../Transactions.%20Saga/Readme.md).
+    public boolean confirm(BusinessActionContext ctx) {
+        db.update("UPDATE accounts SET reserved = reserved - ? WHERE id = ?", amount(ctx), id(ctx));
+        return true;
+    }
 
-| Approach | What exists before the final outcome? | How completion works |
-| --- | --- | --- |
-| Database 2PC | Prepared database transactions awaiting resolution. | Commit or roll back those prepared transactions. |
-| TCC | Business reservations committed by local operations. | Run application-defined Confirm or Cancel operations. |
-| Saga | Independently committed business actions. | Continue the workflow or run compensating actions for completed work. |
+    public boolean cancel(BusinessActionContext ctx) {
+        db.update("UPDATE accounts SET available = available + ?, reserved = reserved - ? WHERE id = ?",
+                  amount(ctx), amount(ctx), id(ctx));
+        return true;
+    }
 
-### TCC and database 2PC
+    private static String id(BusinessActionContext ctx) {
+        return ctx.getActionContext("account", String.class);
+    }
 
-**Database 2PC keeps database transactions prepared but uncommitted; TCC commits its reservations before the final decision.** This changes both what remains pending and how cancellation works.
+    private static BigDecimal amount(BusinessActionContext ctx) {
+        return new BigDecimal(String.valueOf(ctx.getActionContext("amount")));
+    }
+}
 
-Two stacked panels compare wallet timelines: database 2PC above and TCC below. Each panel has Coordinator, Database A, and Database C rows, with time moving left to right. Both show a successful $1 transfer. Follow the spans between the labeled lock and unlock ticks to track account balance row locks; the span labeled **A's $1 remains reserved** (shown in blue) separately tracks A's committed business reservation. Other short locks needed for phase records are omitted.
+interface CreditAction {   // service C's participant, annotated the same way
+    boolean tryCredit(BusinessActionContext ctx, String account, BigDecimal amount);
+}
+
+record TransferService(DebitAction debitA, CreditAction creditC) {
+    @GlobalTransactional(name = "transfer", timeoutMills = 30_000)
+    public void transfer(String from, String to, BigDecimal amount) {
+        debitA.tryDebit(null, from, amount);   // Seata fills in the context
+        creditC.tryCredit(null, to, amount);   // an exception here means Cancel for both
+    }
+}
+```
+
+Imports come from `org.apache.seata.rm.tcc.api` and `org.apache.seata.spring.annotation`. Parameters marked `@BusinessActionContextParameter` are saved with the branch, so `confirm` and `cancel` can read them after a restart. If both Try calls return, Seata confirms both branches; if either throws, or the 30-second timeout passes, it cancels them. `@LocalTCC` marks a participant called as a local Spring bean; a Dubbo service needs none.
+
+Seata does *not* write the hold: the `available >= ?` check and what Cancel means are business decisions. The fence only makes each run at most once, in an allowed order.
+
+## 9. What TCC does not give you: isolation and expiring holds
+
+**Isolation** is about what concurrent operations can see. Between Try and Confirm, a report adding up available money in both databases sees $0: A has given its dollar, C has not received it. The hold protects one rule, "no one spends this dollar twice", and only if every spending path respects `available`; a batch job writing balances directly bypasses it.
+
+**Holds can expire.** In Guy Pardon and Cesare Pautasso's RESTful TCC, a participant that hears nothing in time cancels on its own, and a late Confirm gets `404 Not Found`. If another participant already confirmed, the transfer is split: a **heuristic mixed outcome**, which Jakarta Transactions reports as `HeuristicMixedException`. No retry fixes it, because the released dollar may already be spent; a person must reconcile it.
+
+Keep three clocks apart: a **request timeout** only stops a caller waiting; a **hold's lifetime**, if any, must exceed the coordinator's worst time to decide and deliver; a **recovery deadline** alerts a person and never turns a logged Confirm into Cancel.
+
+## 10. TCC in practice
+
+**Ant Group's international banking team uses Seata TCC for account balances**, as two of its engineers described on the SOFAStack blog in July 2022. Rebuilding an overseas bank on Spring, Dubbo, and Seata 1.4.2, they used TCC for accounts and Seata's simpler AT mode for transaction records. Their reasons: AT would lock the whole account row during a transfer, XA's long transactions hurt performance, and Saga's isolation was too weak for money.
+
+Their Try freezes only the amount moving. An outgoing amount is held where other transactions see it, like this article's `reserved`; an incoming one is visible only inside its own transaction, so no one spends money that may still be canceled. That is why C's Try in [section 2](#2-phase-1--try-reserve-as-dollar) credits nothing. Their load test ran 200 transactions per second, four times normal peak, at about 400 ms each.
+
+**Oracle MicroTx** coordinates TCC over HTTP: a participant answers a `POST` with a reservation URI, which MicroTx later calls with `PUT` to confirm or `DELETE` to cancel. In every framework, **the team writes the hold, Confirm, and Cancel**. TCC fits when every participant can hold something real, such as funds, seats, or inventory; the price is three operations per service plus the recovery work above.
+
+## Advanced: TCC, Saga, and two-phase commit
+
+The three approaches differ in **what stays pending** while the decision is open. The figure compares 2PC with TCC on the same transfer: red spans are row locks; the blue span labelled **A's $1 remains reserved** is TCC's hold, not a lock.
 
 ![tcc-versus-2pc-locks.svg](images/tcc-versus-2pc-locks.svg)
 
-With database 2PC, A's database prepares the debit and C's database prepares the credit. Each database stores enough durable state to commit or roll back its prepared transaction later. In PostgreSQL, those changes remain invisible to ordinary reads while prepared, and the transactions retain their acquired locks. A coordinator decision alone does not release them: each database must commit or roll back its own prepared transaction. If the coordinator decides to abort, the databases roll back those original transactions. The application does not need to issue a separate refund to reverse a committed debit, because the debit never committed.
+In the upper panel, 2PC keeps the debit **uncommitted**, locks held through both phases; abort is a rollback. In the lower panel, TCC's Try commits and unlocks at once; Cancel must be a new local transaction.
 
-With TCC, A's Try has already committed the reduction in available funds and its reservation record. The local database transaction is finished, and its locks are released. If the coordinator later chooses Cancel, A's service must execute a **new local transaction** that releases this recorded reservation and adds the dollar back. A failure at C cannot make A's database automatically roll back that earlier commit.
-
-The waiting resource therefore differs: database 2PC can retain database locks while awaiting resolution; TCC retains a business reservation across that wait. Other TCC operations may access the account, but they still cannot spend its reserved dollar. TCC moves reservation and cancellation rules into application code. Both approaches need a durable decision and recovery when the coordinator or participants fail.
-
-### TCC and Saga
-
-**Both TCC and Saga commit local transactions before the overall operation finishes.** TCC requires each participant to support a reservation that can be confirmed or canceled. A general Saga coordinates business actions that may already be complete, with compensating actions to repair their effects if the workflow cannot finish.
-
-The wallet arithmetic can look identical: debit A, later credit C, and refund A if necessary. The distinction is the contract around those writes. Under TCC, A's debit creates a tracked reservation. C need not reserve money to receive money, but its Try must establish and preserve its ability to accept confirmation, as explained in the earlier discussion of C's NOP. Under Saga, the debit can be a completed business action; if the later credit is definitively rejected, a separate compensating action refunds that debit. TCC moves the checks and reservations needed for completion into Try; a Saga may discover a later business rejection after earlier actions have completed.
-
-A seat example makes the difference more visible. A TCC service can hold a seat during Try, sell it on Confirm, or release the hold on Cancel. A Saga might purchase the seat immediately, then cancel that completed booking if a subsequent hotel booking fails. That compensation follows the booking's cancellation rules, which could include a fee. Releasing a hold and canceling a completed purchase are different business operations, even if both eventually make the seat available again.
-
-Two side-by-side panels compare TCC on the left with Saga on the right. Read each panel downward from a successful flight operation to the hotel's acceptance or definitive rejection. The lower branches are alternative outcomes.
+TCC and Saga both commit early, but a saga's first step *completes* the debit, so undoing it needs a refund; TCC's Try only *holds*.
 
 ![tcc-versus-saga.svg](images/tcc-versus-saga.svg)
 
-The summary band beneath both panels explains their shared requirements, limits, and possible overlap. Dependencies determine which actions can run in parallel; Saga is not inherently restricted to sequential execution.
+The figure books a flight, then a hotel. In the left panel, TCC holds a seat and releases it when the hotel says no; in the right panel, the saga buys the seat and must cancel the purchase under refund rules that may cost a fee.
 
-**A missing reservation API does not automatically rule out TCC.** If you control the participant and its resources, you can implement durable holds and make competing operations respect them. What matters is securing completion's prerequisites during Try and preserving the ability to Confirm or Cancel. A participant that cannot honor that contract cannot safely join the TCC operation.
+**A participant that cannot hold cannot join TCC.** If the hotel sells only immediately, a `PENDING` row in your database reserves nothing in theirs; that step belongs in a saga.
 
-For example, suppose the external hotel service offers only immediate purchases and cannot hold a room. Recording `PENDING` in your own database does not reserve its inventory. Checking availability during Try and purchasing during Confirm leaves time for someone else to buy the last room. A Saga may fit if purchasing immediately has an acceptable compensation, such as canceling the booking under the hotel's refund policy. A TCC coordinator cannot create reservation support inside an external service merely by wrapping its API.
+| Approach | What stays pending | How a failure is undone | Choose it when |
+| --- | --- | --- | --- |
+| 2PC | Uncommitted branches holding locks | Roll back | All participants speak the protocol and short waits are acceptable |
+| TCC | Committed holds, no locks | Cancel releases each hold | Every participant can hold a resource |
+| Saga | Committed steps | Compensations, such as a refund | Steps cannot hold, and compensation is acceptable |
 
-### Balance reservations in Oracle Database and PostgreSQL
-
-**Both Oracle Database and PostgreSQL support the local transactions needed to implement balance reservations.** If the entire transfer can run inside one local database transaction, the debit, credit, and transfer record can commit together; that transfer does not need TCC or Saga.
-
-For a transfer across independently committing services, the wallet design in this article can use either database. Your Try handler checks available funds, reduces the available balance, and records the transfer's amount and pending state in one local transaction, with concurrency control. Database locks protect those writes until commit; afterward, the committed business state keeps the money reserved. Your Confirm and Cancel handlers resolve that state in later local transactions. Ordinary balance updates do not automatically invoke those handlers. PostgreSQL's `PREPARE TRANSACTION` instead belongs to the database 2PC approach described above.
-
-**Oracle Database 23ai introduced Lock-Free Reservation for numeric `RESERVABLE` columns**, such as `balance NUMBER RESERVABLE` with a minimum-balance constraint. A qualifying increment or decrement records the intended amount in a reservation journal; the actual balance update and row locking happen at the database transaction's commit. A rollback discards the pending reservation. This native reservation lasts within that transaction, so declaring the column alone does not implement the article's TCC hold that survives Try's local commit.
-
-Oracle AI Database 26ai also provides a database Saga framework, including the `DBMS_SAGA` interface. When used with that framework, reservable-column journals can survive local commits and support automatic compensation of those updates if the Saga is canceled. This support covers eligible database changes; external purchases still require their own compensation logic.
-
-For TCC coordination, **Oracle MicroTx** is a separate product. In its documented flow, the **transaction initiator** — the service that starts the transfer, not MicroTx — calls participants' `POST` endpoints to create reservations. Participants return reservation URIs (Uniform Resource Identifiers), which MicroTx client libraries propagate in headers up the call stack. After the initiator requests confirmation or cancellation from MicroTx, MicroTx calls `PUT` to confirm or `DELETE` to cancel on the reservation URIs the participants returned. The participating services implement the business behavior of all three operations. Distinguish this coordinator from Oracle Database's local transactions, reservable columns, and Saga support.
-
-### When TCC fits
-
-TCC fits operations with meaningful reservations, such as funds, seats, or inventory, when participating services can implement all three operations. Its cost is business logic for reservations, state transitions, retries, and recovery. A delivery that has already reached a customer cannot be turned into a releasable reservation merely by naming a method `Cancel`.
+If the data can live in one database, one local transaction beats all three. See [Saga](../Transactions.%20Saga/Readme.md#advanced-saga-tcc-and-two-phase-commit) and [Two-phase commit](../Transactions.%20Two-phase%20commit/Readme.md#advanced-two-phase-commit-tcc-and-saga) for the same comparison from their side.
 
 ## Check your understanding
 
-Try answering each question before expanding its answer.
-
-1. Why are there two phases despite three operation names?
+1. After TCC's Try commits A's hold, why can another transfer not spend that dollar, even though no database lock is held?
 
    <details>
    <summary>Answer</summary>
 
-   Try is phase one. Confirm and Cancel are alternative outcomes of phase two.
+   The dollar moved to `reserved`, and every spending path checks `available`.
 
    </details>
 
-2. What prevents a duplicate Try from reserving A's dollar twice?
+2. Why are there two phases despite three operation names?
 
    <details>
    <summary>Answer</summary>
 
-   A stable branch identity and a local transaction that checks recorded state and applies any balance/reservation update while preventing concurrent duplicates.
+   Try is phase 1; Confirm and Cancel are the two endings of phase 2.
 
    </details>
 
-3. Why must an empty Cancel leave a durable record?
+3. C's Try changes no balance. What must it still do?
 
    <details>
    <summary>Answer</summary>
 
-   A delayed Try must discover that the branch was canceled and refuse to reserve anything.
+   Every check that could refuse the credit, such as a closed account, so Confirm cannot fail later.
 
    </details>
 
-4. Why is Cancel unsafe after a Confirm response is lost?
+4. A Confirm reply is lost. Why must the coordinator retry Confirm instead of switching to Cancel?
 
    <details>
    <summary>Answer</summary>
 
-   The participant might already have confirmed. Recover the outcome and continue the recorded decision instead of creating conflicting effects.
+   C may already have credited Bob. Cancelling A then would split the transfer.
 
    </details>
 
-5. Does reserving A's dollar give a concurrent cross-service read a single snapshot of the transfer?
+5. Alice gets a $5 deposit while `tr-42` is pending, then the transfer is canceled. What is her available balance, and why?
 
    <details>
    <summary>Answer</summary>
 
-   No. Between debit and credit, a read can see A = $0 and C = $0. The reservation prevents competing spending of that dollar when spending paths enforce it; it does not provide a global snapshot.
+   $6. Cancel adds back the held $1; it does not restore a saved balance.
 
    </details>
 
-6. What does phase one leave behind in database 2PC versus TCC?
+6. Why must the coordinator log its decision before sending phase 2?
 
    <details>
    <summary>Answer</summary>
 
-   Database 2PC leaves prepared database transactions awaiting resolution; TCC leaves committed business reservations.
+   A crash after sending would leave no decision to recover while participants may have acted.
 
    </details>
 
-7. What distinguishes TCC from a general Saga?
+7. Why must the branch record commit in the same local transaction as the balance change?
 
    <details>
    <summary>Answer</summary>
 
-   TCC requires reserve/finalize/release operations, while a Saga can coordinate broader committed actions and their compensations.
+   So a crash leaves both or neither, never a hold without its record.
 
    </details>
 
-8. What is the failure called when one participant confirms but another expires its reservation and cancels?
+8. A Cancel arrives for a branch with no record. What should the participant do?
 
    <details>
    <summary>Answer</summary>
 
-   A heuristic mixed outcome: part confirmed, part canceled, violating the intended all-or-nothing outcome across participants. Jakarta Transactions uses `HeuristicMixedException` for the analogous committed/rolled-back split.
+   Change no balance but record `CANCELED`, so a delayed Try refuses: no hanging.
 
    </details>
 
-9. Why is checking hotel availability during Try insufficient when the hotel cannot hold a room?
+9. In the Seata example, what does `useTCCFence = true` add, and what does it not write for you?
 
    <details>
    <summary>Answer</summary>
 
-   Another customer can buy the last room before Confirm. A local pending record does not reserve the external hotel's inventory, so Try has not secured completion.
+   The `tcc_fence_log` branch record: idempotency, empty rollback, and hanging protection. Not the hold, Confirm, or Cancel logic.
 
    </details>
 
-10. How does the term distributed transaction differ from two-phase commit?
+10. A participant cancels its own hold after a timeout, but another participant already confirmed. What is this outcome called, and can a retry fix it?
 
     <details>
     <summary>Answer</summary>
 
-    Distributed transaction describes work spanning independent transactional resources; 2PC is one protocol for coordinating their commit-or-rollback outcome.
+    A heuristic mixed outcome. No: the released resource may be used already; a person reconciles it.
 
     </details>
 
-11. Why must the coordinator record its chosen second phase before sending Confirm or Cancel requests?
+11. Why does C's Try in Ant Group's design not make incoming money spendable?
 
     <details>
     <summary>Answer</summary>
 
-    Sending first and crashing before recording leaves the replacement worker without a durable decision, even though participants may already have acted. Recording first ensures the worker knows which second phase to finish after a crash.
+    The transfer may still be canceled. Incoming amounts stay visible only inside their own transaction until Confirm.
 
     </details>
 
-12. Why does an Oracle `RESERVABLE` column alone not implement the TCC hold used in this wallet?
+12. On a cancel, why does 2PC need only a rollback while TCC needs a new local transaction?
 
     <details>
     <summary>Answer</summary>
 
-    In an ordinary database transaction, the native reservation becomes a balance update at commit or is discarded at rollback. The wallet's TCC hold must survive Try's local commit as durable business state, with later Confirm and Cancel handlers; that application design can use either Oracle Database or PostgreSQL.
-
-    </details>
-
-13. Why does a reservation remain visible even after its database lock is released?
-
-    <details>
-    <summary>Answer</summary>
-
-    The committed reservation reduces what competing operations can use. Short database lock duration does not make the held resource available or provide global isolation.
-
-    </details>
-
-14. Does reaching a recovery deadline authorize Cancel after Confirm was chosen?
-
-    <details>
-    <summary>Answer</summary>
-
-    No. Recover the chosen outcome and escalate unresolved work. A monitoring deadline is not permission to reverse a confirmation that may already have executed elsewhere.
+    2PC's debit never committed; TCC's hold did.
 
     </details>
 
 # Sources
 
+The SQL examples use PostgreSQL syntax; the Java example compiles against Apache Seata 2.6.0 and Spring Framework 6.2.
+
 - [Timofei Ivankov — Distributed transactions in microservices: from Saga to Two-Phase Commit (Habr, Russian)](https://habr.com/ru/articles/906484/)
-- [Ant Group / Alipay+ — April 2022 partnership announcement, “About Ant Group”: ownership and operation of Alipay](https://docs.alipayplus.com/alipayplus/alipayplus/news/2c2p_Ant_Group)
-- [Ant Group engineers / SOFAStack — Seata in overseas banking: TCC account services and balance reservations (July 26, 2022; Chinese)](https://www.sofastack.tech/blog/seata-in-practice-in-ant-international-banking/)
-- [Alibaba Group — 2017 11.11 results: 1.48 billion Alipay payments and 256,000 payments per second at peak (November 12, 2017)](https://www.alibabagroup.com/en-US/document-1491865679421243392)
-- [System Design — chapter 27, Digital Wallet](../../system%20design/27.%20Digital%20Wallet/Readme.md): [Try](../../system%20design/27.%20Digital%20Wallet/images/tcc-try-phase.svg), [Confirm](../../system%20design/27.%20Digital%20Wallet/images/tcc-confirm-phase.svg), [Cancel](../../system%20design/27.%20Digital%20Wallet/images/tcc-cancel-phase.svg), [phase-status tables](../../system%20design/27.%20Digital%20Wallet/images/phase-status-tables.svg), and [out-of-order execution](../../system%20design/27.%20Digital%20Wallet/images/out-of-order-execution.svg).
-- [Chapter 27 — two-phase commit timeline](../../system%20design/27.%20Digital%20Wallet/images/2pc-protocol.svg)
-- [Apache Seata — TCC mode: service-level operations and reservation semantics](https://seata.apache.org/docs/user/mode/tcc/)
-- [Apache Seata — Saga mode: local commits and compensating actions](https://seata.apache.org/docs/user/mode/saga/)
-- [Apache Seata — TCC developer guide: custom branch prepare, commit, and rollback](https://seata.apache.org/docs/dev/mode/tcc-mode/)
-- [Oracle MicroTx — Try-Confirm/Cancel: reservations, prerequisites, and available quantities](https://docs.oracle.com/en/database/oracle/transaction-manager-for-microservices/24.2/tmmdg/tcc-transaction-model.html)
-- [Apache Seata — TCC analysis: empty rollback, idempotence, and suspension](https://seata.apache.org/blog/seata-tcc/)
-- [Apache Seata — TCC fence: branch state and business updates in one local transaction](https://seata.apache.org/blog/seata-tcc-fence/)
-- [AWS Builders' Library — Making retries safe with idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/)
-- [Microsoft — Compensating Transaction pattern: business rules and recovery of completed actions](https://learn.microsoft.com/en-us/azure/architecture/patterns/compensating-transaction)
-- [Pardon and Pautasso — Atomic Distributed Transactions: a RESTful Design](https://design.inf.usi.ch/sites/default/files/biblio/wsrest2014-pardon-pautasso-rest-tcc-8.pdf)
+- [System Design — chapter 27, Digital Wallet](../../system%20design/27.%20Digital%20Wallet/Readme.md): [Try](../../system%20design/27.%20Digital%20Wallet/images/tcc-try-phase.svg), [Confirm](../../system%20design/27.%20Digital%20Wallet/images/tcc-confirm-phase.svg), [Cancel](../../system%20design/27.%20Digital%20Wallet/images/tcc-cancel-phase.svg), [phase-status tables](../../system%20design/27.%20Digital%20Wallet/images/phase-status-tables.svg), and [out-of-order execution](../../system%20design/27.%20Digital%20Wallet/images/out-of-order-execution.svg)
+- [Pardon and Pautasso — Atomic Distributed Transactions: a RESTful Design (WWW'14 Companion): autonomous cancel after timeout, PUT to confirm, heuristic anomalies](https://design.inf.usi.ch/sites/default/files/biblio/wsrest2014-pardon-pautasso-rest-tcc-8.pdf)
+- [Apache Seata — TCC mode: @TwoPhaseBusinessAction, @LocalTCC, BusinessActionContext](https://seata.apache.org/docs/user/mode/tcc/)
+- [Apache Seata — TCC developer guide: branch prepare, commit, and rollback](https://seata.apache.org/docs/dev/mode/tcc-mode/)
+- [Apache Seata — In-depth analysis of TCC mode: empty rollback, idempotence, and suspension (January 18, 2022)](https://seata.apache.org/blog/seata-tcc/)
+- [Apache Seata — TCC fence: tcc_fence_log, its states, and useTCCFence since 1.5.1](https://seata.apache.org/blog/seata-tcc-fence/)
+- [Apache Seata — AT, TCC, and Saga: business-defined Try and second-phase recovery](https://seata.apache.org/blog/seata-at-tcc-saga/)
+- [Maven Central — org.apache.seata:seata-all 2.6.0](https://repo1.maven.org/maven2/org/apache/seata/seata-all/)
+- [Ant Group engineers / SOFAStack — Seata in Ant international banking: TCC for accounts, AT for transaction records, frozen amounts, load test (July 26, 2022; Chinese)](https://www.sofastack.tech/blog/seata-in-practice-in-ant-international-banking/)
+- [Ant Group / Alipay+ — About Ant Group: operator of Alipay](https://docs.alipayplus.com/alipayplus/alipayplus/news/2c2p_Ant_Group)
+- [Oracle MicroTx — Try-Confirm/Cancel: POST reservations, PUT to confirm, DELETE to cancel](https://docs.oracle.com/en/database/oracle/transaction-manager-for-microservices/24.2/tmmdg/tcc-transaction-model.html)
 - [Oracle — Making Try-Confirm/Cancel Easy with MicroTx: lock duration and heuristic outcomes](https://blogs.oracle.com/database/making-try-confirmcancel-easy-with-microtx)
 - [Jakarta Transactions — HeuristicMixedException](https://jakarta.ee/specifications/transactions/2.0/apidocs/jakarta/transaction/heuristicmixedexception)
-- [PostgreSQL — PREPARE TRANSACTION](https://www.postgresql.org/docs/current/sql-prepare-transaction.html)
-- [PostgreSQL — Transactions: local all-or-nothing updates](https://www.postgresql.org/docs/current/tutorial-transactions.html)
-- [PostgreSQL — Explicit locking: row locks and transaction lifetime](https://www.postgresql.org/docs/current/explicit-locking.html)
-- [PostgreSQL — Transaction isolation: concurrent operations and their guarantees](https://www.postgresql.org/docs/current/transaction-iso.html)
-- [Oracle Database — Transactions: account debits, credits, commit, and rollback](https://docs.oracle.com/en/database/oracle/oracle-database/26/cncpt/transactions.html)
-- [Oracle PL/SQL — Autonomous transactions: commits independent of the calling transaction](https://docs.oracle.com/en/database/oracle/oracle-database/19/lnpls/autonomous-transactions.html)
-- [Oracle — Lock-Free Reservation introduced with Oracle Database 23ai](https://blogs.oracle.com/dbstorage/new-lockfree-reservation-capability-with-oracle-database-23ai)
-- [Oracle AI Database 26ai — Using Lock-Free Reservation: numeric columns, journals, and Saga compensation](https://docs.oracle.com/en/database/oracle/oracle-database/26/adfns/using-lock-free-reservation.html)
-- [Oracle AI Database 26ai — DBMS_SAGA: database Saga interfaces](https://docs.oracle.com/en/database/oracle/oracle-database/26/arpls/dbms_saga.html)
-- [Garcia-Molina and Salem — Sagas: local transactions, compensation, and Section 8 on parallel Sagas](https://www.cs.cornell.edu/andru/cs711/2002fa/reading/sagas.pdf)
-- [Apache Seata — AT, TCC, and Saga: business-defined Try orchestration and second-phase recovery](https://seata.apache.org/blog/seata-at-tcc-saga/)
+- [AWS Builders' Library — Making retries safe with idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/)
 - [Microsoft Azure — Retry pattern: retry scheduling and limits](https://learn.microsoft.com/en-us/azure/architecture/patterns/retry)
+- [Microsoft — Compensating Transaction pattern: business rules and recovery of completed actions](https://learn.microsoft.com/en-us/azure/architecture/patterns/compensating-transaction)
+- [PostgreSQL — UPDATE: re-checking the WHERE condition after a concurrent update](https://www.postgresql.org/docs/current/transaction-iso.html)
+- [PostgreSQL — PREPARE TRANSACTION: prepared transactions hold locks until resolved](https://www.postgresql.org/docs/current/sql-prepare-transaction.html)
+- [Garcia-Molina and Salem — Sagas: local transactions and compensation](https://www.cs.cornell.edu/andru/cs711/2002fa/reading/sagas.pdf)
+- [Transactions. Two-phase commit — companion article](../Transactions.%20Two-phase%20commit/Readme.md)
+- [Transactions. Saga — companion article](../Transactions.%20Saga/Readme.md)

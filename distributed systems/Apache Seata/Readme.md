@@ -58,9 +58,9 @@ What can a participant do if checkout fails after its part succeeds?
 | Mode | What happens in checkout | When it fits |
 | --- | --- | --- |
 | **AT** | Inventory commits the stock change with an undo record. | AT supports the writes, and readers can tolerate seeing a pending change. |
-| **Try-Confirm-Cancel (TCC)** | **Try** reserves $20. **Confirm** spends it. **Cancel** releases it. | The service can implement all three operations and [handle repeated Confirm calls](../Transactions.%20Try-Confirm-Cancel/Readme.md#duplicate-requests-and-uncertain-responses) so the customer pays only once. |
-| **Saga** | The service charges $20. If checkout fails later, it issues a refund. The refund is a [**compensation**](../Transactions.%20Saga/Readme.md#saga-and-tcc), a new action that corrects an earlier one. | A long workflow has meaningful compensations, and customers can tolerate seeing the charge before the refund. |
-| **XA** | Under the X/Open XA standard, the database **prepares** the debit, promising it can commit later. It waits for the coordinator to request commit or rollback. | Databases and drivers support XA, and other work can [wait for locks held by prepared branches](../Transactions.%20Two-phase%20commit/Readme.md#why-a-prepared-transaction-can-block). |
+| **Try-Confirm-Cancel (TCC)** | **Try** reserves $20. **Confirm** spends it. **Cancel** releases it. | The service can implement all three operations and [handle repeated Confirm calls](../Transactions.%20Try-Confirm-Cancel/Readme.md#6-safe-retries-one-record-per-branch) so the customer pays only once. |
+| **Saga** | The service charges $20. If checkout fails later, it issues a refund. The refund is a [**compensation**](../Transactions.%20Saga/Readme.md#advanced-saga-tcc-and-two-phase-commit), a new action that corrects an earlier one. | A long workflow has meaningful compensations, and customers can tolerate seeing the charge before the refund. |
+| **XA** | Under the X/Open XA standard, the database **prepares** the debit, promising it can commit later. It waits for the coordinator to request commit or rollback. | Databases and drivers support XA, and other work can [wait for locks held by prepared branches](../Transactions.%20Two-phase%20commit/Readme.md#7-why-a-prepared-transaction-can-block). |
 
 ## Check your understanding
 
