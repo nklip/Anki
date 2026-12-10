@@ -4,149 +4,217 @@
 
 **Virtual threads became final in JDK 21 with JEP 444.**
 
-A virtual thread is a lightweight `java.lang.Thread` scheduled primarily by the Java runtime rather than permanently tied to one operating-system thread. Virtual threads let applications keep straightforward thread-per-task code while supporting many tasks that spend most of their time waiting. They improve **throughput under high blocking concurrency**, not the speed or latency of one task.
+**Why this matters.** A classic Java server gives each request its own platform thread, which is an operating-system thread. Those are expensive, so servers keep a pool of about 200. When requests spend most of their time waiting for a database or another service, the pool runs out long before the CPU does. A **virtual thread** is a cheap `java.lang.Thread` managed by the JVM. You can have one per request, even a million of them, and keep writing plain blocking code.
 
-The diagrams build the practical model: how virtual threads borrow carriers, how to limit scarce resources without pooling virtual threads, and what pinning means since JDK 24.
+**The running example.** An order service receives 5,000 requests per second. Each request calls a stock service and waits 200 ms for the answer, using about 1 ms of CPU. We follow these orders through every section.
 
-## Virtual threads, carriers, and operating-system threads
+[**Prerequisites:** Vocabulary](#prerequisites-vocabulary)
 
-The upper half shows the M:N structure; the lower half follows one virtual thread as it blocks and later resumes.
+**The six steps to using virtual threads well:**
 
-![concurrency-virtual-thread-mounting.svg](images/concurrency-virtual-thread-mounting.svg)
+1. [Why platform threads run out](#1-why-platform-threads-run-out)
+2. [Mount, block, and resume](#2-mount-block-and-resume)
+3. [Creating virtual threads](#3-creating-virtual-threads)
+4. [Do not pool virtual threads](#4-do-not-pool-virtual-threads)
+5. [Pinning since JDK 24](#5-pinning-since-jdk-24)
+6. [Where virtual threads help](#6-where-virtual-threads-help)
+
+## Prerequisites: Vocabulary
 
 | Term | Meaning |
 |---|---|
-| **Virtual thread** | The task's `Thread` identity, call stack, local variables, interruption state, and thread-local state |
-| **Carrier** | A platform thread temporarily executing a mounted virtual thread |
-| **Platform thread** | A Java thread backed by an operating-system thread |
-| **Mounted** | The virtual thread is currently using a carrier to execute code |
-| **Unmounted** | The virtual thread is suspended without occupying its previous carrier |
-| **Pinned** | The virtual thread is blocked but cannot unmount, so its carrier is blocked too |
+| **Platform thread** | A Java thread wrapped around one OS thread for its whole life |
+| **Virtual thread** | A Java thread with its own stack and identity, run by the JVM on borrowed platform threads |
+| **Carrier** | A platform thread that is currently running a virtual thread |
+| **Mount / unmount** | Put a virtual thread on a carrier / take it off while it waits |
+| **Pinned** | A blocked virtual thread that cannot unmount, so its carrier waits too |
 
-A carrier is not the virtual thread's parent or identity. `Thread.currentThread()` returns the virtual `Thread`, not its current carrier. A virtual thread can unmount from one carrier and later resume on another while preserving the same stack and state.
+## 1. Why platform threads run out
 
-Virtual-thread stacks are represented by resizable stack chunks in the Java heap rather than by one large, permanently reserved native stack. This is one reason many virtual threads can coexist.
+Concurrency needed = arrival rate × time per request (Little's Law). For our service: 5,000/s × 0.2 s = **1,000 orders in flight**.
 
-## Mount, block, and resume
+With a pool of 200 platform threads, at most 200 orders run at once, so the service peaks at 200 ÷ 0.2 s = **1,000 orders/s**. The other 4,000 per second queue up, while the CPU is almost idle: each thread spends 199 of every 200 ms asleep.
 
-When a virtual thread is runnable, the JVM scheduler mounts it on a carrier. The operating system then schedules that carrier normally.
+A pool of 1,000 OS threads is possible but costly: each reserves a large native stack. The old fix was asynchronous code (`CompletableFuture` chains, reactive streams), which scales but is hard to read and debug. Virtual threads keep simple one-thread-per-request code and remove the limit.
 
-When the virtual thread invokes a supported blocking operation, such as blocking socket I/O or `BlockingQueue.take()`:
+## 2. Mount, block, and resume
 
-1. the virtual thread suspends and normally unmounts;
-2. its carrier becomes available for another virtual thread;
-3. when the operation can continue, the virtual thread becomes runnable again;
-4. the scheduler mounts it, possibly on a different carrier.
+Many virtual threads share a few carriers, by default about one per CPU core. Read the top half of the diagram for this M:N structure, then follow virtual thread A along the bottom.
 
-Mounting and unmounting are transparent to ordinary application code. A carrier executes only one virtual thread at an instant, but it can execute many different virtual threads over time.
+![concurrency-virtual-thread-mounting.svg](images/concurrency-virtual-thread-mounting.svg)
 
-## Creating virtual threads
+1. **Running.** The JVM scheduler mounts order A on carrier 1, which runs its Java code.
+2. **Blocking.** Order A calls the stock service. Instead of holding carrier 1, it saves its stack to the heap and unmounts.
+3. **Reused.** Carrier 1 runs order B in the meantime.
+4. **Resumed.** The answer arrives. Order A is mounted again, possibly on carrier 2, and continues with the same stack and variables.
 
-Start and join one directly, or submit tasks to an executor that creates a new virtual thread for each task:
+`Thread.currentThread()` returns the virtual thread, never the carrier. A waiting virtual thread costs only some heap memory, so millions fit.
+
+## 3. Creating virtual threads
+
+This program handles 10,000 orders, each waiting 200 ms. On a 4-core laptop it finished in about 0.3 s. A fixed pool of 200 platform threads took 10 s for the same work.
 
 ```java
+import java.time.Duration;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 
-final class VirtualThreadDemo {
-    public static void main(String[] args) throws Exception {
-        Thread one = Thread.startVirtualThread(() ->
-                System.out.println(Thread.currentThread().isVirtual()));
-        one.join();
-
+public class OrderDemo {
+    public static void main(String[] args) {
+        long start = System.nanoTime();
         try (ExecutorService executor =
-                     Executors.newVirtualThreadPerTaskExecutor()) {
-            Future<String> result =
-                    executor.submit(VirtualThreadDemo::loadData);
-            System.out.println(result.get());
-        }
+                 Executors.newVirtualThreadPerTaskExecutor()) {
+            for (int i = 0; i < 10_000; i++) {
+                int order = i;
+                executor.submit(() -> handle(order));
+            }
+        } // close() waits until all 10,000 tasks finish
+        long ms = (System.nanoTime() - start) / 1_000_000;
+        System.out.println("10,000 orders in " + ms + " ms");
     }
 
-    private static String loadData() throws InterruptedException {
-        Thread.sleep(50); // represents a blocking call
-        return "loaded";
+    static String handle(int order) throws InterruptedException {
+        Thread.sleep(Duration.ofMillis(200)); // the stock-service wait
+        return "order " + order + " done";
     }
 }
 ```
 
-`newVirtualThreadPerTaskExecutor()` does not maintain a small reusable virtual-thread pool. Every submitted task gets a new virtual thread. Closing the executor waits for its submitted tasks to terminate.
+The executor creates a **new** virtual thread for every task. Other ways to start one:
 
-Use `Thread.ofVirtual().name("request-", 0).start(task)` when you need builder configuration such as useful thread names.
+* `Thread.startVirtualThread(task)` for a single thread.
+* `Thread.ofVirtual().name("order-", 0).start(task)` for named threads.
+* In Spring Boot 3.2 and later, `spring.threads.virtual.enabled=true` runs web requests on virtual threads.
 
-## Do not pool virtual threads
+## 4. Do not pool virtual threads
 
-Virtual threads are meant to represent tasks. If a database, remote service, or other dependency has limited capacity, restrict access to **that resource**, not the total number of virtual threads.
+A pool exists to reuse something scarce. Virtual threads are not scarce, so each task gets its own. What **is** scarce is the stock service: say it handles at most 20 calls at once. Limit that resource, not the threads.
 
 ![concurrency-virtual-thread-resource-limit.svg](images/concurrency-virtual-thread-resource-limit.svg)
+
+The diagram uses three permits to stay small. Every task has its own virtual thread, and the `Semaphore` lets only three into the service at a time. The red box shows the mistake: a fixed pool of three would also slow down work that never touches the service.
 
 ```java
 import java.util.concurrent.Semaphore;
 
-final class LimitedServiceClient {
+class StockClient {
     private final Semaphore permits = new Semaphore(20);
 
-    String call() throws InterruptedException {
-        permits.acquire();
+    int reserve(int order) throws InterruptedException {
+        permits.acquire();          // the 21st caller waits here
         try {
-            return callRemoteService();
+            return callStockService(order);
         } finally {
             permits.release();
         }
     }
 
-    private String callRemoteService() {
-        return "ok";
+    private int callStockService(int order) {
+        return 1; // stands in for the HTTP call
     }
 }
 ```
 
-Here, any number of independent tasks can exist, but at most 20 can be inside `callRemoteService()` simultaneously. Waiting for a semaphore permit can suspend a virtual thread without consuming a carrier.
+A virtual thread waiting in `acquire()` unmounts, so 1,000 waiting orders still cost no carriers.
 
-## Where virtual threads help
+## 5. Pinning since JDK 24
 
-| Workload | Fit | Reason |
-|---|---|---|
-| Many concurrent HTTP, database, socket, or queue waits | **Strong** | Carriers can run other tasks while virtual threads wait |
-| Synchronous thread-per-request server code | **Strong** | Keeps readable blocking code while increasing concurrency |
-| A few short tasks | **Small benefit** | Platform-thread scarcity was probably not the bottleneck |
-| Long CPU-intensive tasks | **Usually little benefit** | Virtual threads do not add processor cores or make computation faster |
-| Data-parallel computation | **Use a parallel algorithm or bounded CPU executor** | The problem is CPU parallelism, not cheap blocking |
+A virtual thread is **pinned** when it blocks but cannot unmount, so its carrier blocks too. With few carriers, a handful of pinned orders can stall the service. Pinning hurts speed, never correctness.
 
-Virtual threads improve scale when the application has enough waiting work to overlap. They do not automatically improve every application, and they do not turn asynchronous callback pipelines into faster code.
-
-## Pinning since JDK 24
-
-**JEP 491 changed the JVM in JDK 24 so virtual threads can unmount while holding, entering, or waiting on `synchronized` monitors.** Therefore, `synchronized` is no longer a routine reason to replace monitor-based code merely for virtual-thread scalability.
+In JDK 21 to 23, blocking inside a `synchronized` block pinned the thread, so advice was to switch to `ReentrantLock`. **JDK 24 removed that limit with JEP 491**, so it applies to JDK 25 LTS but not JDK 21 LTS.
 
 ![concurrency-virtual-thread-pinning-jdk24.svg](images/concurrency-virtual-thread-pinning-jdk24.svg)
 
-Pinning is a **scalability** concern, not a correctness failure. Short or rare pinning is usually unimportant; frequent long blocking while pinned can occupy many carriers and reduce throughput.
+* **Green box:** the virtual thread holds a monitor, blocks on `socket.read()`, and unmounts. The carrier runs other work.
+* **Red box:** a native method or foreign function is on the stack. The thread cannot unmount, so both wait.
 
-Remaining pinning can occur notably when a native method or foreign function is on the virtual thread's stack and the thread blocks. JDK Flight Recorder exposes the `jdk.VirtualThreadPinned` event for consequential cases. Diagnose measured pinning before rewriting synchronization.
+To find pinning that matters, run with JDK Flight Recorder. Its `jdk.VirtualThreadPinned` event is on by default and reports pins longer than 20 ms, with the reason.
 
-## Important limits and misconceptions
+## 6. Where virtual threads help
 
-- A virtual thread is still a real `Thread`: interruption, exceptions, stack traces, `ThreadLocal`, and ordinary synchronization rules still apply.
-- Virtual threads do not remove data races. Shared mutable state still needs `volatile`, atomics, locks, confinement, or immutability as appropriate.
-- Virtual threads support `ThreadLocal`, but per-thread caches can multiply memory use when there are thousands or millions of threads. Use thread-local state only when it is genuinely per task.
-- Virtual threads are daemon threads and do not keep the JVM alive. Wait with `join()`, futures, or an executor lifecycle when completion matters.
-- Do not depend on carrier identity or affinity. A virtual thread may resume on a different carrier.
-- A virtual-thread-per-task executor creates threads for tasks; it does not express the capacity of a database or remote service. Use an explicit resource limit.
+Virtual threads help when **many tasks mostly wait**: HTTP calls, JDBC queries, message queues, like our order service.
 
-## Memory aid
+They do **not** help:
 
-**One task = one virtual thread.**
+* **CPU-heavy work.** Image resizing or number crunching needs cores, not more threads. Use a pool sized to the core count or a parallel stream.
+* **A handful of tasks.** If 50 platform threads were never the bottleneck, nothing changes.
 
-**A carrier is borrowed only while code runs.**
+Habits that still apply:
 
-**Limit scarce resources explicitly; investigate long pinning; keep normal concurrency safety rules.**
+* **Data races remain.** Shared state still needs locks, atomics, or immutability.
+* **`ThreadLocal` caches multiply.** A per-thread cache was shared by 200 pool threads; now each of 1,000 orders builds its own. Keep `ThreadLocal` for per-request context, or use `ScopedValue` (final in JDK 25).
+* **Virtual threads are daemon threads.** They do not keep the JVM alive, so wait for them with `join()`, a `Future`, or the executor's `close()`.
+
+## Check your understanding
+
+1. What is the difference between a virtual thread and its carrier?
+
+   <details>
+   <summary>Answer</summary>
+
+   The virtual thread is the task: its stack, variables, and `Thread` identity. The carrier is a platform thread it borrows only while running, and it can be a different carrier after each wait.
+
+   </details>
+
+2. A service with 200 platform threads gets 3,000 requests/s, each waiting 100 ms. Can it keep up?
+
+   <details>
+   <summary>Answer</summary>
+
+   It needs 3,000 × 0.1 = 300 threads in flight but has 200, so it peaks at 2,000 requests/s and the queue grows, even though the CPU is mostly idle.
+
+   </details>
+
+3. Order A waits 200 ms for the stock service. What happens to its carrier during that time?
+
+   <details>
+   <summary>Answer</summary>
+
+   Order A unmounts, and the carrier runs other virtual threads. When the answer arrives, A is mounted again, maybe on another carrier.
+
+   </details>
+
+4. Why did 10,000 sleeping tasks finish in about 0.3 s with virtual threads but take 10 s with 200 platform threads?
+
+   <details>
+   <summary>Answer</summary>
+
+   Each task got its own virtual thread, so all 10,000 waits overlapped. The pool ran only 200 at a time: 50 rounds of 200 ms.
+
+   </details>
+
+5. The stock service allows 20 concurrent calls. Why use a `Semaphore(20)` instead of a pool of 20 virtual threads?
+
+   <details>
+   <summary>Answer</summary>
+
+   The pool would limit every task, including work that never calls the stock service. The semaphore limits only the scarce call, and waiting for a permit costs no carrier.
+
+   </details>
+
+6. On JDK 25 a team replaces every `synchronized` with `ReentrantLock` "to avoid pinning". Is that needed?
+
+   <details>
+   <summary>Answer</summary>
+
+   No. Since JDK 24 (JEP 491) blocking inside `synchronized` unmounts normally. Check `jdk.VirtualThreadPinned` events first; native or foreign calls are the main remaining cause.
+
+   </details>
+
+7. A batch job resizes 10,000 images on an 8-core machine. Will virtual threads make it faster?
+
+   <details>
+   <summary>Answer</summary>
+
+   No. The work is CPU-bound; 8 cores compute the same however many threads exist. Use about 8 platform threads or a parallel stream.
+
+   </details>
 
 # Sources
 
-- [JEP 444 — Virtual Threads](https://openjdk.org/jeps/444)
-- [Oracle Java SE 26 Guide — Virtual Threads](https://docs.oracle.com/en/java/javase/26/core/virtual-threads.html)
-- [JEP 491 — Synchronize Virtual Threads without Pinning](https://openjdk.org/jeps/491)
-- [Java SE 26 API — `Thread`](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/lang/Thread.html)
-- [Java SE 26 API — `Executors.newVirtualThreadPerTaskExecutor()`](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/concurrent/Executors.html#newVirtualThreadPerTaskExecutor())
-- [Java SE 26 API — `Semaphore`](https://docs.oracle.com/en/java/javase/26/docs/api/java.base/java/util/concurrent/Semaphore.html)
+- [JEP 444: Virtual Threads](https://openjdk.org/jeps/444)
+- [JEP 491: Synchronize Virtual Threads without Pinning](https://openjdk.org/jeps/491)
+- [Oracle Java SE 27 Guide: Virtual Threads](https://docs.oracle.com/en/java/javase/27/core/virtual-threads.html)
+- [JEP 506: Scoped Values](https://openjdk.org/jeps/506)
+- [Java SE 27 API: `Executors.newVirtualThreadPerTaskExecutor()`](https://docs.oracle.com/en/java/javase/27/docs/api/java.base/java/util/concurrent/Executors.html#newVirtualThreadPerTaskExecutor())
+- [Spring Boot reference: Virtual threads](https://docs.spring.io/spring-boot/reference/features/spring-application.html#features.spring-application.virtual-threads)
