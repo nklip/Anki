@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">With a mutex: one thread at a time, both deposits kept</title>
+  <desc id="desc">The same balance of 100 and the same two threads, now with a mutex. Step 1: A locks the mutex and reads 100; the owner is A. Step 2: the OS pauses A; B calls lock and blocks because A still owns the mutex. Step 3: A writes 150 and unlocks; the mutex is free while B is asleep using no CPU. Step 4: B locks and reads 150. Step 5: B writes 200 and unlocks. The rule has three parts: lock (take a free mutex or block), work (run the critical section alone), unlock (release so a waiting thread can take it). Result: 200.</desc>
+
+  <!-- Shared type hierarchy and palette, matching the other cs/ diagrams. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #172b3a; }
+      .title { font-size: 32px; font-weight: 700; }
+      .subtitle { font-size: 22px; fill: #486171; }
+      .heading { font-size: 25px; font-weight: 700; }
+      .lane { font-size: 22px; font-weight: 700; fill: #365366; }
+      .seg { font-size: 19px; font-weight: 700; text-anchor: middle; }
+      .wait { font-size: 18px; font-style: italic; text-anchor: middle; fill: #7a8e9a; }
+      .val { font-size: 24px; font-weight: 700; text-anchor: middle; }
+      .label { font-size: 23px; font-weight: 700; text-anchor: middle; }
+      .boxtext { font-size: 20px; text-anchor: middle; }
+      .rel { font-size: 21px; font-weight: 700; fill: #365366; }
+      .body { font-size: 21px; }
+      .note { font-size: 19px; fill: #486171; }
+      .bad { font-size: 22px; font-weight: 700; fill: #9a4a12; }
+      .good { font-size: 22px; font-weight: 700; fill: #176344; }
+      .flow { fill: none; stroke: #365366; stroke-width: 2.5; }
+      .head { fill: #365366; }
+      .waitflow { fill: none; stroke: #9a4a12; stroke-width: 2.5; stroke-dasharray: 9 6; }
+      .waithead { fill: #9a4a12; }
+      .ta { fill: #e3f1fa; stroke: #6fa3c4; stroke-width: 1.8; }
+      .tb { fill: #fdebd3; stroke: #d39a52; stroke-width: 1.8; }
+      .idle { fill: #fff; stroke: #b8c6cf; stroke-width: 1.5; stroke-dasharray: 7 5; }
+      .mem { fill: #fff; stroke: #a9b9c4; stroke-width: 1.8; }
+      .lost { fill: #fbe6dc; stroke: #c4703f; stroke-width: 2.2; }
+      .ok { fill: #e2f3e8; stroke: #5fa77d; stroke-width: 2.2; }
+      .mutex { fill: #f1edf9; stroke: #8f7cc0; stroke-width: 1.8; }
+    </style>
+  </defs>
+
+  <rect id="background" width="1200" height="1000" fill="#fff" />
+  <!-- Title and reading instruction. -->
+  <text class="title" x="40" y="52">With a mutex: one thread at a time, both deposits kept</text>
+  <text class="subtitle" x="40" y="90">Same balance, same two threads. Read left to right; the mutex row shows its owner.</text>
+
+  <!-- Top panel: five steps. Rows: thread A, thread B, mutex owner, balance. -->
+  <g id="timeline">
+    <rect x="40" y="120" width="1120" height="560" rx="14" fill="#f7fbfd" stroke="#b0d1e4" />
+    <text class="heading" x="64" y="164">Lock, work, unlock</text>
+    <text class="note" x="348.0" y="204" text-anchor="middle">step 1</text>
+    <text class="note" x="524.0" y="204" text-anchor="middle">step 2</text>
+    <text class="note" x="700.0" y="204" text-anchor="middle">step 3</text>
+    <text class="note" x="876.0" y="204" text-anchor="middle">step 4</text>
+    <text class="note" x="1052.0" y="204" text-anchor="middle">step 5</text>
+    <text class="lane" x="60" y="254">Thread A</text>
+    <text class="lane" x="60" y="350">Thread B</text>
+    <text class="lane" x="60" y="466">Mutex</text>
+    <text class="lane" x="60" y="492">owner</text>
+    <text class="lane" x="60" y="562">Balance</text>
+    <rect class="ta" x="263.0" y="222" width="170.0" height="76" rx="8" />
+    <text class="seg" x="348.0" y="254.0">locks,</text>
+    <text class="seg" x="348.0" y="280.0">reads 100</text>
+    <rect class="idle" x="263.0" y="318" width="170.0" height="76" rx="8" />
+    <text class="wait" x="348.0" y="363.0">not started</text>
+    <rect class="mutex" x="263.0" y="434" width="170.0" height="76" rx="8" />
+    <text class="seg" x="348.0" y="479.0">A</text>
+    <rect class="mem" x="263.0" y="530" width="170.0" height="76" rx="8" />
+    <text class="val" x="348.0" y="575.0">100</text>
+    <rect class="idle" x="439.0" y="222" width="170.0" height="76" rx="8" />
+    <text class="wait" x="524.0" y="254.0">paused</text>
+    <text class="wait" x="524.0" y="280.0">by the OS</text>
+    <rect class="tb" x="439.0" y="318" width="170.0" height="76" rx="8" />
+    <text class="seg" x="524.0" y="350.0">lock():</text>
+    <text class="seg" x="524.0" y="376.0">blocks</text>
+    <rect class="mutex" x="439.0" y="434" width="170.0" height="76" rx="8" />
+    <text class="seg" x="524.0" y="479.0">A</text>
+    <rect class="mem" x="439.0" y="530" width="170.0" height="76" rx="8" />
+    <text class="val" x="524.0" y="575.0">100</text>
+    <rect class="ta" x="615.0" y="222" width="170.0" height="76" rx="8" />
+    <text class="seg" x="700.0" y="254.0">writes 150,</text>
+    <text class="seg" x="700.0" y="280.0">unlocks</text>
+    <rect class="idle" x="615.0" y="318" width="170.0" height="76" rx="8" />
+    <text class="wait" x="700.0" y="350.0">asleep,</text>
+    <text class="wait" x="700.0" y="376.0">no CPU used</text>
+    <rect class="mutex" x="615.0" y="434" width="170.0" height="76" rx="8" />
+    <text class="seg" x="700.0" y="479.0">free</text>
+    <rect class="mem" x="615.0" y="530" width="170.0" height="76" rx="8" />
+    <text class="val" x="700.0" y="575.0">150</text>
+    <rect class="idle" x="791.0" y="222" width="170.0" height="76" rx="8" />
+    <text class="wait" x="876.0" y="267.0">done</text>
+    <rect class="tb" x="791.0" y="318" width="170.0" height="76" rx="8" />
+    <text class="seg" x="876.0" y="350.0">locks,</text>
+    <text class="seg" x="876.0" y="376.0">reads 150</text>
+    <rect class="mutex" x="791.0" y="434" width="170.0" height="76" rx="8" />
+    <text class="seg" x="876.0" y="479.0">B</text>
+    <rect class="mem" x="791.0" y="530" width="170.0" height="76" rx="8" />
+    <text class="val" x="876.0" y="575.0">150</text>
+    <rect class="idle" x="967.0" y="222" width="170.0" height="76" rx="8" />
+    <text class="wait" x="1052.0" y="267.0">done</text>
+    <rect class="tb" x="967.0" y="318" width="170.0" height="76" rx="8" />
+    <text class="seg" x="1052.0" y="350.0">writes 200,</text>
+    <text class="seg" x="1052.0" y="376.0">unlocks</text>
+    <rect class="mutex" x="967.0" y="434" width="170.0" height="76" rx="8" />
+    <text class="seg" x="1052.0" y="479.0">free</text>
+    <rect class="ok" x="967.0" y="530" width="170.0" height="76" rx="8" />
+    <text class="val" x="1052.0" y="575.0">200</text>
+    <text class="body" x="64" y="654">Even while A is paused in step 2, B cannot enter: A still owns the mutex.</text>
+  </g>
+
+  <!-- Bottom panel: the three-part rule. -->
+  <g id="rule">
+    <rect class="mutex" x="40" y="710" width="360" height="160" rx="14" />
+    <text class="heading" x="64" y="754">1. Lock</text>
+    <text class="body" x="64" y="798">Free: take it, become owner.</text>
+    <text class="body" x="64" y="832">Owned: block and sleep.</text>
+    <rect class="mutex" x="420" y="710" width="360" height="160" rx="14" />
+    <text class="heading" x="444" y="754">2. Work</text>
+    <text class="body" x="444" y="798">Run the critical section.</text>
+    <text class="body" x="444" y="832">No other thread can enter.</text>
+    <rect class="mutex" x="800" y="710" width="360" height="160" rx="14" />
+    <text class="heading" x="824" y="754">3. Unlock</text>
+    <text class="body" x="824" y="798">Owner releases the mutex.</text>
+    <text class="body" x="824" y="832">A waiting thread can take it.</text>
+    <text class="good" x="64" y="930">Result: 200. B read 150 only after A had finished writing it.</text>
+  </g>
+
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTozYzYyNzU2Zi1jMTgyLTRkOTgtODE4NC1mNDNmZjJmYTM3MGIAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaAynEgokL7XnCgMZKjq2LtAAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo5MjNjMmZmMy0wODlkLTRlY2YtOTYxMy02NGQ2Y2MyMDU4ZGVscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo/kR6OtICAuAAY5JfUVcCMAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggqlB8yZUDOmSFoZfgd3RMIbk1s1A0sCtAPsN07E+zgDykZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaAUmnfFDrl1PZropQTdEMQsAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIMSwl4mKOjSiXKPuLXhL3RZNVuOazQVVuzikepm2eiCpZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GR9MZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjNjNjI3NTZmLWMxODItNGQ5OC04MTg0LWY0M2ZmMmZhMzcwYi9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjQ0NGEwN2UzLTI2ZDktNGJmNC1iZTFjLTc1YmU1NTIyMTVhMXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCqUHzJlQM6ZIWhl+B3dEwhuTWzUDSwK0A+w3TsT7OAPKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggz6IVpgLpcoVNMJRlNtYR8XS0TBfdzPESZmTxBt+WxdeiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggoezM4hiHeqZOeqsnrzlScPgCRu/znujQDxkDlDoG5mV0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQEIS8kKBcMJfFhaNFogmoEXNrTcyCzBoYC4hRW9/YiX9lVLavCxKqAaqt8zzDJfb4YLzT7TpFV2lVqnt95wUc7w=</c2pa:manifest></metadata></svg>

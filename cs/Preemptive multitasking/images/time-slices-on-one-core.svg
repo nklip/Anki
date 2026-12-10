@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">Preemptive multitasking: the timer ends each turn</title>
+  <desc id="desc">One CPU core is shared by an endless loop and a music player. Time runs left to right in six equal time slices that alternate between the two threads; while one runs, the other waits. At the end of each slice the kernel preempts the running thread, so the player gets a turn every other slice even though the loop never pauses on its own. One slice is about 20 milliseconds on Windows. Below, three steps run on each timer interrupt: the CPU stops the thread and runs kernel code; the kernel checks whether the slice is used up and another thread is ready; if so it saves this thread and runs the next one, otherwise the same thread continues. A thread that waits for a disk or the network gives up the rest of its slice early.</desc>
+
+  <!-- Shared type hierarchy and palette, matching the other cs/ diagrams. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #172b3a; }
+      .title { font-size: 32px; font-weight: 700; }
+      .subtitle { font-size: 22px; fill: #486171; }
+      .heading { font-size: 25px; font-weight: 700; }
+      .lane { font-size: 22px; font-weight: 700; fill: #365366; }
+      .seg { font-size: 20px; font-weight: 700; text-anchor: middle; }
+      .wait { font-size: 19px; font-style: italic; text-anchor: middle; fill: #7a8e9a; }
+      .label { font-size: 23px; font-weight: 700; text-anchor: middle; }
+      .boxtext { font-size: 20px; text-anchor: middle; }
+      .rel { font-size: 21px; font-weight: 700; fill: #365366; }
+      .body { font-size: 21px; }
+      .note { font-size: 19px; fill: #486171; }
+      .bad { font-size: 22px; font-weight: 700; fill: #9a4a12; }
+      .good { font-size: 22px; font-weight: 700; fill: #176344; }
+      .flow { fill: none; stroke: #365366; stroke-width: 2.5; }
+      .head { fill: #365366; }
+      .tick { stroke: #9a4a12; stroke-width: 2; stroke-dasharray: 6 5; }
+      .tickhead { fill: #9a4a12; }
+      .player { fill: #e3f1fa; stroke: #6fa3c4; stroke-width: 1.8; }
+      .loop { fill: #fdebd3; stroke: #d39a52; stroke-width: 1.8; }
+      .idle { fill: #fff; stroke: #b8c6cf; stroke-width: 1.5; stroke-dasharray: 7 5; }
+      .node { fill: #fff; stroke: #8cb6d0; stroke-width: 1.8; }
+      .mem { fill: #fff; stroke: #a9b9c4; stroke-width: 1.8; }
+    </style>
+  </defs>
+
+  <rect id="background" width="1200" height="1000" fill="#fff" />
+  <!-- Title and reading instruction. -->
+  <text class="title" x="40" y="52">Preemptive multitasking: the timer ends each turn</text>
+  <text class="subtitle" x="40" y="90">One CPU core shared by two threads. Time runs from left to right.</text>
+
+  <!-- Top panel: six equal time slices alternating between the two threads. -->
+  <g id="timeline">
+    <rect x="40" y="120" width="1120" height="440" rx="14" fill="#f7fbfd" stroke="#b0d1e4" />
+    <text class="heading" x="64" y="164">One core over time</text>
+    <text class="lane" x="60" y="260">Music</text>
+    <text class="lane" x="60" y="286">player</text>
+    <text class="lane" x="60" y="360">Endless</text>
+    <text class="lane" x="60" y="386">loop</text>
+    <rect class="idle" x="263.0" y="230" width="140.7" height="64" rx="8" />
+    <text class="wait" x="333.3" y="269">waits</text>
+    <rect class="loop" x="263.0" y="330" width="140.7" height="64" rx="8" />
+    <text class="seg" x="333.3" y="370">runs</text>
+    <rect class="player" x="409.7" y="230" width="140.7" height="64" rx="8" />
+    <text class="seg" x="480.0" y="270">runs</text>
+    <rect class="idle" x="409.7" y="330" width="140.7" height="64" rx="8" />
+    <text class="wait" x="480.0" y="369">waits</text>
+    <rect class="idle" x="556.3" y="230" width="140.7" height="64" rx="8" />
+    <text class="wait" x="626.7" y="269">waits</text>
+    <rect class="loop" x="556.3" y="330" width="140.7" height="64" rx="8" />
+    <text class="seg" x="626.7" y="370">runs</text>
+    <rect class="player" x="703.0" y="230" width="140.7" height="64" rx="8" />
+    <text class="seg" x="773.3" y="270">runs</text>
+    <rect class="idle" x="703.0" y="330" width="140.7" height="64" rx="8" />
+    <text class="wait" x="773.3" y="369">waits</text>
+    <rect class="idle" x="849.7" y="230" width="140.7" height="64" rx="8" />
+    <text class="wait" x="920.0" y="269">waits</text>
+    <rect class="loop" x="849.7" y="330" width="140.7" height="64" rx="8" />
+    <text class="seg" x="920.0" y="370">runs</text>
+    <rect class="player" x="996.3" y="230" width="140.7" height="64" rx="8" />
+    <text class="seg" x="1066.7" y="270">runs</text>
+    <rect class="idle" x="996.3" y="330" width="140.7" height="64" rx="8" />
+    <text class="wait" x="1066.7" y="369">waits</text>
+    <!-- Slice ends: dashed marker runs in the 6-unit gap between segments. -->
+    <line class="tick" x1="406.7" y1="214" x2="406.7" y2="404" />
+    <polygon class="tickhead" points="406.7,212 397.7,196 415.7,196" />
+    <line class="tick" x1="553.3" y1="214" x2="553.3" y2="404" />
+    <polygon class="tickhead" points="553.3,212 544.3,196 562.3,196" />
+    <line class="tick" x1="700.0" y1="214" x2="700.0" y2="404" />
+    <polygon class="tickhead" points="700.0,212 691.0,196 709.0,196" />
+    <line class="tick" x1="846.7" y1="214" x2="846.7" y2="404" />
+    <polygon class="tickhead" points="846.7,212 837.7,196 855.7,196" />
+    <line class="tick" x1="993.3" y1="214" x2="993.3" y2="404" />
+    <polygon class="tickhead" points="993.3,212 984.3,196 1002.3,196" />
+    <!-- Bracket marks the width of one slice. -->
+    <path class="flow" d="M556.3 414V430H697.0V414" />
+    <text class="note" x="626.7" y="458" text-anchor="middle">one time slice</text>
+    <text class="note" x="626.7" y="482" text-anchor="middle">(about 20 ms on Windows)</text>
+    <polygon class="tickhead" points="77,436 68,420 86,420" />
+    <text class="note" x="96" y="434">slice ends:</text>
+    <text class="note" x="64" y="458">kernel preempts</text>
+    <text class="body" x="64" y="532">The loop never pauses on its own, yet the player still gets a turn every other slice.</text>
+  </g>
+
+  <!-- Bottom panel: what the kernel does on each timer interrupt, three steps left to right. -->
+  <g id="interrupt-steps">
+    <rect x="40" y="590" width="1120" height="370" rx="14" fill="#f4faf6" stroke="#a9d0b8" />
+    <text class="heading" x="64" y="634">What happens when the timer fires</text>
+    <rect class="node" x="64" y="664" width="328" height="160" rx="10" />
+    <text class="label" x="228" y="710">1. Timer interrupt</text>
+    <text class="boxtext" x="228" y="756">The CPU stops the thread</text>
+    <text class="boxtext" x="228" y="786">and runs kernel code.</text>
+    <rect class="node" x="436" y="664" width="328" height="160" rx="10" />
+    <text class="label" x="600" y="710">2. Kernel checks</text>
+    <text class="boxtext" x="600" y="756">Slice used up, and another</text>
+    <text class="boxtext" x="600" y="786">thread ready to run?</text>
+    <rect class="node" x="808" y="664" width="328" height="160" rx="10" />
+    <text class="label" x="972" y="710">3. Yes: preempt</text>
+    <text class="boxtext" x="972" y="756">Save this thread, run the</text>
+    <text class="boxtext" x="972" y="786">next one. No: continue.</text>
+    <!-- Arrows stop 2 units before the next box. -->
+    <path id="step1-step2-shaft" class="flow" data-connector="true" d="M394 744H422" />
+    <polygon class="head" points="434,744 420,736 420,752" />
+    <path id="step2-step3-shaft" class="flow" data-connector="true" d="M766 744H794" />
+    <polygon class="head" points="806,744 792,736 792,752" />
+    <text class="body" x="64" y="878">The running thread is never asked, so it cannot refuse.</text>
+    <text class="body" x="64" y="914">A thread that waits for a disk or the network gives up the rest of its slice early.</text>
+  </g>
+
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo1YTM2YzVhNS05ODdlLTQxOTItYWMxOC01YmJjM2Y3MDhiMmIAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaNaKlDgYGtJUEjCfbAogwyQAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo1MGI3NGE3Yi1jMzQ5LTRiNjctYTE0YS0xMDM4ZmQ1MmYzYzdscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo45X2vUVk5PZQc9RzmXvdfQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgg3fnd00OWHxGujo8vOws1K4wit51DQXvFJvwajfuPDLOkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaAmfolbCaXsPMeQ8mXJ0/MgAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIJaXIGM64KbRroYFR3TjJRpQ3muSYto4VwYQm/aaBs6hZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GR9qZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjVhMzZjNWE1LTk4N2UtNDE5Mi1hYzE4LTViYmMzZjcwOGIyYi9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmQ3ZTlhOTk3LTU2NjQtNDgzMy1iNTkzLWMyM2NkNzAwMzI1ZXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDd+d3TQ5YfEa6Ojy87CzUrjCK3nUNBe8Um/BqN+48Ms6JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggqcoNl38LzAjd84GeYwESOzs6H3XOZHrh+upEitGeFOCiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggBQHA0sdlY/X04MCwcpThw8gHuL3OjDmpbhxYCPg7W8N0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQMHp5cQU1wgVz95/+bfUYYcZJeso/87qd6tYx3U7ek/msPlYL4Cjam7ewSTdl8dqsVUs17KwJdsAc9yeiIkvwAo=</c2pa:manifest></metadata></svg>
