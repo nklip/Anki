@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">Multi-page app versus single-page application</title>
+  <desc id="desc">Top panel, multi-page app: clicking Orders sends GET /orders, the server returns a full new HTML page, and the browser throws the old page away and redraws everything. Bottom panel, single-page application: on the first visit the browser gets index.html and app.js once. Later, clicking Orders makes the JavaScript fetch /api/orders, the server returns JSON data only, and the app replaces just the content area while the header and menu stay. history.pushState changes the address bar to /orders without a reload.</desc>
+
+  <!-- Shared styles follow the neighbouring cs/ diagrams (Arial, grey panels, blue/green semantic colours). -->
+  <defs>
+    <style>
+      .title { font: 700 28px Arial, Helvetica, sans-serif; fill: #202124; }
+      .section { font: 700 21px Arial, Helvetica, sans-serif; fill: #202124; }
+      .label { font: 700 19px Arial, Helvetica, sans-serif; fill: #202124; }
+      .body { font: 400 17px Arial, Helvetica, sans-serif; fill: #3c4043; }
+      .small { font: 600 15px Arial, Helvetica, sans-serif; fill: #5f6368; }
+      .mono { font: 400 16px Consolas, Menlo, monospace; fill: #3c4043; }
+      .ask { font: 700 15px Arial, Helvetica, sans-serif; fill: #1a4f8f; }
+      .reply { font: 700 15px Arial, Helvetica, sans-serif; fill: #0d652d; }
+      .heavy { font: 700 15px Arial, Helvetica, sans-serif; fill: #a50e0e; }
+    </style>
+  </defs>
+
+  <!-- Background and lesson statement. -->
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <text class="title" x="600" y="48" text-anchor="middle">Multi-page app vs single-page application (SPA)</text>
+  <text class="body" x="600" y="82" text-anchor="middle">The user clicks “Orders” in both apps. Watch what the server sends back and what the browser redraws.</text>
+
+  <!-- Panel 1: multi-page app, the whole page is replaced on every click. -->
+  <rect x="30" y="105" width="1140" height="380" rx="12" fill="#f8f9fa" stroke="#9aa0a6" stroke-width="2"/>
+  <text class="section" x="60" y="140">Multi-page app: every click loads a whole new page</text>
+  <!-- Browser window; arrow tips meet its right edge at x=490. -->
+  <rect x="70" y="160" width="420" height="300" rx="10" fill="#ffffff" stroke="#356eb3" stroke-width="2"/>
+  <rect x="85" y="172" width="390" height="34" rx="6" fill="#e8f0fe"/>
+  <text class="mono" x="100" y="195">app.example.com/orders</text>
+  <rect x="85" y="220" width="390" height="226" rx="6" fill="#fce8e6" stroke="#c5221f" stroke-width="2" stroke-dasharray="8 5"/>
+  <text class="label" x="280" y="300" text-anchor="middle">Whole page replaced</text>
+  <text class="body" x="280" y="330" text-anchor="middle">header, menu, and orders</text>
+  <text class="body" x="280" y="354" text-anchor="middle">are all thrown away</text>
+  <text class="body" x="280" y="378" text-anchor="middle">and drawn again</text>
+  <!-- Server box; arrow tips meet its left edge at x=850. -->
+  <rect x="850" y="160" width="290" height="300" rx="10" fill="#f1f3f4" stroke="#5f6368" stroke-width="2"/>
+  <text class="label" x="995" y="290" text-anchor="middle">Server</text>
+  <text class="body" x="995" y="320" text-anchor="middle">builds the full HTML</text>
+  <text class="body" x="995" y="344" text-anchor="middle">for each page</text>
+  <!-- Request and reply arrows. -->
+  <text class="ask" x="670" y="256" text-anchor="middle">click: GET /orders</text>
+  <line class="arrow-shaft" data-connector="true" x1="490" y1="270" x2="832" y2="270" stroke="#356eb3" stroke-width="3"/>
+  <polygon points="830,263 848,270 830,277" fill="#356eb3"/>
+  <line class="arrow-shaft" data-connector="true" x1="850" y1="340" x2="508" y2="340" stroke="#c5221f" stroke-width="6"/>
+  <polygon points="512,330 492,340 512,350" fill="#c5221f"/>
+  <text class="heavy" x="670" y="372" text-anchor="middle">a full new HTML page</text>
+
+  <!-- Panel 2: SPA, one page loaded once, then only data travels. -->
+  <rect x="30" y="510" width="1140" height="460" rx="12" fill="#f8f9fa" stroke="#9aa0a6" stroke-width="2"/>
+  <text class="section" x="60" y="545">Single-page app: load the page once, then fetch only data</text>
+  <!-- Browser window; arrow tips meet its right edge at x=490. -->
+  <rect x="70" y="565" width="420" height="385" rx="10" fill="#ffffff" stroke="#356eb3" stroke-width="2"/>
+  <rect x="85" y="577" width="390" height="34" rx="6" fill="#e8f0fe"/>
+  <text class="mono" x="100" y="600">app.example.com/orders</text>
+  <rect x="85" y="623" width="390" height="56" rx="6" fill="#f1f3f4" stroke="#5f6368" stroke-width="2"/>
+  <text class="body" x="280" y="657" text-anchor="middle">Header and menu: stay in place</text>
+  <rect x="85" y="691" width="390" height="140" rx="6" fill="#e6f4ea" stroke="#188038" stroke-width="2"/>
+  <text class="label" x="280" y="745" text-anchor="middle">Order list</text>
+  <text class="body" x="280" y="775" text-anchor="middle">only this part is replaced</text>
+  <text class="body" x="280" y="799" text-anchor="middle">by the app’s JavaScript</text>
+  <text class="small" x="280" y="870" text-anchor="middle">history.pushState() sets the address</text>
+  <text class="small" x="280" y="894" text-anchor="middle">bar to /orders without a reload,</text>
+  <text class="small" x="280" y="918" text-anchor="middle">so Back and Forward still work</text>
+  <!-- Server box; arrow tips meet its left edge at x=850. -->
+  <rect x="850" y="565" width="290" height="385" rx="10" fill="#f1f3f4" stroke="#5f6368" stroke-width="2"/>
+  <text class="label" x="995" y="735" text-anchor="middle">Server</text>
+  <text class="body" x="995" y="765" text-anchor="middle">sends the app once,</text>
+  <text class="body" x="995" y="789" text-anchor="middle">then a JSON API</text>
+  <!-- Exchange 1: first visit only. -->
+  <text class="ask" x="670" y="626" text-anchor="middle">1. first visit: GET /</text>
+  <line class="arrow-shaft" data-connector="true" x1="490" y1="640" x2="832" y2="640" stroke="#356eb3" stroke-width="3"/>
+  <polygon points="830,633 848,640 830,647" fill="#356eb3"/>
+  <line class="arrow-shaft" data-connector="true" x1="850" y1="684" x2="508" y2="684" stroke="#5f6368" stroke-width="6"/>
+  <polygon points="512,674 492,684 512,694" fill="#5f6368"/>
+  <text class="small" x="670" y="714" text-anchor="middle">index.html + app.js (once)</text>
+  <!-- Exchange 2: every later click. -->
+  <text class="ask" x="670" y="786" text-anchor="middle">2. click: fetch /api/orders</text>
+  <line class="arrow-shaft" data-connector="true" x1="490" y1="800" x2="832" y2="800" stroke="#356eb3" stroke-width="3"/>
+  <polygon points="830,793 848,800 830,807" fill="#356eb3"/>
+  <line class="arrow-shaft" data-connector="true" x1="850" y1="844" x2="510" y2="844" stroke="#188038" stroke-width="2"/>
+  <polygon points="510,837 492,844 510,851" fill="#188038"/>
+  <text class="reply" x="670" y="874" text-anchor="middle">JSON data only</text>
+  <text class="mono" x="670" y="900" text-anchor="middle">[{"id": 42, ...}]</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpkMTE1YjUxMi1kMjk2LTQ4ZmQtYmU3OC02NzFmMDc4YTA2NGEAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaHWWdpRl92kByLVfBB4MeGkAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo3OGNiZWQ2ZC1iYzkzLTQyYmUtYjY5MC0yNGIyNTMzOTc5Y2ZscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoHqinac7MdR5fa33psOXJ+gAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggNAdNXdE14+LkgxdonMbmA4OotAhx0mi1O6Lf7gjiMM6kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaEG5EfXIqMLFZpA+qbQL+9gAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIIazKDNZGyx9A/9rVW4q1cymRxW8A79b9YXUxGQ27qfwZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GRxRZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmQxMTViNTEyLWQyOTYtNDhmZC1iZTc4LTY3MWYwNzhhMDY0YS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjQxZWY3ODBlLTM4MGUtNDE1OC1hNzY1LTA0MWNkNDE4MjVhOHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCA0B01d0TXj4uSDF2icxuYDg6i0CHHSaLU7ot/uCOIwzqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg7irULQXzUxtljqFr1Ry9iyG89O2Fa+Ejn5tjOakGX/2iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggx0J7A76P9WCyVurAE2TAD5RcyzX4q0Jg3T7B3pFThQd0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQBJRo2gmIv3vEJvjTahkD/RZOmvsiq1rsuGL7lktTsGYlVnaQB+TLX+bVOOqWpqDzComGj0tWQFBGYLG+iBMOEg=</c2pa:manifest></metadata></svg>

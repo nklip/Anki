@@ -31,6 +31,7 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
  * [Non-functional requirements and how to test them](./Non-functional%20requirements%20and%20how%20to%20test%20them/Readme.md) - functional versus quality requirements, measurable targets, testing methods, and production examples
  * [p50 vs p95](./p50%20vs%20p95/Readme.md) - typical and slow-tail request latency, percentile cutoffs, and automatic measurement with k6 and Prometheus
  * [Primary Key vs Candidate Key](./Primary%20Key%20vs%20Candidate%20Key/Readme.md) - unique and minimal column sets, superkeys and alternate keys, and how PostgreSQL declares each key
+ * [Protocols. DNS](./Protocols.%20DNS/Readme.md) - how a recursive resolver walks root, TLD, and authoritative name servers to turn a name into an IP address, common record types, and why TTL caching delays changes
  * [Protocols. FTP](./Protocols.%20FTP/Readme.md) - separate control and data connections, active/passive modes, and encryption
  * [Protocols. HTTP](./Protocols.%20HTTP/Readme.md) - requests, responses, status codes, statelessness, HTTPS, and protocol versions
  * [Protocols. HTTPS](./Protocols.%20HTTPS/Readme.md) - TLS handshakes, public/private and traffic keys, encrypted HTTP, and visible metadata
@@ -45,6 +46,7 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
  * [RBAC vs ABAC vs ReBAC](./RBAC%20vs%20ABAC%20vs%20ReBAC/Readme.md) - three ways to authorize a request, by roles, attributes, or relationships, with Spring, AWS IAM, and Google Zanzibar examples
  * [Redirection in Linux](./Redirection%20in%20Linux/Readme.md) - standard input, output, and error, with shell examples for reading, saving, and appending text
  * [REST naming convention](./REST%20naming%20convention/Readme.md) - how to name resources, collections, and actions in an HTTP API
+ * [Single Page Application](./Single%20Page%20Application/Readme.md) - one page loaded once, JSON fetched on each click, History API routing, the index.html fallback for refreshes, and the SEO trade-off
  * [SOLID](./SOLID/Readme.md) - the five design principles, the problem each one solves, and how to spot a violation
  * [STAR](./STAR/Readme.md) - the situation, task, action, and result structure for behavioural interview answers
  * [Star Schema](./Star%20Schema/Readme.md) - fact and dimension tables, row grain, analytical queries, and the snowflake alternative
