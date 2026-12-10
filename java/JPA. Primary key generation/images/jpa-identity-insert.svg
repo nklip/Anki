@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1016" viewBox="0 0 1400 1016" role="img" aria-labelledby="diagram-title diagram-description" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="diagram-title">IDENTITY: each pod learns a book's ID only from its own INSERT</title>
+  <desc id="diagram-description">Read this sequence diagram from top to bottom. Two Java microservice pods, M1 and M2, use GenerationType.IDENTITY against one PostgreSQL book table whose id column is GENERATED ALWAYS AS IDENTITY, with hibernate.jdbc.batch_size set to 50. M1 inserts Dune and the database returns generated id 1. M2 inserts Foundation and receives id 2. M1 inserts Emma and receives id 3. No ID exists before its row, so each persist call sends its INSERT at once and Hibernate cannot batch these inserts.</desc>
+
+  <!-- Shared visual system: blue and purple identify the pods; orange identifies the shared database object; green identifies a known ID. -->
+  <defs>
+    <style>
+      .heading { font-family: Inter, Arial, sans-serif; font-weight: 700; fill: #17212b; }
+      .body { font-family: Inter, Arial, sans-serif; fill: #2f3a45; }
+      .muted { font-family: Inter, Arial, sans-serif; fill: #596673; }
+      .mono { font-family: "SFMono-Regular", Consolas, monospace; fill: #23303d; }
+      .light { font-family: Inter, Arial, sans-serif; font-weight: 700; fill: #ffffff; }
+    </style>
+  </defs>
+
+  <rect id="background" width="1400" height="1016" fill="#ffffff"/>
+  <text x="700" y="45" text-anchor="middle" class="heading" font-size="31">IDENTITY: the ID comes back from the INSERT</text>
+  <text x="700" y="78" text-anchor="middle" class="muted" font-size="18">No pool and no ID before the row exists · Read from top to bottom</text>
+  <rect x="36" y="101" width="1328" height="43" rx="9" fill="#fff7ef" stroke="#b56032" stroke-width="1.5"/>
+  <text x="700" y="129" text-anchor="middle" class="body" font-size="17">Both pods: strategy = IDENTITY · book.id BIGINT GENERATED ALWAYS AS IDENTITY · hibernate.jdbc.batch_size = 50</text>
+
+  <!-- Three participant headers start the vertical lifelines. -->
+  <g id="participants">
+    <rect x="110" y="168" width="300" height="67" rx="10" fill="#356da8"/>
+    <text x="260" y="196" text-anchor="middle" class="light" font-size="21">M1 · Java microservice</text>
+    <text x="260" y="219" text-anchor="middle" class="light" font-size="15">Pod 1 · Hibernate</text>
+    <rect x="510" y="168" width="380" height="67" rx="10" fill="#b56032"/>
+    <text x="700" y="196" text-anchor="middle" class="light" font-size="21">Shared book table</text>
+    <text x="700" y="219" text-anchor="middle" class="light" font-size="15">PostgreSQL · identity column id</text>
+    <rect x="990" y="168" width="300" height="67" rx="10" fill="#7651a5"/>
+    <text x="1140" y="196" text-anchor="middle" class="light" font-size="21">M2 · Java microservice</text>
+    <text x="1140" y="219" text-anchor="middle" class="light" font-size="15">Pod 2 · Hibernate</text>
+    <path id="m1-lifeline" d="M260 235V880" fill="none" stroke="#9aa6b2" stroke-width="2" stroke-dasharray="7 7"/>
+    <path id="table-lifeline" d="M700 235V880" fill="none" stroke="#9aa6b2" stroke-width="2" stroke-dasharray="7 7"/>
+    <path id="m2-lifeline" d="M1140 235V880" fill="none" stroke="#9aa6b2" stroke-width="2" stroke-dasharray="7 7"/>
+  </g>
+
+  <g id="time-direction">
+    <text x="60" y="254" text-anchor="middle" class="muted" font-size="14">TIME</text>
+    <path id="time-arrow-shaft" data-connector="true" d="M60 270V847" fill="none" stroke="#9aa6b2" stroke-width="2.5"/>
+    <polygon points="52,846 60,860 68,846" fill="#9aa6b2"/>
+  </g>
+
+  <!-- First INSERT: M1 has no ID until the database answers. -->
+  <g id="m1-first-insert">
+    <text x="480" y="268" text-anchor="middle" class="mono" font-size="16">1 · INSERT book ('Dune')</text>
+    <path id="m1-insert-1-shaft" data-connector="true" d="M264 283H681" fill="none" stroke="#356da8" stroke-width="3"/>
+    <polygon points="680,275 695,283 680,291" fill="#356da8"/>
+    <text x="480" y="321" text-anchor="middle" class="body" font-size="18">row written · returns id = 1</text>
+    <path id="m1-reply-1-shaft" data-connector="true" d="M696 336H279" fill="none" stroke="#356da8" stroke-width="3" stroke-dasharray="8 5"/>
+    <path id="m1-reply-1-join" data-connector="true" d="M292 336H279" fill="none" stroke="#356da8" stroke-width="3"/>
+    <polygon points="280,328 265,336 280,344" fill="#356da8"/>
+    <rect id="m1-known-1" x="110" y="359" width="300" height="83" rx="10" fill="#edf8f0" stroke="#43804c" stroke-width="2"/>
+    <text x="260" y="389" text-anchor="middle" class="heading" font-size="17">Only now M1 knows the ID</text>
+    <text x="260" y="421" text-anchor="middle" class="mono" font-size="22">Dune: id = 1</text>
+    <rect id="table-after-1" x="558" y="368" width="284" height="65" rx="9" fill="#fff7ef" stroke="#b56032" stroke-width="1.5"/>
+    <text x="700" y="394" text-anchor="middle" class="body" font-size="16">Row 1 exists</text>
+    <text x="700" y="418" text-anchor="middle" class="mono" font-size="18">next identity = 2</text>
+  </g>
+
+  <!-- Second INSERT: M2 does not wait for M1, but it also gets its ID only from its own INSERT. -->
+  <g id="m2-insert">
+    <text x="920" y="479" text-anchor="middle" class="mono" font-size="16">2 · INSERT book ('Foundation')</text>
+    <path id="m2-insert-shaft" data-connector="true" d="M1136 494H719" fill="none" stroke="#7651a5" stroke-width="3"/>
+    <polygon points="720,486 705,494 720,502" fill="#7651a5"/>
+    <text x="920" y="532" text-anchor="middle" class="body" font-size="18">row written · returns id = 2</text>
+    <path id="m2-reply-shaft" data-connector="true" d="M704 547H1121" fill="none" stroke="#7651a5" stroke-width="3" stroke-dasharray="8 5"/>
+    <path id="m2-reply-join" data-connector="true" d="M1108 547H1121" fill="none" stroke="#7651a5" stroke-width="3"/>
+    <polygon points="1120,539 1135,547 1120,555" fill="#7651a5"/>
+    <rect id="m2-known" x="990" y="570" width="300" height="83" rx="10" fill="#edf8f0" stroke="#43804c" stroke-width="2"/>
+    <text x="1140" y="600" text-anchor="middle" class="heading" font-size="17">Only now M2 knows the ID</text>
+    <text x="1140" y="632" text-anchor="middle" class="mono" font-size="22">Foundation: id = 2</text>
+    <rect id="table-after-2" x="558" y="579" width="284" height="65" rx="9" fill="#fff7ef" stroke="#b56032" stroke-width="1.5"/>
+    <text x="700" y="605" text-anchor="middle" class="body" font-size="16">Row 2 exists</text>
+    <text x="700" y="629" text-anchor="middle" class="mono" font-size="18">next identity = 3</text>
+  </g>
+
+  <!-- Third INSERT: M1's next book needs another full round trip; nothing was reserved in advance. -->
+  <g id="m1-second-insert">
+    <text x="480" y="690" text-anchor="middle" class="mono" font-size="16">3 · INSERT book ('Emma')</text>
+    <path id="m1-insert-3-shaft" data-connector="true" d="M264 705H681" fill="none" stroke="#356da8" stroke-width="3"/>
+    <polygon points="680,697 695,705 680,713" fill="#356da8"/>
+    <text x="480" y="743" text-anchor="middle" class="body" font-size="18">row written · returns id = 3</text>
+    <path id="m1-reply-3-shaft" data-connector="true" d="M696 758H279" fill="none" stroke="#356da8" stroke-width="3" stroke-dasharray="8 5"/>
+    <path id="m1-reply-3-join" data-connector="true" d="M292 758H279" fill="none" stroke="#356da8" stroke-width="3"/>
+    <polygon points="280,750 265,758 280,766" fill="#356da8"/>
+    <rect id="m1-known-3" x="110" y="781" width="300" height="83" rx="10" fill="#edf8f0" stroke="#43804c" stroke-width="2"/>
+    <text x="260" y="811" text-anchor="middle" class="heading" font-size="17">Another book, another trip</text>
+    <text x="260" y="843" text-anchor="middle" class="mono" font-size="22">Emma: id = 3</text>
+    <rect id="table-after-3" x="558" y="790" width="284" height="65" rx="9" fill="#fff7ef" stroke="#b56032" stroke-width="1.5"/>
+    <text x="700" y="816" text-anchor="middle" class="body" font-size="16">Row 3 exists</text>
+    <text x="700" y="840" text-anchor="middle" class="mono" font-size="18">next identity = 4</text>
+  </g>
+
+  <g id="takeaway">
+    <rect x="36" y="905" width="1328" height="80" rx="11" fill="#f7f9fb" stroke="#b8c2cc" stroke-width="1.5"/>
+    <text x="700" y="936" text-anchor="middle" class="heading" font-size="19">Each persist() sends its INSERT at once: one round trip per book, no batching.</text>
+    <text x="700" y="965" text-anchor="middle" class="body" font-size="17">batch_size = 50 is ignored here. Compare SEQUENCE, where IDs are reserved before any INSERT.</text>
+  </g>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpkOGQ3Yzc0MC1lM2RhLTQ5OGMtYjJjZC02NzRiOWJiM2FmODAAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaO08D0TFPsOowp3vO99XRXUAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDoxNzQ2ZTczYS1mNGViLTRhZjItYjU1NC1iZjJkYThhMTQ5ZTVscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoXf2D8x0vIE99sMTLREuhzwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggwmTOV87eGZjkQ/9G55OU8ZB9jHB5wpZGkU9H4QeeKU+kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaLSF8urUA105wBBcLEKYZn0AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIEFpyhMkSiLx1dMoM0LA+Mm//rlJpja9921xYnGDWTd1ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSH3Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmQ4ZDdjNzQwLWUzZGEtNDk4Yy1iMmNkLTY3NGI5YmIzYWY4MC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjdhNDZjZjQ3LTBjZTgtNDBhNS1iZGY2LWY0NmVjNzI0MDQxNnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDCZM5Xzt4ZmORD/0bnk5TxkH2McHnClkaRT0fhB54pT6JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggNXjsHHFyfj3SciCijpPb27CmA/eSErg9K6uDSxkVzDGiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggt3AEp79LDEu+Ppe1ShP3gwYrmYaoMhPSLBPD7qb0hKx0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQIob6/E4RrAKns6f1wcyyo6SzibdLwaQFgS2qJ46mUezzEz/HxMH9SyeCCBLqEnee/gKEczmNQAiSr1q6foNRz8=</c2pa:manifest></metadata></svg>

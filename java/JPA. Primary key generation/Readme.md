@@ -70,6 +70,10 @@ private Long id;
 
 The ID does not exist until the row does. So `persist(book)` must run the `INSERT` immediately and read the generated key back: a **post-insert** generator.
 
+Read the diagram top to bottom. M1 inserts *Dune* and only then gets back `1`. M2 inserts *Foundation* and gets `2`. M1's next book, *Emma*, needs another full round trip for `3`. Nothing is reserved in advance, unlike the `SEQUENCE` pools in section 3.
+
+![jpa-identity-insert.svg](images/jpa-identity-insert.svg)
+
 **What you observe:** Hibernate disables JDBC insert batching for these entities. The nightly import sends **1,000 separate `INSERT` statements**, one round trip each, even with `hibernate.jdbc.batch_size=50`.
 
 That cost is small when a transaction creates one row, such as one support ticket per request: there was nothing to batch anyway. `IDENTITY` still works for many rows per transaction; it just does not batch them. It is a fine choice for an existing schema built on auto-increment columns.
