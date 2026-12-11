@@ -1,101 +1,83 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="942" viewBox="0 0 960 942" role="img" aria-labelledby="title desc">
-  <title id="title">Deployments manage ReplicaSets; ReplicaSets maintain Pods</title>
-  <desc id="desc">A browser reaches a Gateway-controller-managed proxy. Host and path rules route /users to users-service and Users Pods, or /orders to orders-service and Orders Pods. Each application has a separate Deployment that creates and scales a ReplicaSet. Each ReplicaSet creates and removes Pods to maintain its desired count. One active ReplicaSet per application is shown; old and new ReplicaSets can coexist during a rollout. Solid arrows are logical request routing, and dashed arrows are configuration or resource management. Deployments and ReplicaSets are outside the request path.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="942" viewBox="0 0 960 942" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">Where a Deployment works in the cluster</title>
+  <desc id="desc">Mid-rollout of the checkout Deployment from v1.4 to v1.5. In the control plane, the API server and etcd store the Deployment, the Deployment and ReplicaSet controllers in the controller manager scale ReplicaSet v1.4 down to 2 Pods and ReplicaSet v1.5 up to 2 Pods, and the scheduler places new Pods. On worker node 1 the kubelet runs checkout-a (v1.4, ready) and checkout-d (v1.5, ready); on node 2 it runs checkout-b (v1.4, ready) and checkout-e (v1.5, starting). Only Pods run on nodes.</desc>
   <!-- Shared typography and colors match the existing Kubernetes diagrams. -->
   <defs>
     <style>
       text { font-family: Arial, Helvetica, sans-serif; fill: #18324b; }
       .title { font-size: 28px; font-weight: 700; }
       .subtitle { font-size: 18px; fill: #52677b; }
-      .heading { font-size: 21px; font-weight: 700; }
+      .heading { font-size: 20px; font-weight: 700; }
+      .section { font-size: 20px; font-weight: 700; fill: #365366; }
       .body { font-size: 18px; }
       .small { font-size: 16px; fill: #52677b; }
       .connector { fill: none; stroke: #52677b; stroke-width: 2.5; stroke-linejoin: round; }
       .management { fill: none; stroke: #8066a5; stroke-width: 2.5; stroke-dasharray: 7 5; }
     </style>
   </defs>
-  <!-- Canvas and lesson; preserve the distinction between traffic and Pod management. -->
-  <rect width="960" height="942" fill="#ffffff"/>
-  <text x="32" y="43" class="title" text-anchor="start">Deployments manage ReplicaSets; ReplicaSets maintain Pods</text>
-  <text x="32" y="75" class="subtitle" text-anchor="start">Gateway API example: request routing and workload management.</text>
-  <!-- Configuration stays beside the traffic path; the controller applies these declarations. -->
-  <rect id="routing-configuration" x="32" y="108" width="364" height="202" rx="12" fill="#faf5ff" stroke="#bda7d6" stroke-width="1.5"/>
-  <text x="52" y="140" class="heading" text-anchor="start">Gateway API configuration</text>
-  <text x="52" y="177" class="body" text-anchor="start">GatewayClass: selects controller</text>
-  <text x="52" y="212" class="body" text-anchor="start">Gateway: listener on port 443</text>
-  <text x="52" y="247" class="body" text-anchor="start">HTTPRoute: host and path rules</text>
-  <text x="52" y="285" class="small" text-anchor="start">Routes attach to the Gateway.</text>
-  <rect id="browser" x="510" y="108" width="418" height="70" rx="12" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.5"/>
-  <text x="719" y="137" class="heading" text-anchor="middle">Browser</text>
-  <text x="719" y="164" class="body" text-anchor="middle">example.com</text>
-  <rect id="routing-proxy" x="510" y="234" width="418" height="76" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.5"/>
-  <text x="719" y="265" class="heading" text-anchor="middle">Proxy / load balancer</text>
-  <text x="719" y="293" class="body" text-anchor="middle">Configured by Gateway controller</text>
-  <!-- Manual arrow shafts end inside triangle bases; noses touch only target borders. -->
-  <path id="incoming-request-shaft" class="connector" data-connector="true" d="M719 178 L719 226"/>
-  <polygon id="incoming-request-head" points="719,234 713,224 725,224" fill="#52677b"/>
-  <path id="apply-configuration-shaft" class="management" stroke-dashoffset="8" data-connector="true" d="M396 272 L502 272"/>
-  <polygon id="apply-configuration-head" points="510,272 500,266 500,278" fill="#8066a5"/>
-  <text x="453" y="250" class="small" text-anchor="middle">configures</text>
-  <!-- Solid routing branches; path labels stay beside the shafts and below the fork. -->
-  <path id="route-fork-shaft" class="connector" data-connector="true" d="M719 310 L719 340 L240 340"/>
-  <path id="users-route-shaft" class="connector" data-connector="true" d="M240 340 L240 374"/>
-  <polygon id="users-route-head" points="240,382 234,372 246,372" fill="#52677b"/>
-  <path id="orders-route-shaft" class="connector" data-connector="true" d="M719 340 L719 374"/>
-  <polygon id="orders-route-head" points="719,382 713,372 725,372" fill="#52677b"/>
-  <text x="216" y="367" class="body" text-anchor="end">/users</text>
-  <text x="743" y="367" class="body" text-anchor="start">/orders</text>
-  <!-- Users traffic ends at application Pods; the Deployment is a separate management resource. -->
-  <rect id="users-service" x="64" y="382" width="352" height="74" rx="12" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.5"/>
-  <text x="240" y="413" class="heading" text-anchor="middle">users-service</text>
-  <text x="240" y="440" class="body" text-anchor="middle">Service</text>
-  <path id="users-backend-shaft" class="connector" data-connector="true" d="M240 456 L240 492"/>
-  <polygon id="users-backend-head" points="240,500 234,490 246,490" fill="#52677b"/>
-  <rect id="users-pods" x="64" y="500" width="352" height="72" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.5"/>
-  <text x="240" y="530" class="heading" text-anchor="middle">Users Pods</text>
-  <text x="240" y="557" class="body" text-anchor="middle">Run the users application</text>
-  <!-- Explicit ReplicaSet layer: it owns Pods and maintains the requested count. -->
-  <rect id="users-replicaset" x="64" y="644" width="352" height="72" rx="12" fill="#faf5ff" stroke="#bda7d6" stroke-width="1.5"/>
-  <text x="240" y="674" class="heading" text-anchor="middle">users ReplicaSet</text>
-  <text x="240" y="701" class="body" text-anchor="middle">Maintains desired Pod count</text>
-  <path id="users-replicaset-pods-shaft" class="management" data-connector="true" d="M240 644 L240 580"/>
-  <polygon id="users-replicaset-pods-head" points="240,572 234,582 246,582" fill="#8066a5"/>
-  <text x="264" y="602" class="small" text-anchor="start">creates / removes Pods</text>
-  <text x="264" y="626" class="small" text-anchor="start">to maintain replica count</text>
-  <!-- Deployment-to-ReplicaSet management points upward; neither object receives application requests. -->
-  <rect id="users-deployment" x="64" y="788" width="352" height="72" rx="12" fill="#faf5ff" stroke="#bda7d6" stroke-width="1.5"/>
-  <text x="240" y="818" class="heading" text-anchor="middle">users Deployment</text>
-  <text x="240" y="845" class="body" text-anchor="middle">Coordinates replicas and rollouts</text>
-  <path id="users-deployment-replicaset-shaft" class="management" data-connector="true" d="M240 788 L240 724"/>
-  <polygon id="users-deployment-replicaset-head" points="240,716 234,726 246,726" fill="#8066a5"/>
-  <text x="264" y="746" class="small" text-anchor="start">creates / scales</text>
-  <text x="264" y="770" class="small" text-anchor="start">ReplicaSets</text>
-  <!-- Orders traffic ends at application Pods; the Deployment is a separate management resource. -->
-  <rect id="orders-service" x="543" y="382" width="352" height="74" rx="12" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.5"/>
-  <text x="719" y="413" class="heading" text-anchor="middle">orders-service</text>
-  <text x="719" y="440" class="body" text-anchor="middle">Service</text>
-  <path id="orders-backend-shaft" class="connector" data-connector="true" d="M719 456 L719 492"/>
-  <polygon id="orders-backend-head" points="719,500 713,490 725,490" fill="#52677b"/>
-  <rect id="orders-pods" x="543" y="500" width="352" height="72" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.5"/>
-  <text x="719" y="530" class="heading" text-anchor="middle">Orders Pods</text>
-  <text x="719" y="557" class="body" text-anchor="middle">Run the orders application</text>
-  <!-- Explicit ReplicaSet layer: it owns Pods and maintains the requested count. -->
-  <rect id="orders-replicaset" x="543" y="644" width="352" height="72" rx="12" fill="#faf5ff" stroke="#bda7d6" stroke-width="1.5"/>
-  <text x="719" y="674" class="heading" text-anchor="middle">orders ReplicaSet</text>
-  <text x="719" y="701" class="body" text-anchor="middle">Maintains desired Pod count</text>
-  <path id="orders-replicaset-pods-shaft" class="management" data-connector="true" d="M719 644 L719 580"/>
-  <polygon id="orders-replicaset-pods-head" points="719,572 713,582 725,582" fill="#8066a5"/>
-  <text x="743" y="602" class="small" text-anchor="start">creates / removes Pods</text>
-  <text x="743" y="626" class="small" text-anchor="start">to maintain replica count</text>
-  <!-- Deployment-to-ReplicaSet management points upward; neither object receives application requests. -->
-  <rect id="orders-deployment" x="543" y="788" width="352" height="72" rx="12" fill="#faf5ff" stroke="#bda7d6" stroke-width="1.5"/>
-  <text x="719" y="818" class="heading" text-anchor="middle">orders Deployment</text>
-  <text x="719" y="845" class="body" text-anchor="middle">Coordinates replicas and rollouts</text>
-  <path id="orders-deployment-replicaset-shaft" class="management" data-connector="true" d="M719 788 L719 724"/>
-  <polygon id="orders-deployment-replicaset-head" points="719,716 713,726 725,726" fill="#8066a5"/>
-  <text x="743" y="746" class="small" text-anchor="start">creates / scales</text>
-  <text x="743" y="770" class="small" text-anchor="start">ReplicaSets</text>
-  <!-- Visible legend explains both arrow types and the abstraction used for Service forwarding. -->
-  <text x="480" y="896" class="small" text-anchor="middle">Solid: logical request routing. Dashed: configuration or resource management.</text>
-  <text x="480" y="922" class="small" text-anchor="middle">One active ReplicaSet per app is shown; old and new ReplicaSets can coexist during updates.</text>
-</svg>
+  <rect id="background" width="960" height="942" fill="#ffffff" />
+  <!-- Lesson heading. -->
+  <text class="title" x="32" y="43">Where a Deployment works in the cluster</text>
+  <text class="subtitle" x="32" y="75">Mid-rollout of checkout from v1.4 to v1.5 (replicas: 3, maxSurge: 1, maxUnavailable: 0).</text>
+  <!-- Control plane: the Deployment and both ReplicaSets exist only here, as records and controllers. -->
+  <rect id="control-plane" x="32" y="100" width="896" height="290" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="section" x="56" y="128" text-anchor="start">Control plane</text>
+  <rect id="api-etcd" x="52" y="145" width="260" height="95" rx="12" fill="#faf5ff" stroke="#b9a0d6" stroke-width="1.8" />
+  <text class="heading" x="182" y="176" text-anchor="middle">API server + etcd</text>
+  <text class="small" x="182" y="200" text-anchor="middle">store Deployment checkout</text>
+  <text class="small" x="182" y="224" text-anchor="middle">from kubectl apply</text>
+  <rect id="scheduler" x="52" y="265" width="260" height="95" rx="12" fill="#faf5ff" stroke="#b9a0d6" stroke-width="1.8" />
+  <text class="heading" x="182" y="296" text-anchor="middle">Scheduler</text>
+  <text class="small" x="182" y="320" text-anchor="middle">picks a node for</text>
+  <text class="small" x="182" y="344" text-anchor="middle">each new Pod</text>
+  <rect id="controller-manager" x="340" y="145" width="568" height="215" rx="12" fill="#faf5ff" stroke="#b9a0d6" stroke-width="1.8" />
+  <text class="heading" x="624" y="175" text-anchor="middle">Controller manager</text>
+  <text class="body" x="624" y="202" text-anchor="middle">Deployment and ReplicaSet controllers</text>
+  <text class="body" x="624" y="229" text-anchor="middle">move Pods from the old version to the new</text>
+  <rect id="rs-old" x="360" y="255" width="255" height="85" rx="12" fill="#fff7ed" stroke="#e4b78a" stroke-width="1.8" />
+  <text class="heading" x="488" y="292" text-anchor="middle">ReplicaSet v1.4</text>
+  <text class="small" x="488" y="318" text-anchor="middle">scaled down to 2 Pods</text>
+  <rect id="rs-new" x="633" y="255" width="255" height="85" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.8" />
+  <text class="heading" x="760" y="292" text-anchor="middle">ReplicaSet v1.5</text>
+  <text class="small" x="760" y="318" text-anchor="middle">scaled up to 2 Pods</text>
+  <!-- Worker nodes: only Pods run here. Old Pods are orange, new Pods green; text says which. -->
+  <rect id="node1" x="32" y="450" width="438" height="350" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="section" x="52" y="482" text-anchor="start">Worker node 1</text>
+  <rect id="kubelet-node1" x="52" y="500" width="398" height="75" rx="12" fill="#eff6ff" stroke="#6f9be0" stroke-width="1.8" />
+  <text class="heading" x="251" y="532" text-anchor="middle">kubelet</text>
+  <text class="small" x="251" y="558" text-anchor="middle">starts the containers of its Pods</text>
+  <rect id="node2" x="490" y="450" width="438" height="350" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="section" x="510" y="482" text-anchor="start">Worker node 2</text>
+  <rect id="kubelet-node2" x="510" y="500" width="398" height="75" rx="12" fill="#eff6ff" stroke="#6f9be0" stroke-width="1.8" />
+  <text class="heading" x="709" y="532" text-anchor="middle">kubelet</text>
+  <text class="small" x="709" y="558" text-anchor="middle">starts the containers of its Pods</text>
+  <rect id="pod-a" x="52" y="620" width="189" height="140" rx="12" fill="#fff7ed" stroke="#e4b78a" stroke-width="1.8" />
+  <text class="heading" x="146" y="683" text-anchor="middle">checkout-a</text>
+  <text class="small" x="146" y="711" text-anchor="middle">v1.4 · ready</text>
+  <path id="kubelet-pod-a-shaft" class="connector" data-connector="true" d="M146 575 L146 608" />
+  <polygon id="kubelet-pod-a-head" points="146,620 138,606 154,606" fill="#52677b" />
+  <rect id="pod-d" x="261" y="620" width="189" height="140" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.8" />
+  <text class="heading" x="356" y="683" text-anchor="middle">checkout-d</text>
+  <text class="small" x="356" y="711" text-anchor="middle">v1.5 · ready</text>
+  <path id="kubelet-pod-d-shaft" class="connector" data-connector="true" d="M355 575 L355 608" />
+  <polygon id="kubelet-pod-d-head" points="355,620 347,606 363,606" fill="#52677b" />
+  <rect id="pod-b" x="510" y="620" width="189" height="140" rx="12" fill="#fff7ed" stroke="#e4b78a" stroke-width="1.8" />
+  <text class="heading" x="604" y="683" text-anchor="middle">checkout-b</text>
+  <text class="small" x="604" y="711" text-anchor="middle">v1.4 · ready</text>
+  <path id="kubelet-pod-b-shaft" class="connector" data-connector="true" d="M604 575 L604 608" />
+  <polygon id="kubelet-pod-b-head" points="604,620 596,606 612,606" fill="#52677b" />
+  <rect id="pod-e" x="719" y="620" width="189" height="140" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.8" stroke-dasharray="8 6" />
+  <text class="heading" x="814" y="683" text-anchor="middle">checkout-e</text>
+  <text class="small" x="814" y="711" text-anchor="middle">v1.5 · starting</text>
+  <path id="kubelet-pod-e-shaft" class="connector" data-connector="true" d="M813 575 L813 608" />
+  <polygon id="kubelet-pod-e-head" points="813,620 805,606 821,606" fill="#52677b" />
+  <!-- Dashed: each kubelet watches the API server for Pods assigned to its node. -->
+  <path id="assign-1-shaft" class="management" data-connector="true" d="M400 390 L400 488" />
+  <polygon id="assign-1-head" points="400,500 392,486 408,486" fill="#8066a5" />
+  <path id="assign-2-shaft" class="management" data-connector="true" d="M858 390 L858 488" />
+  <polygon id="assign-2-head" points="858,500 850,486 866,486" fill="#8066a5" />
+  <text class="small" x="415" y="432" text-anchor="start">Pods assigned to this node</text>
+  <text class="small" x="480" y="845" text-anchor="middle">4 Pods exist and 3 are ready; old and new versions serve traffic side by side.</text>
+  <text class="small" x="480" y="875" text-anchor="middle">The Deployment and its ReplicaSets are records in the control plane; only Pods run on nodes.</text>
+  <text class="small" x="480" y="905" text-anchor="middle">If node 2 fails, the ReplicaSet controllers recreate its Pods on another node.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo0MDEwZGNhMi0xYmViLTRkOTctOWEwOS02ODM0Y2FiZmM1NWQAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaM+WhZs0gS+s2iT6JkrAXscAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo3MGMyZTY4Mi0xN2UzLTRhN2QtYWIzMS1kMjE1MmJkMmRmMTBscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoO5P2NAtwroeYmcgSG/tggAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggYO2Ac4XPolpcVtUj2Yt8rnpfdw/jHjfXX+pCdDyH62SkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaD9pQjG407dAwpOt+u4ysHkAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIMae2IoR6/8izbmbsSfURcc46CVyen7jg1p0rrHaW+g+ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GR6bZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjQwMTBkY2EyLTFiZWItNGQ5Ny05YTA5LTY4MzRjYWJmYzU1ZC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjA1YTFhYWYzLWRiMGUtNDE1Zi1iZDk4LWQ1NzljOGY1YTAxY3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBg7YBzhc+iWlxW1SPZi3yuel93D+MeN9df6kJ0PIfrZKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggM0O8SGzi2FEbjWbSEl6ttsBnEASmRWhUFRTDeaV82Y+iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggEoNFzD0FcUamLcCrDxwlTIQ3+A1R2NbYM22MdZ/nwJ50Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQA8CZL9/VdWH3xxuhnCtav9iKw9H+fuoyjdyezJvwBpvZ5ICc+EeovlgaBpCbx9uuoYVDTBUIDSahZ2g7Sn7gVI=</c2pa:manifest></metadata></svg>

@@ -114,7 +114,7 @@ resources:
 
 ## 8. HPA
 
-Three Pods usually handle the shop's traffic. A sale fills all three with work. The [Horizontal Pod Autoscaler (HPA)](../Horizontal%20Pod%20Autoscaling/Readme.md) watches measurements and changes the number of copies requested in the Deployment. The ReplicaSet then creates or removes Pods to match.
+Three Pods usually handle the shop's traffic. A sale fills all three with work. The [Horizontal Pod Autoscaler (HPA)](../HPA/Readme.md) watches measurements and changes the number of copies requested in the Deployment. The ReplicaSet then creates or removes Pods to match.
 
 Each Pod requests `500m` of CPU. Suppose the HPA aims for 70% of that request, or `350m` per Pod. During the sale the Pods average `700m` each. That explains the two percentages in the picture. Usage is **140% of the request**, twice the **70% target**, so the simple estimate doubles the desired count from three to six.
 

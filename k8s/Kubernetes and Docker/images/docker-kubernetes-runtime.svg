@@ -1,67 +1,97 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="680" viewBox="0 0 1000 680" role="img" aria-labelledby="title desc">
-  <title id="title">Docker images can run without Docker Engine</title>
-  <desc id="desc">Docker tooling builds and publishes an image to a registry. On a Kubernetes worker node, containerd or CRI-O pulls that image. Kubernetes coordinates Pods through kubelet, which calls the runtime through the Container Runtime Interface. The runtime runs containers inside a Pod. Docker Engine is not needed on this example node.</desc>
-  <!-- Shared visual system: blue for image delivery, purple for coordination, green for execution. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="800" viewBox="0 0 960 800" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">Where Docker and the container runtime sit</title>
+  <desc id="desc">Outside the cluster, Docker on your laptop or in CI builds the image and pushes checkout:2.0 to a registry. Inside the dashed cluster boundary, the control plane's API server, scheduler and controllers decide which node runs each Pod. Two ordinary worker nodes are identical: the kubelet gets its Pods from the control plane and asks containerd, the container runtime, through the Container Runtime Interface (CRI); containerd pulls checkout:2.0 from the registry and starts the container in Pod checkout-1 or checkout-2. No Docker Engine is needed on the nodes, because Kubernetes 1.24 removed dockershim; Docker-built images run unchanged.</desc>
+
+  <!-- Shared typography and colors match the existing Kubernetes diagrams. -->
   <defs>
     <style>
       text { font-family: Arial, Helvetica, sans-serif; fill: #18324b; }
       .title { font-size: 28px; font-weight: 700; }
-      .heading { font-size: 21px; font-weight: 700; }
-      .body { font-size: 18px; }
-      .small { font-size: 16px; fill: #52677b; }
-      .image-connector { fill: none; stroke: #3976a8; stroke-width: 2.5; }
-      .control-connector { fill: none; stroke: #6554a4; stroke-width: 2.5; }
-      .runtime-connector { fill: none; stroke: #438665; stroke-width: 2.5; }
+      .subtitle { font-size: 18px; fill: #52677b; }
+      .heading { font-size: 19px; font-weight: 700; }
+      .section { font-size: 20px; font-weight: 700; fill: #365366; }
+      .body { font-size: 17px; }
+      .mono { font-size: 16px; font-family: Menlo, Consolas, monospace; }
+      .small { font-size: 15px; fill: #52677b; }
+      .connector { fill: none; stroke: #52677b; stroke-width: 2.5; stroke-linejoin: round; }
+      .management { fill: none; stroke: #8066a5; stroke-width: 2.5; stroke-dasharray: 7 5; }
     </style>
   </defs>
-  <!-- Heading states the central compatibility lesson. -->
-  <rect id="canvas" width="1000" height="680" fill="#ffffff"/>
-  <text x="32" y="43" class="title">Docker images can run without Docker Engine</text>
-  <text x="32" y="75" class="body">Build an image, coordinate Pods, and run containers: three different jobs.</text>
-  <!-- Image path: a published artifact is transferred, not an already-running container. -->
-  <rect id="image-delivery" x="28" y="104" width="944" height="158" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
-  <text x="50" y="135" class="heading">Build and publish</text>
-  <rect id="docker-tooling" x="50" y="154" width="250" height="80" rx="10" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.5"/>
-  <text x="175" y="187" class="heading" text-anchor="middle">Docker tooling</text>
-  <text x="175" y="216" class="body" text-anchor="middle">Build image web:v1</text>
-  <rect id="registry" x="680" y="154" width="270" height="80" rx="10" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.5"/>
-  <text x="815" y="187" class="heading" text-anchor="middle">Registry</text>
-  <text x="815" y="216" class="body" text-anchor="middle">Stores image web:v1</text>
-  <path id="publish-image-shaft" class="image-connector" d="M300 194 H672"/>
-  <polygon id="publish-image-head" points="680,194 669,188 669,200" fill="#3976a8"/>
-  <text x="490" y="177" class="small" text-anchor="middle">Publish image</text>
-  <!-- Worker boundary contains kubelet and runtime, but neither Docker tooling nor the registry. -->
-  <rect id="worker-node" x="352" y="310" width="620" height="306" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.5"/>
-  <text x="374" y="343" class="heading">Worker node (one machine)</text>
-  <rect id="kubernetes-control-plane" x="28" y="367" width="280" height="88" rx="10" fill="#f3f0ff" stroke="#ad9cce" stroke-width="1.5"/>
-  <text x="168" y="401" class="heading" text-anchor="middle">Kubernetes control plane</text>
-  <text x="168" y="431" class="body" text-anchor="middle">Coordinates desired Pods</text>
-  <rect id="kubelet" x="376" y="367" width="194" height="88" rx="10" fill="#f3f0ff" stroke="#ad9cce" stroke-width="1.5"/>
-  <text x="473" y="401" class="heading" text-anchor="middle">Kubelet</text>
-  <text x="473" y="431" class="body" text-anchor="middle">Local node agent</text>
-  <rect id="container-runtime" x="680" y="367" width="268" height="88" rx="10" fill="#dcfce7" stroke="#86b89a" stroke-width="1.5"/>
-  <text x="814" y="401" class="heading" text-anchor="middle">Container runtime</text>
-  <text x="814" y="431" class="body" text-anchor="middle">containerd or CRI-O</text>
-  <!-- Control arrows are conceptual coordination; low-level API exchanges are omitted. -->
-  <path id="pod-assignment-shaft" class="control-connector" d="M308 411 H368"/>
-  <polygon id="pod-assignment-head" points="376,411 365,405 365,417" fill="#6554a4"/>
-  <path id="cri-call-shaft" class="control-connector" d="M570 411 H672"/>
-  <polygon id="cri-call-head" points="680,411 669,405 669,417" fill="#6554a4"/>
-  <text x="625" y="394" class="small" text-anchor="middle">CRI calls</text>
-  <!-- Image arrow shows data delivered when the runtime pulls from the registry. -->
-  <path id="pull-image-shaft" class="image-connector" d="M815 234 V359"/>
-  <polygon id="pull-image-head" points="815,367 809,356 821,356" fill="#3976a8"/>
-  <text x="835" y="288" class="small">Pull image</text>
-  <!-- A Pod groups containers; the runtime handles their execution. -->
-  <rect id="pod" x="680" y="512" width="268" height="80" rx="10" fill="#ffffff" stroke="#86b89a" stroke-width="1.5"/>
-  <text x="711" y="559" class="heading">Pod</text>
-  <rect id="container" x="775" y="529" width="151" height="46" rx="7" fill="#dcfce7" stroke="#86b89a"/>
-  <text x="850.5" y="559" class="body" text-anchor="middle">Container</text>
-  <path id="run-container-shaft" class="runtime-connector" d="M815 455 V504"/>
-  <polygon id="run-container-head" points="815,512 809,501 821,501" fill="#438665"/>
-  <text x="835" y="489" class="small">Runs</text>
-  <text x="393" y="536" class="body">Docker Engine is not needed</text>
-  <text x="393" y="562" class="body">on this example node.</text>
-  <!-- Definition and scope note keep the image independently understandable. -->
-  <text x="500" y="649" class="small" text-anchor="middle">CRI = Container Runtime Interface. Arrows show image delivery or control, not application traffic.</text>
-</svg>
+
+  <!-- Canvas. -->
+  <rect id="background" width="960" height="800" fill="#ffffff" />
+  <!-- Lesson heading. -->
+  <text class="title" x="32" y="43">Where Docker and the container runtime sit</text>
+  <text class="subtitle" x="32" y="75">Docker builds the image outside the cluster. On every node, containerd runs it.</text>
+  <!-- Outside the cluster: build with Docker, store in a registry. -->
+  <rect id="docker" x="32" y="100" width="380" height="72" rx="12" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.8" />
+  <text class="heading" x="222" y="130" text-anchor="middle">Your laptop or CI: Docker</text>
+  <text class="mono" x="222" y="156" text-anchor="middle">docker build · docker push</text>
+  <rect id="registry" x="560" y="100" width="364" height="72" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="heading" x="742" y="130" text-anchor="middle">Registry</text>
+  <text class="mono" x="742" y="156" text-anchor="middle">stores checkout:2.0</text>
+  <path id="push-shaft" class="connector" data-connector="true" d="M412 136 L548 136" />
+  <polygon id="push-head" points="560,136 546,128 546,144" fill="#52677b" />
+  <text class="small" x="486" y="126" text-anchor="middle">push</text>
+  <text class="small" x="32" y="200" text-anchor="start">Outside the cluster</text>
+  <!-- Dashed cluster boundary, same style as the other k8s diagrams. -->
+  <rect id="cluster-boundary" x="16" y="210" width="928" height="546" rx="16" fill="#f8fafc" stroke="#52677b" stroke-width="2" stroke-dasharray="10 7" />
+  <text class="section" x="924" y="748" text-anchor="end">Inside the Kubernetes cluster</text>
+  <!-- Control plane: decides which node runs each Pod; no Docker here either. -->
+  <rect id="control-plane" x="36" y="230" width="260" height="490" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="section" x="60" y="258" text-anchor="start">Control plane</text>
+  <rect id="api-server" x="56" y="274" width="220" height="80" rx="12" fill="#faf5ff" stroke="#b9a0d6" stroke-width="1.8" />
+  <text class="heading" x="166" y="308" text-anchor="middle">API server</text>
+  <text class="small" x="166" y="334" text-anchor="middle">stores the Deployment</text>
+  <rect id="scheduler" x="56" y="374" width="220" height="80" rx="12" fill="#faf5ff" stroke="#b9a0d6" stroke-width="1.8" />
+  <text class="heading" x="166" y="408" text-anchor="middle">Scheduler</text>
+  <text class="small" x="166" y="434" text-anchor="middle">picks a node per Pod</text>
+  <rect id="controllers" x="56" y="474" width="220" height="80" rx="12" fill="#faf5ff" stroke="#b9a0d6" stroke-width="1.8" />
+  <text class="heading" x="166" y="508" text-anchor="middle">Controllers</text>
+  <text class="small" x="166" y="534" text-anchor="middle">keep 2 Pods running</text>
+  <!-- Two ordinary worker nodes, identical: kubelet asks containerd over CRI; containerd pulls and runs. -->
+  <rect id="node1" x="320" y="230" width="560" height="230" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="section" x="340" y="258" text-anchor="start">Worker node 1</text>
+  <text class="small" x="860" y="258" text-anchor="end">no Docker Engine needed</text>
+  <rect id="kubelet1" x="340" y="280" width="170" height="70" rx="12" fill="#faf5ff" stroke="#b9a0d6" stroke-width="1.8" />
+  <text class="heading" x="425" y="310" text-anchor="middle">kubelet</text>
+  <text class="small" x="425" y="334" text-anchor="middle">node agent</text>
+  <rect id="runtime1" x="560" y="280" width="300" height="70" rx="12" fill="#eff6ff" stroke="#6f9be0" stroke-width="1.8" />
+  <text class="heading" x="710" y="310" text-anchor="middle">containerd</text>
+  <text class="small" x="710" y="334" text-anchor="middle">container runtime</text>
+  <path id="cri1-shaft" class="connector" data-connector="true" d="M510 315 L548 315" />
+  <polygon id="cri1-head" points="560,315 546,307 546,323" fill="#52677b" />
+  <text class="small" x="535" y="305" text-anchor="middle">CRI</text>
+  <rect id="pod1" x="340" y="386" width="520" height="60" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.8" />
+  <text class="heading" x="600" y="412" text-anchor="middle">Pod checkout-1</text>
+  <text class="small" x="600" y="434" text-anchor="middle">container started from checkout:2.0</text>
+  <path id="runs1-shaft" class="connector" data-connector="true" d="M710 350 L710 374" />
+  <polygon id="runs1-head" points="710,386 702,372 718,372" fill="#52677b" />
+  <path id="cp-kubelet1-shaft" class="management" data-connector="true" d="M296 315 L328 315" />
+  <polygon id="cp-kubelet1-head" points="340,315 326,307 326,323" fill="#8066a5" />
+  <path id="pull1-shaft" class="connector" data-connector="true" d="M905 172 L905 315 L872 315" />
+  <polygon id="pull1-head" points="860,315 874,307 874,323" fill="#52677b" />
+  <rect id="node2" x="320" y="490" width="560" height="230" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="section" x="340" y="518" text-anchor="start">Worker node 2</text>
+  <text class="small" x="860" y="518" text-anchor="end">no Docker Engine needed</text>
+  <rect id="kubelet2" x="340" y="540" width="170" height="70" rx="12" fill="#faf5ff" stroke="#b9a0d6" stroke-width="1.8" />
+  <text class="heading" x="425" y="570" text-anchor="middle">kubelet</text>
+  <text class="small" x="425" y="594" text-anchor="middle">node agent</text>
+  <rect id="runtime2" x="560" y="540" width="300" height="70" rx="12" fill="#eff6ff" stroke="#6f9be0" stroke-width="1.8" />
+  <text class="heading" x="710" y="570" text-anchor="middle">containerd</text>
+  <text class="small" x="710" y="594" text-anchor="middle">container runtime</text>
+  <path id="cri2-shaft" class="connector" data-connector="true" d="M510 575 L548 575" />
+  <polygon id="cri2-head" points="560,575 546,567 546,583" fill="#52677b" />
+  <text class="small" x="535" y="565" text-anchor="middle">CRI</text>
+  <rect id="pod2" x="340" y="646" width="520" height="60" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.8" />
+  <text class="heading" x="600" y="672" text-anchor="middle">Pod checkout-2</text>
+  <text class="small" x="600" y="694" text-anchor="middle">container started from checkout:2.0</text>
+  <path id="runs2-shaft" class="connector" data-connector="true" d="M710 610 L710 634" />
+  <polygon id="runs2-head" points="710,646 702,632 718,632" fill="#52677b" />
+  <path id="cp-kubelet2-shaft" class="management" data-connector="true" d="M296 575 L328 575" />
+  <polygon id="cp-kubelet2-head" points="340,575 326,567 326,583" fill="#8066a5" />
+  <path id="pull2-shaft" class="connector" data-connector="true" d="M905 172 L905 575 L872 575" />
+  <polygon id="pull2-head" points="860,575 874,567 874,583" fill="#52677b" />
+  <text class="small" x="895" y="196" text-anchor="end">pull</text>
+  <text class="small" x="480" y="786" text-anchor="middle">Kubernetes 1.24 removed dockershim, so nodes run containerd or CRI-O. Docker-built images run unchanged.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpkMjk1OTRmMy03MmE5LTQyZDktOTc3MS04ZmEyNjg1MDEzNTEAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaIA2OTQ3Eb02OL5cf69l6cYAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo3MTg1MDVhYS1lMTc0LTQ5ZDktODEzMy0zZWVlOGIxNTg2MDZscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo/V8Fpmc4Rij6lUxVjTMAtwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggMI+sKle8E+6lbxho40NttJrnd9Tbhl9anW7Vvstgs2ikZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaKPt3HxoNjG9AHLs7WbC5EEAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIJnes76w0UfwJjrQpNP2BL3692J6Bcjx+zri+mj6DhFwZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSHwZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmQyOTU5NGYzLTcyYTktNDJkOS05NzcxLThmYTI2ODUwMTM1MS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmNjYzQxYzBjLWE3YjQtNDkxYi1hMzk3LTg5YzRjN2MwNjg3M3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAwj6wqV7wT7qVvGGjjQ220mud31NuGX1qdbtW+y2CzaKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggz2XFCfZgWvVMJcR2ernUi0as37d4n4h+1ZDgoiFRe7+iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggzolU8IU/hYfulNhV9TAwoVcXXP/32SJIi3LHZbIGElt0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQOXappZ8F2sopIDmVn3LBIX1g/ZwZ1J1QEjSXXRoMgZx25E2MNoLAaPyNCJiVJdghfTT1RQxg0VuiErzYLfbG5o=</c2pa:manifest></metadata></svg>

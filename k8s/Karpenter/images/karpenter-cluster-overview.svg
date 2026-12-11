@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="1540" viewBox="0 0 1100 1540" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="1540" viewBox="0 0 1100 1540" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
   <title id="title">Where Karpenter fits in Kubernetes</title>
-  <desc id="desc">The existing worker node runs a Karpenter Pod alongside an application Pod and another system Pod. Each Pod contains containers; the Karpenter Pod contains the container running the Karpenter controller. This installed controller runs outside the core control plane. It observes Pods that the scheduler cannot place through the Kubernetes API and requests suitable machines from a cloud provider. A new machine joins the cluster when its kubelet registers with the API server. The Kubernetes scheduler assigns application Pods to the ready node; its kubelet and container runtime run their containers. Purple arrows show Kubernetes API communication. The lower arrows show a capacity request and its outcome, not application traffic.</desc>
+  <desc id="desc">The scheduler cannot place two checkout Pods, so they are Pending. The existing worker node runs a Karpenter Pod alongside checkout Pods 1 to 3 and a system Pod. Each Pod contains containers; the Karpenter Pod contains the container running the Karpenter controller. This installed controller runs outside the core control plane. It observes Pods that the scheduler cannot place through the Kubernetes API and requests suitable machines from a cloud provider. A new machine joins the cluster when its kubelet registers with the API server. The cluster boundary is dashed; API clients and the cloud provider API are outside it. The Kubernetes scheduler assigns checkout Pods 4 and 5 to the ready new node; its kubelet and container runtime run their containers. Purple arrows show Kubernetes API communication. The lower arrows show a capacity request and its outcome, not application traffic.</desc>
   <!-- Shared palette and typography; matches the Kubernetes cluster overview in the neighboring card. -->
   <defs>
     <style>
@@ -18,8 +18,9 @@
   <!-- Canvas and reading guide. -->
   <rect id="canvas" width="1100" height="1540" fill="#ffffff"/>
   <text x="40" y="44" class="title">Where Karpenter fits in Kubernetes</text>
-  <text x="40" y="76" class="body">Karpenter runs as a Pod and asks the cloud provider for worker-node capacity.</text>
-  <!-- Clients are outside the control-plane group. An admin UI is optional. -->
+  <text x="40" y="76" class="body">Karpenter runs as a Pod inside the cluster and asks the cloud provider, outside it, for new nodes.</text>
+  <!-- Clients are outside the cluster. An admin UI is optional. -->
+  <text x="40" y="238" class="small">Outside the cluster</text>
   <rect id="api-clients" x="290" y="102" width="520" height="140" rx="14" fill="#f1f5f9" stroke="#b6c3d2" stroke-width="1.5"/>
   <text x="550" y="133" class="heading" text-anchor="middle">API clients</text>
   <rect x="314" y="150" width="216" height="68" rx="9" fill="#ffffff" stroke="#b6c3d2"/>
@@ -29,8 +30,8 @@
   <text x="678" y="178" class="heading" text-anchor="middle">CLI: kubectl</text>
   <text x="678" y="202" class="small" text-anchor="middle">Command-line client</text>
   <!-- Cluster membership is distinct from the external provider API below. -->
-  <rect id="cluster-boundary" x="4" y="258" width="1092" height="980" rx="16" fill="#ffffff" stroke="#b6c3d2" stroke-width="1.5"/>
-  <text x="32" y="290" class="section">Kubernetes cluster</text>
+  <rect id="cluster-boundary" x="4" y="258" width="1092" height="980" rx="16" fill="#f8fafc" stroke="#52677b" stroke-width="2" stroke-dasharray="10 7"/>
+  <text x="32" y="290" class="section">Inside the Kubernetes cluster</text>
   <!-- Control-plane boundary contains the API server and its peer components. -->
   <rect id="control-plane" x="160" y="308" width="780" height="355" rx="14" fill="#f3f0ff" stroke="#ad9cce" stroke-width="2"/>
   <text x="186" y="344" class="section">Control plane</text>
@@ -42,7 +43,7 @@
   <text x="306" y="613" class="small" text-anchor="middle">Reconciles state</text>
   <rect id="scheduler" x="458" y="554" width="188" height="78" rx="10" fill="#e5ddfa" stroke="#ad9cce"/>
   <text x="552" y="586" class="heading" text-anchor="middle">Scheduler</text>
-  <text x="552" y="613" class="small" text-anchor="middle">Assigns Pods to nodes</text>
+  <text x="552" y="613" class="small" text-anchor="middle">2 Pods wait: no room</text>
   <rect id="etcd" x="678" y="554" width="236" height="78" rx="10" fill="#e5ddfa" stroke="#ad9cce"/>
   <text x="796" y="586" class="heading" text-anchor="middle">etcd</text>
   <text x="796" y="613" class="small" text-anchor="middle">Stores API server data</text>
@@ -102,7 +103,7 @@
   <path id="worker-1-app-runtime-shaft" class="runtime-connector" d="M427 988 V1010"/>
   <polygon points="427,1018 421,1007 433,1007" fill="#386a7d"/>
   <rect id="worker-1-app-pod" x="346" y="1018" width="162" height="74" rx="10" fill="#fff5e7" stroke="#d8b991"/>
-  <text x="427" y="1044" class="body" text-anchor="middle">App Pod</text>
+  <text x="427" y="1044" class="body" text-anchor="middle">checkout 1–3</text>
   <rect id="worker-1-app-container" x="362" y="1056" width="130" height="24" rx="6" fill="#f3d1a0" stroke="#d8b991"/>
   <text x="427" y="1073" class="small" text-anchor="middle">Container</text>
   <!-- The lower Pod's runtime route uses the right gutter to avoid crossing the upper Pod. -->
@@ -129,13 +130,13 @@
   <path id="worker-2-pod-1-shaft" class="runtime-connector" d="M698 988 V1010"/>
   <polygon points="698,1018 692,1007 704,1007" fill="#386a7d"/>
   <rect id="worker-2-pod-1" x="592" y="1018" width="212" height="168" rx="10" fill="#fff5e7" stroke="#d8b991"/>
-  <text x="698" y="1049" class="heading" text-anchor="middle">App Pod 1</text>
+  <text x="698" y="1049" class="heading" text-anchor="middle">checkout 4</text>
   <rect id="worker-2-pod-1-container-1" x="612" y="1093" width="172" height="43" rx="6" fill="#f3d1a0" stroke="#d8b991"/>
   <text x="698" y="1121" class="body" text-anchor="middle">Container 1</text>
   <path id="worker-2-pod-2-shaft" class="runtime-connector" d="M938 988 V1010"/>
   <polygon points="938,1018 932,1007 944,1007" fill="#386a7d"/>
   <rect id="worker-2-pod-2" x="832" y="1018" width="212" height="168" rx="10" fill="#fff5e7" stroke="#d8b991"/>
-  <text x="938" y="1049" class="heading" text-anchor="middle">App Pod 2</text>
+  <text x="938" y="1049" class="heading" text-anchor="middle">checkout 5</text>
   <rect id="worker-2-pod-2-container-1" x="852" y="1067" width="172" height="43" rx="6" fill="#f3d1a0" stroke="#d8b991"/>
   <text x="938" y="1095" class="body" text-anchor="middle">Container 1</text>
   <rect id="worker-2-pod-2-container-2" x="852" y="1120" width="172" height="43" rx="6" fill="#f3d1a0" stroke="#d8b991"/>
@@ -144,18 +145,18 @@
   <rect id="cloud-provider-api" x="320" y="1300" width="460" height="122" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.5"/>
   <text x="550" y="1335" class="section" text-anchor="middle">Cloud provider API</text>
   <text x="550" y="1366" class="body" text-anchor="middle">Starts the machine that becomes a node</text>
-  <text x="550" y="1396" class="small" text-anchor="middle">For example, Amazon EC2</text>
+  <text x="550" y="1396" class="small" text-anchor="middle">For example, Amazon EC2 · outside the cluster</text>
   <!-- Manual shafts end inside their triangle bases; tips meet the target boundary. -->
   <path id="capacity-request-shaft" d="M282 1186 V1360 H312" fill="none" stroke="#b77928" stroke-width="2.5"/>
   <polygon id="capacity-request-head" points="320,1360 309,1354 309,1366" fill="#b77928"/>
-  <text x="48" y="1272" class="body">Requests a</text>
-  <text x="48" y="1298" class="body">suitable machine</text>
+  <text x="48" y="1272" class="body">Asks for a machine</text>
+  <text x="48" y="1298" class="body">that fits checkout 4, 5</text>
   <path id="machine-launch-shaft" d="M780 1360 H938 V1218" fill="none" stroke="#397f58" stroke-width="2.5"/>
   <polygon id="machine-launch-head" points="938,1210 932,1221 944,1221" fill="#397f58"/>
   <text x="648" y="1264" class="body">Machine starts; kubelet</text>
   <text x="648" y="1290" class="body">registers it with the API.</text>
   <!-- Reading key separates provisioning, scheduling, and execution. -->
-  <text x="550" y="1460" class="body" text-anchor="middle">Karpenter adds nodes. The scheduler assigns Pods. Kubelets run the assigned Pods.</text>
+  <text x="550" y="1460" class="body" text-anchor="middle">Karpenter adds nodes. The scheduler then places checkout 4 and 5 there. Kubelets run them.</text>
   <text x="550" y="1489" class="small" text-anchor="middle">API = application programming interface. Purple lines show Kubernetes API communication.</text>
   <text x="550" y="1516" class="small" text-anchor="middle">* A network plugin may replace kube-proxy. Selected control paths are shown, not application traffic.</text>
-</svg>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYToxNWE1Y2JlMy1mYTFhLTRkMDktOTdkNy0yMjUyYzU3Mzc2Y2UAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaIgRhG4+45f6191reQp5aA4AAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpjMGM0YjUzMC0zNWNjLTQ3NGEtOTBmYS1lMzJhNDFkM2JhNjNscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoZr4uSD+bTp7wBa/sL1EDJgAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggVpoMw68WogTQOBYGkCr8sBLXSa+L7DQb7wWoyN65QzOkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaAoRaOBvCuJc18jDdY35uWAAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIN04/UaX/olUx0CwuEPbDoe+Y9WKUqe/5QFzepTBsTxzZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GTneZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjE1YTVjYmUzLWZhMWEtNGQwOS05N2Q3LTIyNTJjNTczNzZjZS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjZjN2JkOGJhLTBjMGEtNGM5NS1iZGRiLTdjZWVlZDEzMWQxMXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBWmgzDrxaiBNA4FgaQKvywEtdJr4vsNBvvBajI3rlDM6JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggG86jWERuMcHp5YTv9QdWhVfpkqCx7QY62Sk8/0V9+A6iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggH2REvB8XVMH5CXiD9z4ucxfivlsBUT9Vn+dJfUYuIMp0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQDn46nspQHSFSEqM/BpwzsBTq+T1MlbVoHRqPjUox9mnH0c4wUqmG/UAa/GJBmR8hMoz9yZVf0rfQDhOapLioz0=</c2pa:manifest></metadata></svg>

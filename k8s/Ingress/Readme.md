@@ -2,49 +2,55 @@
 
 <sub>[Back to Kubernetes](../Readme.md#content)</sub>
 
-**An Ingress is a Kubernetes object that maps incoming web requests to applications by hostname and path (generally available since Kubernetes 1.19, KEP-1453).**
+**The Ingress API became generally available in Kubernetes 1.19 with KEP-1453.**
 
-Kubernetes retired the community **Ingress NGINX** controller on March 24, 2026. The Ingress application programming interface (API) remains supported, and other compatible controllers can apply the same standard rules.
+An Ingress is a set of web routing rules: "requests for this host and path go to that Service". It lets many apps share one public address. The Ingress object only stores the rules. A separate program, the **Ingress controller**, reads them and does the routing.
 
-For new web routes, Kubernetes recommends **Gateway API** instead of Ingress.
+## A small example
 
-## Overview
+A shop runs two apps, `users` and `orders`. Each already has a [Service](../Services/Readme.md), a stable name in front of its Pods. One Ingress sends both paths of `example.com` to the right Service:
 
-A shop runs two applications in its Kubernetes cluster, one for accounts and one for orders. Both run in **Pods**, the units Kubernetes uses to run containers. Each application has a **Service** with a stable network name. Kubernetes tracks which Pods belong to each Service, so the Ingress rule can keep using the same name when a Pod is replaced.
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: shop
+spec:
+  ingressClassName: traefik      # which controller applies these rules
+  rules:
+    - host: example.com
+      http:
+        paths:
+          - path: /users
+            pathType: Prefix
+            backend: { service: { name: users-service, port: { number: 80 } } }
+          - path: /orders
+            pathType: Prefix
+            backend: { service: { name: orders-service, port: { number: 80 } } }
+```
 
-## One hostname, two paths
+`Prefix` matches whole path segments: `/orders` and `/orders/42` match, `/orders-old` does not.
 
-Customers outside the cluster use the same website for both applications. In `https://example.com/orders`, the **host** is `example.com` and the **path** is `/orders`. The Ingress rule for this host lists two paths.
+## Where it works in the cluster
 
-| Path on `example.com` | Destination Service and port |
-| --- | --- |
-| `/users` | `users-service` on port 80 |
-| `/orders` | `orders-service` on port 80 |
+Two different things are drawn. The **Ingress** itself, the purple box, is only rules stored in the control plane; it does not live on any node or inside any Pod. The **Ingress controller**, the orange boxes, is a proxy program that runs as ordinary Pods. It usually runs several copies spread over the nodes, sometimes one per node, and each copy watches the same rules.
 
-A compatible **Ingress controller** reads the rules and configures a **proxy or load balancer** to receive and forward web requests. In a cloud cluster, this can be the provider's load balancer. Without a controller to apply the rules, saving the Ingress has no effect on traffic.
-
-Suppose `example.com` points to the proxy or load balancer. Follow the solid arrows for `/orders` to the Pod that handles the request. The dashed arrow shows the controller applying the rules.
+Follow a request for `example.com/orders`. The browser reaches a cloud load balancer that owns the public IP, which hands the request to any controller Pod. That Pod matches `/orders` and forwards the request to an orders app Pod behind `orders-service`, on whichever node it runs.
 
 ![ingress-routing.svg](images/ingress-routing.svg)
 
-If the orders rule uses the `Prefix` path type, it matches whole path segments. Both `/orders` and `/orders/42` reach the orders application. The path `/orders-old` has a different first segment, so this rule doesn't match it.
-
-Standard Ingress rules handle Hypertext Transfer Protocol (HTTP) and its encrypted form (HTTPS). For HTTPS, the proxy or load balancer can end the browser's Transport Layer Security (TLS) connection and read the path before forwarding the request.
-
-Ingress and Service are separate kinds of Kubernetes objects. To expose other traffic, such as a direct database connection, use a Service of type `LoadBalancer` or `NodePort`.
+**Without a controller, an Ingress does nothing.** You must choose and install one, or use the one your cloud provides, which configures its own load balancer. For HTTPS, the proxy ends the TLS connection so it can read the path. Ingress covers HTTP and HTTPS only; for other traffic, such as a database port, use a Service of type `LoadBalancer`.
 
 <a id="gateway-api-version"></a>
 
-## The same routes with Gateway API
+## Ingress today and Gateway API
 
-The Ingress API is frozen, meaning it will receive no new features. Kubernetes has no plans to remove it. A `Gateway` defines where traffic arrives, and an attached `HTTPRoute` holds the host and path rules, so different teams can manage the entry point and application routes independently.
+The Ingress API is frozen: still supported, with no plans to remove it, but no new features. The popular **Ingress NGINX** controller was retired on March 24, 2026; other controllers still apply the same rules. For new designs, Kubernetes recommends **Gateway API**, which splits the job in two: a `Gateway` defines where traffic arrives, and an `HTTPRoute` holds the host and path rules, so platform and app teams can own them separately.
 
 <details>
-<summary>Follow the same order request with Gateway API</summary>
+<summary>Follow the same routes with Gateway API</summary>
 
-Here the `Gateway` accepts HTTPS on port 443. For `example.com`, the `HTTPRoute` maps `/users` to `users-service` and `/orders` to `orders-service`. The `GatewayClass` identifies the controller that manages the Gateway. This setup requires the Gateway API Custom Resource Definitions (CRDs), which add these resource types to the cluster, and a compatible controller.
-
-Follow the solid arrows to an orders Pod. The dashed arrows below the Pods show a separate job. Each Deployment uses a ReplicaSet to keep the requested number of application copies running.
+The `GatewayClass` picks the controller, the `Gateway` listens on port 443, and the `HTTPRoute` maps `/users` and `/orders` to the same two Services. Gateway API needs its Custom Resource Definitions (CRDs) installed and a compatible controller.
 
 ![gateway-routing.svg](images/gateway-routing.svg)
 

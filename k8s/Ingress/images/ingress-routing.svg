@@ -1,80 +1,71 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="667" viewBox="0 0 800 667"
-     role="img" aria-labelledby="title desc">
-  <title id="title">Routing a web request with Ingress</title>
-  <desc id="desc">A browser requests either example.com/users or example.com/orders.
-    The Ingress controller configures a proxy or load balancer to route requests for
-    example.com. Its rules map /users to users-service and /orders to orders-service.
-    A Pod running the matching application answers the request.</desc>
-
-  <!-- Use dashed violet for configuration and solid blue for requests. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="840" viewBox="0 0 960 840" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">Where Ingress works in the cluster</title>
+  <desc id="desc">The Ingress object shop is only rules stored in the control plane: /users to users-service and /orders to orders-service. A separate program, the Ingress controller, runs as two Pods, one on each worker node, and both watch those rules. A browser request for example.com/orders reaches a cloud load balancer, which sends it to a controller Pod; that proxy forwards it to the orders app Pod. App Pods do not contain the Ingress.</desc>
+  <!-- Shared typography and colors match the existing Kubernetes diagrams. -->
   <defs>
     <style>
       text { font-family: Arial, Helvetica, sans-serif; fill: #18324b; }
-      .title { font-size: 35px; font-weight: 700; }
-      .heading { font-size: 28px; font-weight: 700; }
-      .body { font-size: 23px; }
-      .config-text { font-size: 23px; fill: #654387; }
-      .request-text { font-size: 23px; fill: #214f82; }
-      .panel { stroke-width: 2; }
-      .traffic { fill: none; stroke: #315e8e; stroke-width: 3; }
-      .config { fill: none; stroke: #76558e; stroke-width: 3; stroke-dasharray: 8 6; }
+      .title { font-size: 28px; font-weight: 700; }
+      .subtitle { font-size: 18px; fill: #52677b; }
+      .heading { font-size: 20px; font-weight: 700; }
+      .section { font-size: 20px; font-weight: 700; fill: #365366; }
+      .body { font-size: 18px; }
+      .small { font-size: 16px; fill: #52677b; }
+      .label { font-size: 16px; font-weight: 700; fill: #365366; }
+      .connector { fill: none; stroke: #52677b; stroke-width: 2.5; stroke-linejoin: round; }
+      .management { fill: none; stroke: #8066a5; stroke-width: 2.5; stroke-dasharray: 7 5; }
     </style>
   </defs>
-
-  <!-- The browser and the rule declaration have separate inputs to the proxy. -->
-  <rect width="800" height="667" fill="#fff"/>
-  <text x="28" y="48" text-anchor="start" class="title">Routing a web request with Ingress</text>
-  <g id="browser">
-    <rect x="28" y="80" width="354" height="158" rx="12" fill="#eff6ff" stroke="#94b3d8" class="panel"/>
-    <text x="50" y="122" text-anchor="start" class="heading">Browser</text>
-    <text x="50" y="157" text-anchor="start" class="body">Sends one request to</text>
-    <text x="50" y="189" text-anchor="start" class="body">example.com/users</text>
-    <text x="50" y="221" text-anchor="start" class="body">or example.com/orders</text>
-  </g>
-  <g id="ingress-rules">
-    <rect x="402" y="80" width="370" height="158" rx="12" fill="#faf5ff" stroke="#b9a2cf" class="panel"/>
-    <text x="424" y="122" text-anchor="start" class="heading">Ingress rules</text>
-    <text x="424" y="157" text-anchor="start" class="body">For the host example.com</text>
-    <text x="424" y="189" text-anchor="start" class="config-text">/users → users-service</text>
-    <text x="424" y="221" text-anchor="start" class="config-text">/orders → orders-service</text>
-  </g>
-
-  <!-- Both tips meet the proxy border. The shafts stop inside their triangle bases. -->
-  <g id="proxy-inputs">
-    <path id="browser-request-shaft" class="traffic" d="M104 239 V333"/>
-    <polygon points="104,343 97,330 111,330" fill="#315e8e"/>
-    <text x="122" y="296" text-anchor="start" class="request-text">Web request</text>
-    <path id="controller-configuration-shaft" class="config" d="M461 239 V333"/>
-    <polygon points="461,343 454,330 468,330" fill="#76558e"/>
-    <text x="480" y="281" text-anchor="start" class="config-text">Ingress controller</text>
-    <text x="480" y="312" text-anchor="start" class="config-text">applies the rules</text>
-  </g>
-  <g id="proxy">
-    <rect x="48" y="344" width="704" height="90" rx="12" fill="#eaf2fc" stroke="#6f95c2" class="panel"/>
-    <text x="400" y="382" text-anchor="middle" class="heading">Proxy / load balancer</text>
-    <text x="400" y="415" text-anchor="middle" class="body">Matches the request’s host and path to one Service.</text>
-  </g>
-
-  <!-- Each branch is an alternative for example.com. Grouping the Service with
-       its Pod avoids implying a mandatory hop through a Service IP address. -->
-  <g id="route-choices">
-    <path id="users-route-shaft" class="traffic" d="M111 435 V513"/>
-    <polygon points="111,523 104,510 118,510" fill="#315e8e"/>
-    <text x="130" y="487" text-anchor="start" class="request-text">Path /users</text>
-    <path id="orders-route-shaft" class="traffic" d="M485 435 V513"/>
-    <polygon points="485,523 478,510 492,510" fill="#315e8e"/>
-    <text x="504" y="487" text-anchor="start" class="request-text">Path /orders</text>
-  </g>
-  <g id="users-backend">
-    <rect x="28" y="524" width="354" height="119" rx="12" fill="#effaf3" stroke="#8db69c" class="panel"/>
-    <text x="50" y="560" text-anchor="start" class="heading">users-service</text>
-    <text x="50" y="596" text-anchor="start" class="body">A Pod running the users app</text>
-    <text x="50" y="626" text-anchor="start" class="body">answers the request.</text>
-  </g>
-  <g id="orders-backend">
-    <rect x="402" y="524" width="370" height="119" rx="12" fill="#effaf3" stroke="#8db69c" class="panel"/>
-    <text x="424" y="560" text-anchor="start" class="heading">orders-service</text>
-    <text x="424" y="596" text-anchor="start" class="body">A Pod running the orders app</text>
-    <text x="424" y="626" text-anchor="start" class="body">answers the request.</text>
-  </g>
-</svg>
+  <rect id="background" width="960" height="840" fill="#ffffff" />
+  <!-- Lesson heading. -->
+  <text class="title" x="32" y="43">Where Ingress works in the cluster</text>
+  <text class="subtitle" x="32" y="75">The Ingress is rules in the control plane; separate controller Pods do the routing.</text>
+  <!-- Outside the cluster: the browser and the cloud load balancer that owns the public IP. -->
+  <rect id="browser" x="32" y="100" width="260" height="80" rx="12" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.8" />
+  <text class="heading" x="162" y="133" text-anchor="middle">Browser</text>
+  <text class="small" x="162" y="161" text-anchor="middle">example.com/orders</text>
+  <rect id="cloud-lb" x="340" y="100" width="300" height="80" rx="12" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.8" />
+  <text class="heading" x="490" y="133" text-anchor="middle">Cloud load balancer</text>
+  <text class="small" x="490" y="161" text-anchor="middle">public IP of example.com</text>
+  <!-- The cluster: the Ingress object (rules) in the control plane; controller Pods and app Pods on nodes. -->
+  <rect id="cluster" x="32" y="215" width="896" height="550" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="section" x="52" y="755" text-anchor="start">Kubernetes cluster</text>
+  <rect id="ingress-rules" x="300" y="235" width="360" height="140" rx="12" fill="#faf5ff" stroke="#b9a0d6" stroke-width="1.8" />
+  <text class="heading" x="480" y="273" text-anchor="middle">Ingress shop = rules only</text>
+  <text class="small" x="480" y="299" text-anchor="middle">stored in the control plane</text>
+  <text class="small" x="480" y="325" text-anchor="middle">/users → users-service</text>
+  <text class="small" x="480" y="351" text-anchor="middle">/orders → orders-service</text>
+  <rect id="node1" x="52" y="400" width="420" height="325" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="section" x="72" y="712" text-anchor="start">Worker node 1</text>
+  <rect id="node2" x="500" y="400" width="408" height="325" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="section" x="520" y="712" text-anchor="start">Worker node 2</text>
+  <rect id="controller-1" x="72" y="450" width="380" height="100" rx="12" fill="#fff4e5" stroke="#d98a3d" stroke-width="1.8" />
+  <text class="heading" x="262" y="493" text-anchor="middle">Ingress controller Pod 1</text>
+  <text class="small" x="262" y="521" text-anchor="middle">a proxy program, replica 1 of 2</text>
+  <rect id="controller-2" x="520" y="450" width="368" height="100" rx="12" fill="#fff4e5" stroke="#d98a3d" stroke-width="1.8" />
+  <text class="heading" x="704" y="493" text-anchor="middle">Ingress controller Pod 2</text>
+  <text class="small" x="704" y="521" text-anchor="middle">a proxy program, replica 2 of 2</text>
+  <rect id="users-pod" x="72" y="590" width="380" height="90" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.8" />
+  <text class="heading" x="262" y="628" text-anchor="middle">users app Pod</text>
+  <text class="small" x="262" y="656" text-anchor="middle">behind users-service</text>
+  <rect id="orders-pod" x="520" y="590" width="368" height="90" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.8" />
+  <text class="heading" x="704" y="628" text-anchor="middle">orders app Pod</text>
+  <text class="small" x="704" y="656" text-anchor="middle">behind orders-service</text>
+  <!-- Dashed: both controller replicas watch the API for the Ingress rules. -->
+  <path id="watch-1-shaft" class="management" data-connector="true" d="M400 375 L400 438" />
+  <polygon id="watch-1-head" points="400,450 392,436 408,436" fill="#8066a5" />
+  <path id="watch-2-shaft" class="management" data-connector="true" d="M560 375 L560 438" />
+  <polygon id="watch-2-head" points="560,450 552,436 568,436" fill="#8066a5" />
+  <text class="small" x="480" y="394" text-anchor="middle">watch</text>
+  <!-- Solid: the load balancer spreads requests over both controller Pods; one /orders request is followed. -->
+  <path id="browser-lb-shaft" class="connector" data-connector="true" d="M292 140 L328 140" />
+  <polygon id="browser-lb-head" points="340,140 326,132 326,148" fill="#52677b" />
+  <path id="lb-controller-1-shaft" class="connector" data-connector="true" d="M380 180 L380 200 L120 200 L120 438" />
+  <polygon id="lb-controller-1-head" points="120,450 112,436 128,436" fill="#52677b" />
+  <path id="lb-controller-2-shaft" class="connector" data-connector="true" d="M600 180 L600 200 L840 200 L840 438" />
+  <polygon id="lb-controller-2-head" points="840,450 832,436 848,436" fill="#52677b" />
+  <path id="to-orders-shaft" class="connector" data-connector="true" d="M452 520 L486 520 L486 635 L508 635" />
+  <polygon id="to-orders-head" points="520,635 506,627 506,643" fill="#52677b" />
+  <text class="small" x="480" y="795" text-anchor="middle">The Ingress is only rules. The controller Pods are a separate program that does the routing.</text>
+  <text class="small" x="480" y="822" text-anchor="middle">They are ordinary Pods, spread over nodes (often one per node), and each reaches app Pods on any node.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpiMzI1NDU4Yy1jZmFkLTRhNmYtYWQyYS01NjJjNTBhMzA4OTUAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaOqlqF8KCJxFy45sSJdj0z8AAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo3OTEzMDUzNy0zYTUxLTQyZjEtOTBiNy01ZmI5YzZjMjgzZjNscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNodwfurASUUm/dzkEk8PsgfAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgg+0EsPARqaBs4vcYWI8CFIhnGICsa8Dsdsj6479G1kQ6kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaNap0zLX8suq62OmgbjHX80AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIIkdI08jHjWobIfrg1AUeWkMMcuqE6hPBhj51QCEOCRWZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GRnmZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmIzMjU0NThjLWNmYWQtNGE2Zi1hZDJhLTU2MmM1MGEzMDg5NS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjE4N2YyNjE1LTRhNTktNDMwNS1iOWMwLTIzODNkZmVhMmFiNHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCD7QSw8BGpoGzi9xhYjwIUiGcYgKxrwOx2yPrjv0bWRDqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggCQsw+JRDDC8GUSCsHF/NuWhec0Vz09KDUPHhUEzKvOOiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggnMC7aWZdWRe/r4PyD8WEC5mlRwsQn8xNtk9gq/VgFGx0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQMVki0arVS8rVBUshwkJnqMc0Gu0CzcexxI7QvXF0fwE9usu9j7NSQn8uMH8Ei7H9830YtKgE/3uvRcKbGjgYGw=</c2pa:manifest></metadata></svg>

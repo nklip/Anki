@@ -2,60 +2,70 @@
 
 <sub>[Back to Kubernetes](../Readme.md#content)</sub>
 
-**Karpenter is an open-source Kubernetes node autoscaler and lifecycle manager.** It provisions suitable nodes when Pods cannot be scheduled, and can remove or replace nodes to reduce cost. A **node** is a machine that runs **Pods**, the units Kubernetes uses to run application containers.
+**Karpenter adds worker nodes to a Kubernetes cluster when Pods have nowhere to run, and removes nodes that are no longer needed.** It is an open-source node autoscaler, most often used on AWS. A **node** is a machine, such as an EC2 instance, that runs Pods.
 
-## Where Karpenter fits
+## The problem it solves
 
-Karpenter runs as an installed controller Pod on an existing node, outside the core **control plane** that manages the cluster. In the overview, follow its connection to the Kubernetes **API (application programming interface)** to observe waiting Pods, then its request to the cloud provider for a new machine. The new node's **kubelet**, its local Pod agent, registers with the API server. The scheduler assigns Pods to ready nodes; kubelets run them through a container runtime.
+Your `checkout` Deployment runs 3 Pods. Traffic grows, and the [Horizontal Pod Autoscaler](../HPA/Readme.md) raises it to 5. The scheduler finds no node with enough free CPU and memory for Pods 4 and 5, so they stay **Pending**. Without Karpenter, someone has to add a machine.
+
+## Where it works in the cluster
+
+Karpenter is not part of the control plane. You install it, and it runs as an ordinary Pod on an existing node. Follow the picture:
+
+1. The scheduler cannot place `checkout` 4 and 5, so they wait as Pending.
+2. The Karpenter Pod watches the API server and sees them.
+3. It asks the cloud provider API, outside the cluster, for a machine that fits their CPU and memory requests.
+4. The machine boots, and its kubelet registers it as a new worker node.
+5. The scheduler places `checkout` 4 and 5 there.
 
 ![karpenter-cluster-overview.svg](images/karpenter-cluster-overview.svg)
 
-## How dynamic provisioning works
-
-A Pod is **unschedulable** when the Kubernetes scheduler cannot assign it to an existing node. For example, no node may have enough available capacity for its declared processor (CPU) and memory **requests**.
-
-Read left to right, then down: Karpenter supplies capacity; the Kubernetes scheduler places Pods on it.
+Karpenter only adds room. The Kubernetes scheduler still decides where each Pod runs. The same steps, short:
 
 ![karpenter-provisioning.svg](images/karpenter-provisioning.svg)
 
-1. Karpenter watches for unschedulable Pods.
-2. It combines their resource requests and placement rules with the allowed node configuration.
-3. It asks a supported cloud provider to launch suitable machines, which join the cluster as nodes.
-4. The Kubernetes scheduler assigns Pods to ready nodes.
+## What you configure
 
-Karpenter sizes capacity from **declared requests**, not directly from live CPU usage. Accurate requests matter.
+```yaml
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: default
+spec:
+  template:
+    spec:
+      requirements:
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["spot", "on-demand"]
+      nodeClassRef:              # how to launch, on AWS
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
+        name: default
+  limits:
+    cpu: "100"                   # at most 100 CPUs in total
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+```
 
-## The three main resources
+- **NodePool:** which machines are allowed, and how many in total.
+- **EC2NodeClass:** AWS launch settings, such as machine image, subnets, and security groups.
+- **NodeClaim:** created by Karpenter, one per node it launches. You only read it.
 
-These are custom Kubernetes objects used to configure and track capacity:
+### Common surprises
 
-| Resource | Purpose |
-| --- | --- |
-| **NodePool** | Rules for allowed nodes, such as zones and machine types, plus resource limits and disruption policy. |
-| **NodeClass** | Provider-specific launch settings. On Amazon Web Services (AWS), `EC2NodeClass` specifies settings such as machine images, subnets, and security groups. A NodePool references it. |
-| **NodeClaim** | Karpenter's request and lifecycle record for one node; tracks launch, registration, and readiness. |
-
-## Example: more Pods need more room
-
-A **Horizontal Pod Autoscaler (HPA)** changes an application's desired replica count based on metrics. Suppose it increases a workload from 3 to 8 Pods. If some new Pods cannot fit, Karpenter can provision nodes for them. **HPA adjusts Pod count; Karpenter adjusts node capacity.**
-
-Cluster Autoscaler grows preconfigured node groups. Karpenter instead provisions individual cloud machines within NodePool constraints, allowing it to choose suitable capacity for the waiting Pods.
-
-## Reducing cost and respecting constraints
-
-**Consolidation** removes nodes whose workloads can fit elsewhere, or replaces nodes with cheaper capacity. It follows the configured consolidation policy and disruption controls; node removal can require evicting and recreating Pods.
-
-Adding nodes cannot solve incompatible rules. If a Pod requires a zone excluded by every NodePool, Karpenter cannot provision a matching node. A pending Pod alone does not guarantee that scaling will fix it.
+- **Requests, not usage.** Karpenter sizes nodes from the CPU and memory requests in the Pod spec, not from live load. Wrong requests mean wrong machines.
+- **Consolidation moves Pods.** To save money, Karpenter removes or replaces underused nodes, which evicts and recreates their Pods. A PodDisruptionBudget limits how many go at once.
+- **Not every Pending Pod can be fixed.** If a Pod needs a zone or machine type that no NodePool allows, Karpenter adds nothing.
+- **Cluster Autoscaler** resizes predefined node groups. Karpenter picks individual machines that fit the waiting Pods.
 
 # Sources
 
-- [Karpenter — Controller placement and cloud-provider integration](https://karpenter.sh/docs/concepts/)
-- [Kubernetes — Cluster components](https://kubernetes.io/docs/concepts/overview/components/)
-- [Kubernetes — Node registration](https://kubernetes.io/docs/concepts/architecture/nodes/#self-registration-of-nodes)
-- [Karpenter — Overview and provisioning flow](https://karpenter.sh/docs/)
+- [Karpenter — Concepts and controller placement](https://karpenter.sh/docs/concepts/)
 - [Karpenter — NodePools](https://karpenter.sh/docs/concepts/nodepools/)
 - [Karpenter — NodeClasses and AWS launch settings](https://karpenter.sh/docs/concepts/nodeclasses/)
 - [Karpenter — NodeClaims](https://karpenter.sh/docs/concepts/nodeclaims/)
-- [Karpenter — Scheduler responsibilities](https://karpenter.sh/docs/faq/#when-using-preferred-scheduling-constraints-karpenter-launches-the-correct-number-of-nodes-at-first-why-do-they-then-sometimes-get-consolidated-immediately)
 - [Karpenter — Consolidation and disruption](https://karpenter.sh/docs/concepts/disruption/)
+- [Kubernetes — Node registration](https://kubernetes.io/docs/concepts/architecture/nodes/#self-registration-of-nodes)
 - [Kubernetes — Node autoscaling, resource requests, and workload autoscaling](https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/)
+- [Kubernetes — Pod disruption budgets](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/)

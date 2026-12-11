@@ -1,80 +1,74 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="792" viewBox="0 0 960 792" role="img" aria-labelledby="title desc">
-  <title id="title">ReplicaSet: keep a requested number of Pods</title>
-  <desc id="desc">A Node is a physical or virtual machine providing CPU and memory. Blue Node boxes contain green Pods; each Pod contains a white container box. A Pod is an application instance with one or more containers, all on the same Node, sharing networking and optionally storage. One container per Pod is drawn here. Read upward from the users Deployment through one active ReplicaSet to three users Pods: two on Node A, one on Node B, and none on Node C. This is one possible placement, not a placement guarantee. Dashed arrows show resource management.</desc>
-  <!-- Match the Deployment diagram's typography, green Pods, blue context, and purple management. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="792" viewBox="0 0 960 792" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">Where a ReplicaSet works in the cluster</title>
+  <desc id="desc">In the control plane, the users Deployment owns the users ReplicaSet (replicas 3, selector app=users). The ReplicaSet controller counts matching Pods and the scheduler places new ones. Node A runs two users Pods, Node B one, and Node C none, which is valid. If Node B fails, the controller counts 2 of 3 and creates a replacement that the scheduler places on Node A or Node C.</desc>
+  <!-- Shared typography and colors match the existing Kubernetes diagrams. -->
   <defs>
     <style>
       text { font-family: Arial, Helvetica, sans-serif; fill: #18324b; }
       .title { font-size: 28px; font-weight: 700; }
       .subtitle { font-size: 18px; fill: #52677b; }
-      .heading { font-size: 21px; font-weight: 700; }
+      .heading { font-size: 20px; font-weight: 700; }
+      .section { font-size: 20px; font-weight: 700; fill: #365366; }
       .body { font-size: 18px; }
       .small { font-size: 16px; fill: #52677b; }
+      .connector { fill: none; stroke: #52677b; stroke-width: 2.5; stroke-linejoin: round; }
       .management { fill: none; stroke: #8066a5; stroke-width: 2.5; stroke-dasharray: 7 5; }
-      .arrow-join { fill: none; stroke: #8066a5; stroke-width: 2.5; }
     </style>
   </defs>
-  <!-- Canvas and lesson; node boxes describe machines, not additional controllers. -->
-  <rect width="960" height="792" fill="#ffffff"/>
-  <text x="32" y="43" class="title" text-anchor="start">ReplicaSet: keep a requested number of Pods</text>
-  <text x="32" y="75" class="subtitle" text-anchor="start">A Node is a physical or virtual machine; it can host many Pods.</text>
-  <!-- Node → Pod → container containment is literal; all three replicas use the same illustrated template. -->
-  <rect id="node-a" x="32" y="110" width="280" height="232" rx="12" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.5"/>
-  <text x="172" y="150" class="heading" text-anchor="middle">Node A</text>
-  <text x="172" y="176" class="small" text-anchor="middle">Machine: CPU + memory</text>
-  <rect id="users-pod-1" x="52" y="194" width="108" height="116" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.5"/>
-  <text x="106" y="222" class="body" text-anchor="middle">Users Pod</text>
-  <rect id="users-container-1" x="62" y="242" width="88" height="48" rx="8" fill="#ffffff" stroke="#86b89a" stroke-width="1.5"/>
-  <text x="106" y="272" class="small" text-anchor="middle">Container</text>
-  <rect id="users-pod-2" x="184" y="194" width="108" height="116" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.5"/>
-  <text x="238" y="222" class="body" text-anchor="middle">Users Pod</text>
-  <rect id="users-container-2" x="194" y="242" width="88" height="48" rx="8" fill="#ffffff" stroke="#86b89a" stroke-width="1.5"/>
-  <text x="238" y="272" class="small" text-anchor="middle">Container</text>
-  <rect id="node-b" x="340" y="110" width="280" height="232" rx="12" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.5"/>
-  <text x="480" y="150" class="heading" text-anchor="middle">Node B</text>
-  <text x="480" y="176" class="small" text-anchor="middle">Machine: CPU + memory</text>
-  <rect id="users-pod-3" x="426" y="194" width="108" height="116" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.5"/>
-  <text x="480" y="222" class="body" text-anchor="middle">Users Pod</text>
-  <rect id="users-container-3" x="436" y="242" width="88" height="48" rx="8" fill="#ffffff" stroke="#86b89a" stroke-width="1.5"/>
-  <text x="480" y="272" class="small" text-anchor="middle">Container</text>
-  <!-- No users Pods are required on Node C; a replica count is not a per-node placement rule. -->
-  <rect id="node-c" x="648" y="110" width="280" height="232" rx="12" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.5"/>
-  <text x="788" y="150" class="heading" text-anchor="middle">Node C</text>
-  <text x="788" y="176" class="small" text-anchor="middle">Machine: CPU + memory</text>
-  <text x="788" y="246" class="body" text-anchor="middle">No users Pods</text>
-  <text x="788" y="274" class="small" text-anchor="middle">Valid for this replica count</text>
-  <!-- Shift management geometry with the taller Pods so every arrow still meets its Pod boundary. -->
-  <g id="workload-management" transform="translate(0,64)">
-  <!-- Shafts intentionally cross node borders to reach the contained Pods; they never cross labels. -->
-  <path id="replicaset-pod-3-shaft" class="management" data-connector="true" d="M480 372 L480 254"/>
-  <path id="replicaset-pod-1-shaft" class="management" data-connector="true" d="M480 314 L106 314 L106 254"/>
-  <path id="replicaset-pod-2-shaft" class="management" data-connector="true" d="M238 314 L238 254"/>
-  <!-- Short solid joins prevent a dash gap at a triangle base; shafts stop inside each head. -->
-  <path id="pod-1-arrow-join" class="arrow-join" data-connector="true" d="M106 262 L106 254"/>
-  <path id="pod-2-arrow-join" class="arrow-join" data-connector="true" d="M238 262 L238 254"/>
-  <path id="pod-3-arrow-join" class="arrow-join" data-connector="true" d="M480 262 L480 254"/>
-  <polygon id="pod-1-head" points="106,246 100,256 112,256" fill="#8066a5"/>
-  <polygon id="pod-2-head" points="238,246 232,256 244,256" fill="#8066a5"/>
-  <polygon id="pod-3-head" points="480,246 474,256 486,256" fill="#8066a5"/>
-  <text x="504" y="338" class="small" text-anchor="start">creates / removes Pods</text>
-  <text x="504" y="362" class="small" text-anchor="start">to maintain the total count</text>
-  <!-- One active ReplicaSet is shown, matching the Deployment card's steady-state example. -->
-  <rect id="users-replicaset" x="304" y="380" width="352" height="76" rx="12" fill="#faf5ff" stroke="#bda7d6" stroke-width="1.5"/>
-  <text x="480" y="411" class="heading" text-anchor="middle">users ReplicaSet</text>
-  <text x="480" y="440" class="body" text-anchor="middle">Desired replicas: 3</text>
-  <path id="replicaset-origin-shaft" class="management" data-connector="true" d="M480 380 L480 372"/>
-  <!-- Deployment management points upward, as in deployment-rollout.svg. -->
-  <rect id="users-deployment" x="304" y="534" width="352" height="76" rx="12" fill="#faf5ff" stroke="#bda7d6" stroke-width="1.5"/>
-  <text x="480" y="565" class="heading" text-anchor="middle">users Deployment</text>
-  <text x="480" y="594" class="body" text-anchor="middle">Coordinates replicas and rollouts</text>
-  <path id="deployment-replicaset-shaft" class="management" data-connector="true" d="M480 534 L480 464"/>
-  <path id="replicaset-arrow-join" class="arrow-join" data-connector="true" d="M480 472 L480 464"/>
-  <polygon id="replicaset-head" points="480,456 474,466 486,466" fill="#8066a5"/>
-  <text x="504" y="490" class="small" text-anchor="start">creates / scales</text>
-  <text x="504" y="514" class="small" text-anchor="start">ReplicaSets</text>
-  <!-- Reading cue and legend make the resource hierarchy explicit without the surrounding card. -->
-  <text x="480" y="648" class="small" text-anchor="middle">Read upward: Deployment → ReplicaSet → Pods. Dashed arrows: resource management.</text>
-  <text x="480" y="676" class="small" text-anchor="middle">Green Pod = application instance with one or more containers; one white container is drawn per Pod.</text>
-  <text x="480" y="704" class="small" text-anchor="middle">A Pod stays on one Node. Its containers share networking and can share storage.</text>
-  </g>
-</svg>
+  <rect id="background" width="960" height="792" fill="#ffffff" />
+  <!-- Lesson heading. -->
+  <text class="title" x="32" y="43">Where a ReplicaSet works in the cluster</text>
+  <text class="subtitle" x="32" y="75">users ReplicaSet wants 3 Pods labelled app=users; the scheduler decides where they run.</text>
+  <!-- Control plane: two records (left) and the two components that act on them (right). -->
+  <rect id="control-plane" x="32" y="100" width="896" height="200" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="section" x="56" y="128" text-anchor="start">Control plane</text>
+  <rect id="deployment" x="52" y="140" width="196" height="130" rx="12" fill="#faf5ff" stroke="#b9a0d6" stroke-width="1.8" />
+  <text class="heading" x="150" y="184" text-anchor="middle">users</text>
+  <text class="heading" x="150" y="212" text-anchor="middle">Deployment</text>
+  <text class="small" x="150" y="240" text-anchor="middle">owns the ReplicaSet</text>
+  <rect id="replicaset" x="272" y="140" width="196" height="130" rx="12" fill="#fff4e5" stroke="#d98a3d" stroke-width="1.8" />
+  <text class="heading" x="370" y="184" text-anchor="middle">users ReplicaSet</text>
+  <text class="body" x="370" y="212" text-anchor="middle">replicas: 3</text>
+  <text class="small" x="370" y="240" text-anchor="middle">selector: app=users</text>
+  <rect id="rs-controller" x="492" y="140" width="196" height="130" rx="12" fill="#fff4e5" stroke="#d98a3d" stroke-width="1.8" />
+  <text class="heading" x="590" y="184" text-anchor="middle">ReplicaSet</text>
+  <text class="heading" x="590" y="212" text-anchor="middle">controller</text>
+  <text class="small" x="590" y="240" text-anchor="middle">3 wanted, 3 found</text>
+  <rect id="scheduler" x="712" y="140" width="196" height="130" rx="12" fill="#faf5ff" stroke="#b9a0d6" stroke-width="1.8" />
+  <text class="heading" x="810" y="184" text-anchor="middle">Scheduler</text>
+  <text class="body" x="810" y="212" text-anchor="middle">places each</text>
+  <text class="small" x="810" y="240" text-anchor="middle">new Pod on a node</text>
+  <path id="owns-shaft" class="management" data-connector="true" d="M248 205 L262 205" />
+  <polygon id="owns-head" points="272,205 260,198 260,212" fill="#8066a5" />
+  <path id="watches-shaft" class="connector" data-connector="true" d="M492 205 L478 205" />
+  <polygon id="watches-head" points="468,205 480,198 480,212" fill="#52677b" />
+  <!-- Small left-pointing arrow: the controller watches the ReplicaSet it serves. -->
+  <!-- Worker nodes: placement is uneven and that is fine. -->
+  <rect id="node-a" x="32" y="340" width="274" height="210" rx="12" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.8" />
+  <text class="heading" x="169" y="372" text-anchor="middle">Node A</text>
+  <path id="create-node-a-shaft" class="management" data-connector="true" d="M169 300 L169 328" />
+  <polygon id="create-node-a-head" points="169,340 161,326 177,326" fill="#8066a5" />
+  <rect id="node-a-pod-0" x="52" y="410" width="112" height="100" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.8" />
+  <text class="heading" x="108" y="454" text-anchor="middle">users</text>
+  <text class="small" x="108" y="480" text-anchor="middle">Pod</text>
+  <rect id="node-a-pod-1" x="174" y="410" width="112" height="100" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.8" />
+  <text class="heading" x="230" y="454" text-anchor="middle">users</text>
+  <text class="small" x="230" y="480" text-anchor="middle">Pod</text>
+  <rect id="node-b" x="343" y="340" width="274" height="210" rx="12" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.8" />
+  <text class="heading" x="480" y="372" text-anchor="middle">Node B</text>
+  <path id="create-node-b-shaft" class="management" data-connector="true" d="M480 300 L480 328" />
+  <polygon id="create-node-b-head" points="480,340 472,326 488,326" fill="#8066a5" />
+  <rect id="node-b-pod-0" x="424" y="410" width="112" height="100" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.8" />
+  <text class="heading" x="480" y="454" text-anchor="middle">users</text>
+  <text class="small" x="480" y="480" text-anchor="middle">Pod</text>
+  <rect id="node-c" x="654" y="340" width="274" height="210" rx="12" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.8" />
+  <text class="heading" x="791" y="372" text-anchor="middle">Node C</text>
+  <text class="body" x="791" y="450" text-anchor="middle">No users Pods</text>
+  <text class="small" x="791" y="478" text-anchor="middle">still valid</text>
+  <!-- Self-healing: what the counting loop does when a node fails. -->
+  <rect id="node-failure" x="32" y="590" width="896" height="100" rx="12" fill="#fff7ed" stroke="#e4b78a" stroke-width="1.8" />
+  <text class="heading" x="480" y="632" text-anchor="middle">If Node B fails, the controller counts 2 of 3</text>
+  <text class="body" x="480" y="662" text-anchor="middle">and creates one new users Pod; the scheduler puts it on Node A or Node C.</text>
+  <text class="small" x="480" y="735" text-anchor="middle">Dashed arrows: Pods created by the ReplicaSet controller and placed by the scheduler.</text>
+  <text class="small" x="480" y="762" text-anchor="middle">Solid arrow: the controller watches the ReplicaSet. 3 replicas does not mean one per node.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTphMzMzMTdhZi05NzU0LTRhOTEtYTAwYy00Mzk0MWViNmYxY2QAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaOrOsO+oc+8CGocChOJ81pcAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDozNzk5ZDEwNC0wZDRjLTRiMzctOTc4MC1hZjA2MzE4MzgxOWNscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNomqdb2VjCZE83Ameo9GcyFAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgg7YtnJp2XtMl3ss2fXy1H29pqZXBrzGuNtfKxDTqVQ3+kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaIsoanY4LCWB3WTyqRRyNgwAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIOdnKenjWVpoSXJptRIH+SGFjFQfpHXP/2tycmj0X/IVZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GRnpZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmEzMzMxN2FmLTk3NTQtNGE5MS1hMDBjLTQzOTQxZWI2ZjFjZC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjY1ZjliYjI3LTJkZDMtNDZlMS1iN2U4LTAwODI5ZTkyMWFmZXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDti2cmnZe0yXeyzZ9fLUfb2mplcGvMa4218rENOpVDf6JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggEfJw/YaK7y2PruWdowbilQWubRrZCV+1IqZmh3NaeduiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggXKRWj7HPRR7WAtQl8TM0ZUqcQiK8s0Mv7Nio08ANY4F0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQJ+oukZ151510RmDBg91DxWOLAlQiaHIW1qEmBZP2q7Vq2JY2+GD99wF25yaQE1GiQzKFZ2lLrXnIpuPp/UQ+Pw=</c2pa:manifest></metadata></svg>

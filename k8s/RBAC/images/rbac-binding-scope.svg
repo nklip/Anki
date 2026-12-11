@@ -1,48 +1,91 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="484" viewBox="0 0 960 484" role="img" aria-labelledby="title desc">
-  <title id="title">RBAC: a binding gives a subject the Role's permissions</title>
-  <desc id="desc">Within namespace team-a, the ServiceAccount reporter is a subject of a RoleBinding that references the Role pod-reader. The Role allows get and list on Pods. This binding permits the account to read Pods in team-a and grants no access in team-b. Roles define allowed actions; bindings specify who receives them.</desc>
-  <!-- Reusable visual styles; green indicates the permission granted by this binding. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="800" viewBox="0 0 960 800" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">Where RBAC works in the cluster</title>
+  <desc id="desc">A developer with kubectl outside the cluster and a Pod named reporter on a worker node, running as ServiceAccount reporter in namespace team-a, both call the API server in the control plane. The API server first authenticates the caller, then authorizes the request with RBAC, then runs admission; any no stops the request with 403 Forbidden. RBAC reads its rules from objects stored in etcd: Role pod-reader allows get and list on pods in team-a, and a RoleBinding in team-a gives that Role to reporter. So reporter may get pods in team-a, but get secrets in team-a and get pods in team-b are refused. RBAC only adds permissions; there are no deny rules.</desc>
+
+  <!-- Shared typography and colors match the existing Kubernetes diagrams. -->
   <defs>
     <style>
       text { font-family: Arial, Helvetica, sans-serif; fill: #18324b; }
-      .title { font-size: 27px; font-weight: 700; }
+      .title { font-size: 28px; font-weight: 700; }
       .subtitle { font-size: 18px; fill: #52677b; }
-      .heading { font-size: 21px; font-weight: 700; }
-      .body { font-size: 18px; }
-      .small { font-size: 16px; fill: #52677b; }
-      .connector { fill: none; stroke: #52677b; stroke-width: 2.5; }
+      .heading { font-size: 19px; font-weight: 700; }
+      .section { font-size: 20px; font-weight: 700; fill: #365366; }
+      .body { font-size: 17px; }
+      .mono { font-size: 16px; font-family: Menlo, Consolas, monospace; }
+      .small { font-size: 15px; fill: #52677b; }
+      .connector { fill: none; stroke: #52677b; stroke-width: 2.5; stroke-linejoin: round; }
+      .management { fill: none; stroke: #8066a5; stroke-width: 2.5; stroke-dasharray: 7 5; }
     </style>
   </defs>
-  <!-- Main lesson and abbreviation expansion are visible without card prose. -->
-  <rect width="960" height="484" fill="#ffffff"/>
-  <text x="32" y="43" class="title" text-anchor="start">RBAC: a binding gives a subject the Role's permissions</text>
-  <text x="32" y="75" class="subtitle" text-anchor="start">Role-based access control connects who is asking with what they may do.</text>
-  <!-- All three objects in this example belong to the same namespace. -->
-  <rect id="team-a-objects" x="32" y="110" width="896" height="192" rx="12" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.5"/>
-  <text x="56" y="144" class="heading" text-anchor="start">Namespace: team-a</text>
-  <rect id="subject" x="56" y="165" width="220" height="111" rx="10" fill="#ffffff" stroke="#93b4e9" stroke-width="1.5"/>
-  <text x="166" y="197" class="heading" text-anchor="middle">Subject</text>
-  <text x="166" y="228" class="body" text-anchor="middle">ServiceAccount</text>
-  <text x="166" y="254" class="body" text-anchor="middle">reporter</text>
-  <!-- Direction is a reading sequence: subject, binding, then referenced Role. -->
-  <path id="subject-binding-connector" class="connector" data-connector="true" d="M276 220 L333 220"/>
-  <polygon id="subject-binding-head" points="342,220 331,214 331,226" fill="#52677b"/>
-  <rect id="rolebinding" x="342" y="165" width="250" height="111" rx="10" fill="#ffffff" stroke="#93b4e9" stroke-width="1.5"/>
-  <text x="467" y="197" class="heading" text-anchor="middle">RoleBinding</text>
-  <text x="467" y="228" class="body" text-anchor="middle">Who gets the permissions</text>
-  <text x="467" y="254" class="small" text-anchor="middle">Links reporter to pod-reader</text>
-  <path id="binding-role-connector" class="connector" data-connector="true" d="M592 220 L649 220"/>
-  <polygon id="binding-role-head" points="658,220 647,214 647,226" fill="#52677b"/>
-  <rect id="role" x="658" y="165" width="246" height="111" rx="10" fill="#ffffff" stroke="#93b4e9" stroke-width="1.5"/>
-  <text x="781" y="197" class="heading" text-anchor="middle">Role: pod-reader</text>
-  <text x="781" y="228" class="body" text-anchor="middle">Allowed actions</text>
-  <text x="781" y="254" class="body" text-anchor="middle">get, list → Pods</text>
-  <!-- Outcomes describe only this grant; other bindings could grant more access. -->
-  <text x="32" y="342" class="heading" text-anchor="start">Permissions from this binding</text>
-  <rect id="team-a-result" x="32" y="362" width="434" height="90" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.5"/>
-  <text x="249" y="396" class="heading" text-anchor="middle">Pods in team-a</text>
-  <text x="249" y="427" class="body" text-anchor="middle">reporter may get and list them</text>
-  <rect id="team-b-result" x="494" y="362" width="434" height="90" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
-  <text x="711" y="396" class="heading" text-anchor="middle">Pods in team-b</text>
-  <text x="711" y="427" class="body" text-anchor="middle">This binding grants no access here</text>
-</svg>
+
+  <!-- Canvas. -->
+  <rect id="background" width="960" height="800" fill="#ffffff" />
+  <!-- Lesson heading. -->
+  <text class="title" x="32" y="43">Where RBAC works in the cluster</text>
+  <text class="subtitle" x="32" y="75">The API server checks every request: who is calling, then whether a binding allows it.</text>
+  <!-- Outside the cluster: people use the same API server and pass the same checks. -->
+  <rect id="developer" x="32" y="100" width="330" height="70" rx="12" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.8" />
+  <text class="heading" x="197" y="129" text-anchor="middle">Developer with kubectl</text>
+  <text class="small" x="197" y="155" text-anchor="middle">checked exactly like the Pod</text>
+  <text class="small" x="32" y="200" text-anchor="start">Outside the cluster</text>
+  <!-- Dashed cluster boundary, same style as the other k8s diagrams. -->
+  <rect id="cluster-boundary" x="16" y="210" width="928" height="530" rx="16" fill="#f8fafc" stroke="#52677b" stroke-width="2" stroke-dasharray="10 7" />
+  <text class="section" x="924" y="728" text-anchor="end">Inside the Kubernetes cluster</text>
+  <!-- Control plane: RBAC is step 2 inside the API server; its objects live in etcd. -->
+  <rect id="control-plane" x="36" y="230" width="600" height="476" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="section" x="60" y="258" text-anchor="start">Control plane</text>
+  <rect id="api-server" x="56" y="274" width="560" height="214" rx="12" fill="#faf5ff" stroke="#b9a0d6" stroke-width="1.8" />
+  <text class="heading" x="336" y="304" text-anchor="middle">API server</text>
+  <rect id="authn" x="72" y="330" width="150" height="86" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="heading" x="147" y="367" text-anchor="middle">Authenticate</text>
+  <text class="small" x="147" y="393" text-anchor="middle">1. who is calling?</text>
+  <rect id="authz" x="240" y="330" width="190" height="86" rx="12" fill="#fff4e5" stroke="#d98a3d" stroke-width="1.8" />
+  <text class="heading" x="335" y="367" text-anchor="middle">RBAC</text>
+  <text class="small" x="335" y="393" text-anchor="middle">2. may they do this?</text>
+  <rect id="admission" x="448" y="330" width="152" height="86" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="heading" x="524" y="367" text-anchor="middle">Admission</text>
+  <text class="small" x="524" y="393" text-anchor="middle">3. is it valid?</text>
+  <path id="authn-authz-shaft" class="connector" data-connector="true" d="M222 373 L228 373" />
+  <polygon id="authn-authz-head" points="240,373 226,365 226,381" fill="#52677b" />
+  <path id="authz-admission-shaft" class="connector" data-connector="true" d="M430 373 L436 373" />
+  <polygon id="authz-admission-head" points="448,373 434,365 434,381" fill="#52677b" />
+  <text class="small" x="360" y="462" text-anchor="start">Any “no” → 403 Forbidden</text>
+  <rect id="etcd" x="56" y="534" width="560" height="152" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="heading" x="336" y="564" text-anchor="middle">etcd: RBAC rules are stored objects too</text>
+  <rect id="role" x="76" y="578" width="250" height="92" rx="12" fill="#eff6ff" stroke="#6f9be0" stroke-width="1.8" />
+  <text class="heading" x="201" y="607" text-anchor="middle">Role pod-reader</text>
+  <text class="small" x="201" y="631" text-anchor="middle">namespace team-a</text>
+  <text class="mono" x="201" y="655" text-anchor="middle">get, list → pods</text>
+  <rect id="binding" x="346" y="578" width="250" height="92" rx="12" fill="#eff6ff" stroke="#6f9be0" stroke-width="1.8" />
+  <text class="heading" x="471" y="607" text-anchor="middle">RoleBinding</text>
+  <text class="small" x="471" y="631" text-anchor="middle">namespace team-a</text>
+  <text class="mono" x="471" y="655" text-anchor="middle">reporter → pod-reader</text>
+  <!-- RBAC reads its rules from etcd; the caption sits right of this arrow. -->
+  <path id="rules-authz-shaft" class="management" data-connector="true" d="M335 534 L335 428" />
+  <polygon id="rules-authz-head" points="335,416 327,430 343,430" fill="#8066a5" />
+  <text class="small" x="350" y="516" text-anchor="start">reads the rules</text>
+  <!-- Worker node: a Pod running as ServiceAccount reporter calls the API server. -->
+  <rect id="node" x="656" y="230" width="268" height="476" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="section" x="676" y="258" text-anchor="start">Worker node</text>
+  <rect id="pod" x="676" y="274" width="228" height="100" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.8" />
+  <text class="heading" x="790" y="307" text-anchor="middle">Pod reporter</text>
+  <text class="small" x="790" y="331" text-anchor="middle">ServiceAccount reporter</text>
+  <text class="small" x="790" y="355" text-anchor="middle">namespace team-a</text>
+  <text class="small" x="676" y="412" text-anchor="start">Answers it gets:</text>
+  <rect id="ok" x="676" y="428" width="228" height="74" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.8" />
+  <text class="mono" x="790" y="459" text-anchor="middle">get pods -n team-a</text>
+  <text class="heading" x="790" y="485" text-anchor="middle">allowed</text>
+  <rect id="deny-secret" x="676" y="518" width="228" height="74" rx="12" fill="#fef2f2" stroke="#e29a9a" stroke-width="1.8" />
+  <text class="mono" x="790" y="549" text-anchor="middle">get secrets -n team-a</text>
+  <text class="heading" x="790" y="575" text-anchor="middle">403 Forbidden</text>
+  <rect id="deny-ns" x="676" y="608" width="228" height="74" rx="12" fill="#fef2f2" stroke="#e29a9a" stroke-width="1.8" />
+  <text class="mono" x="790" y="639" text-anchor="middle">get pods -n team-b</text>
+  <text class="heading" x="790" y="665" text-anchor="middle">403 Forbidden</text>
+  <!-- Requests into the API server, drawn after panels so heads stay visible. -->
+  <path id="pod-api-shaft" class="connector" data-connector="true" d="M676 300 L628 300" />
+  <polygon id="pod-api-head" points="616,300 630,292 630,308" fill="#52677b" />
+  <path id="dev-api-shaft" class="connector" data-connector="true" d="M300 170 L300 262" />
+  <polygon id="dev-api-head" points="300,274 292,260 308,260" fill="#52677b" />
+  <text class="small" x="480" y="768" text-anchor="middle">RBAC only adds permissions; there are no deny rules. Anything not granted is refused.</text>
+  <text class="small" x="480" y="790" text-anchor="middle">The binding in team-a grants nothing in team-b, and pod-reader says nothing about Secrets.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYToyMTRlNzkwYS03NTY0LTQyNzMtOWNlZC0wZTEwNGU1NjRiM2IAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaM7P3z1a6cW2XIlQ0WkNG2AAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo2YTJkZjFiNy05M2I1LTRiNzItYmU2ZS0wMzJmYTU3YWYzMDdscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNohrdi/u+p3OtyIKvZj92BsgAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggLHC0xsxtYuQB3gg5NbgLOoLV/ILGElUrHSl7WsaJLYKkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaGyvd3GcoYZ6A6oDPfB7qmMAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIAYdHUpUuFOfs7nBz2YsQ6DmgMxkrqfsSQiKAXJOSVxVZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSBxZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjIxNGU3OTBhLTc1NjQtNDI3My05Y2VkLTBlMTA0ZTU2NGIzYi9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjcwNTdjYzNmLTkxMTQtNGE1Yy05MjE1LWFiZjI3NTA3MGRlM3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAscLTGzG1i5AHeCDk1uAs6gtX8gsYSVSsdKXtaxoktgqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggroVjEvwghV8Zf4d+6IqSIJydqFNgRVhWq2YNbug2RMiiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg/tPDs82KcU+pOrxoEPdUq9Ol7D9yFUtSFc+VihdIet90Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQMH8FKRaeuniK1KRLHy2CkFWJVD+Cvss/vj1iIXL+Va4sXyP0uzU6pj3KLWypH7cs+jU/pFiQNT7pJSkryLaFAQ=</c2pa:manifest></metadata></svg>

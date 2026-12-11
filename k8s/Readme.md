@@ -16,7 +16,7 @@ Kubernetes concepts, workloads, networking, and extensions.
 - [Deployments](Deployments/Readme.md)
 - [Extending Kubernetes. Operator pattern](Extending%20Kubernetes.%20Operator%20pattern/Readme.md)
 - [Helm](Helm/Readme.md)
-- [Horizontal Pod Autoscaling](Horizontal%20Pod%20Autoscaling/Readme.md)
+- [Horizontal Pod Autoscaling](HPA/Readme.md)
 - [Ingress](Ingress/Readme.md)
 - [Istio](Istio/Readme.md)
 - [Jobs](Jobs/Readme.md)

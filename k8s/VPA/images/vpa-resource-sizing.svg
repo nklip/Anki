@@ -1,57 +1,90 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="480" viewBox="0 0 960 480" role="img" aria-labelledby="title desc">
-  <title id="title">VPA changes resource requests while the replica count stays the same</title>
-  <desc id="desc">Read left to right. Two Pods each have one application container requesting 100 millicpu and 128 mebibytes. After usage-based VPA recommendations are applied, each requests 250 millicpu and 256 mebibytes. There are still two Pods. Applying changes can replace Pods.</desc>
-  <!-- Shared typography and palette match the neighboring HPA card. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="800" viewBox="0 0 960 800" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">Where VPA works in the cluster</title>
+  <desc id="desc">You or a CI pipeline outside the cluster applies the VerticalPodAutoscaler checkout-vpa. Every step goes through the API server in the control plane: 1, the VPA recommender writes a target of 250m CPU and 256Mi memory into checkout-vpa; 2, the VPA updater evicts the old checkout Pod and its ReplicaSet creates a new one; 3, the API server calls the VPA admission controller webhook, which sets the new requests; 4, the scheduler places the new Pod on any node with room. Below, two ordinary worker nodes run a mix of Pods: Metrics Server, the recommender and the old checkout Pod on one, the updater, the admission controller and the new checkout Pod on the other. Each node talks only to the API server, never to the other node. With updateMode Off, VPA stops after step 1.</desc>
+
+  <!-- Shared typography and colors match the existing Kubernetes diagrams. -->
   <defs>
     <style>
       text { font-family: Arial, Helvetica, sans-serif; fill: #18324b; }
       .title { font-size: 28px; font-weight: 700; }
       .subtitle { font-size: 18px; fill: #52677b; }
-      .heading { font-size: 21px; font-weight: 700; }
-      .body { font-size: 18px; }
-      .small { font-size: 16px; fill: #52677b; }
-      .connector { fill: none; stroke: #52677b; stroke-width: 2.5; }
+      .heading { font-size: 19px; font-weight: 700; }
+      .section { font-size: 20px; font-weight: 700; fill: #365366; }
+      .body { font-size: 17px; }
+      .mono { font-size: 16px; font-family: Menlo, Consolas, monospace; }
+      .small { font-size: 15px; fill: #52677b; }
+      .connector { fill: none; stroke: #52677b; stroke-width: 2.5; stroke-linejoin: round; }
+      .management { fill: none; stroke: #8066a5; stroke-width: 2.5; stroke-dasharray: 7 5; }
     </style>
   </defs>
-  <!-- Canvas and explicit lesson; every Pod in this example has one container. -->
-  <rect width="960" height="480" fill="#ffffff"/>
-  <text x="32" y="44" class="title" text-anchor="start">VPA changes resource requests</text>
-  <text x="32" y="76" class="subtitle" text-anchor="start">Vertical Pod Autoscaler: an example with one application container per Pod.</text>
 
-  <!-- Before: two separate Pod boxes make the unchanged replica count visible. -->
-  <rect id="before-panel" x="32" y="110" width="272" height="250" rx="12" fill="#f8fafc" stroke="#b5c3d1" stroke-width="1.5"/>
-  <text x="168" y="142" class="heading" text-anchor="middle">Before: 2 Pods</text>
-  <rect id="before-pod-one" x="48" y="160" width="240" height="82" rx="9" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.5"/>
-  <text x="168" y="190" class="body" text-anchor="middle">Pod</text>
-  <text x="168" y="220" class="small" text-anchor="middle">CPU 100m · memory 128Mi</text>
-  <rect id="before-pod-two" x="48" y="256" width="240" height="82" rx="9" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.5"/>
-  <text x="168" y="286" class="body" text-anchor="middle">Pod</text>
-  <text x="168" y="316" class="small" text-anchor="middle">CPU 100m · memory 128Mi</text>
-
-  <!-- Decision stage: recommendations come from usage history, not a fixed multiplier. -->
-  <rect id="vpa-recommendation" x="344" y="170" width="272" height="130" rx="12" fill="#fff7ed" stroke="#e4b78a" stroke-width="1.5"/>
-  <text x="480" y="202" class="heading" text-anchor="middle">VPA</text>
-  <text x="480" y="237" class="body" text-anchor="middle">Observe usage over time</text>
-  <text x="480" y="271" class="body" text-anchor="middle">Recommend new requests</text>
-
-  <!-- After: equal box count and size avoid suggesting extra replicas or a new node. -->
-  <rect id="after-panel" x="656" y="110" width="272" height="250" rx="12" fill="#f8fafc" stroke="#b5c3d1" stroke-width="1.5"/>
-  <text x="792" y="142" class="heading" text-anchor="middle">After applying: 2 Pods</text>
-  <rect id="after-pod-one" x="672" y="160" width="240" height="82" rx="9" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.5"/>
-  <text x="792" y="190" class="body" text-anchor="middle">Pod</text>
-  <text x="792" y="220" class="small" text-anchor="middle">CPU 250m · memory 256Mi</text>
-  <rect id="after-pod-two" x="672" y="256" width="240" height="82" rx="9" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.5"/>
-  <text x="792" y="286" class="body" text-anchor="middle">Pod</text>
-  <text x="792" y="316" class="small" text-anchor="middle">CPU 250m · memory 256Mi</text>
-
-  <!-- Arrow shafts stop under their triangular bases; tips meet panel boundaries. -->
-  <path id="observe-shaft" class="connector" data-connector="true" d="M304 235 H336"/>
-  <polygon id="observe-head" points="344,235 334,241 334,229" fill="#52677b"/>
-  <path id="apply-shaft" class="connector" data-connector="true" d="M616 235 H648"/>
-  <polygon id="apply-head" points="656,235 646,241 646,229" fill="#52677b"/>
-
-  <!-- Captions define the comparison, units, and replacement caveat within the canvas. -->
-  <text x="480" y="398" class="body" text-anchor="middle">The Horizontal Pod Autoscaler (HPA) changes replica count instead.</text>
-  <text x="480" y="429" class="small" text-anchor="middle">CPU = processor capacity; 100m = 0.1 CPU; Mi = mebibytes (2²⁰ bytes).</text>
-  <text x="480" y="458" class="small" text-anchor="middle">Illustrative recommendations. Applying changes can replace Pods.</text>
-</svg>
+  <!-- Canvas. -->
+  <rect id="background" width="960" height="800" fill="#ffffff" />
+  <!-- Lesson heading. -->
+  <text class="title" x="32" y="43">Where VPA works in the cluster</text>
+  <text class="subtitle" x="32" y="75">VPA runs as add-on Pods. It measures checkout, then gives new checkout Pods bigger requests.</text>
+  <!-- Outside the cluster: you create the VerticalPodAutoscaler object. -->
+  <rect id="you" x="32" y="100" width="400" height="70" rx="12" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.8" />
+  <text class="heading" x="232" y="129" text-anchor="middle">You or a CI pipeline</text>
+  <text class="mono" x="232" y="155" text-anchor="middle">kubectl apply -f checkout-vpa.yaml</text>
+  <text class="small" x="32" y="200" text-anchor="start">Outside the cluster</text>
+  <!-- Dashed cluster boundary, same style as the other k8s diagrams. -->
+  <rect id="cluster-boundary" x="16" y="210" width="928" height="536" rx="16" fill="#f8fafc" stroke="#52677b" stroke-width="2" stroke-dasharray="10 7" />
+  <text class="section" x="924" y="738" text-anchor="end">Inside the Kubernetes cluster</text>
+  <!-- Control plane: every VPA step is a request to the API server; nothing goes node to node. -->
+  <rect id="control-plane" x="36" y="224" width="888" height="214" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="section" x="60" y="252" text-anchor="start">Control plane</text>
+  <rect id="api-server" x="56" y="262" width="848" height="160" rx="12" fill="#faf5ff" stroke="#b9a0d6" stroke-width="1.8" />
+  <text class="heading" x="480" y="290" text-anchor="middle">API server: every step goes through here</text>
+  <rect id="step-1" x="72" y="302" width="192" height="104" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="heading" x="168" y="337" text-anchor="middle">1. Recommender</text>
+  <text class="small" x="168" y="361" text-anchor="middle">writes 250m / 256Mi</text>
+  <text class="small" x="168" y="385" text-anchor="middle">into checkout-vpa</text>
+  <rect id="step-2" x="280" y="302" width="192" height="104" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="heading" x="376" y="337" text-anchor="middle">2. Updater</text>
+  <text class="small" x="376" y="361" text-anchor="middle">evicts the old Pod;</text>
+  <text class="small" x="376" y="385" text-anchor="middle">a new Pod is created</text>
+  <rect id="step-3" x="488" y="302" width="192" height="104" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="heading" x="584" y="337" text-anchor="middle">3. Admission</text>
+  <text class="small" x="584" y="361" text-anchor="middle">API server calls it to</text>
+  <text class="small" x="584" y="385" text-anchor="middle">set the new requests</text>
+  <rect id="step-4" x="696" y="302" width="192" height="104" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="heading" x="792" y="337" text-anchor="middle">4. Scheduler</text>
+  <text class="small" x="792" y="361" text-anchor="middle">places the new Pod</text>
+  <text class="small" x="792" y="385" text-anchor="middle">on any node with room</text>
+  <!-- Two ordinary worker nodes. VPA's Pods land wherever the scheduler puts them, mixed with app Pods. -->
+  <rect id="worker-node-1" x="36" y="480" width="420" height="232" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="section" x="56" y="506" text-anchor="start">Worker node 1</text>
+  <text class="small" x="436" y="506" text-anchor="end">an ordinary node</text>
+  <rect id="metrics" x="56" y="520" width="380" height="56" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="heading" x="246" y="544" text-anchor="middle">Metrics Server</text>
+  <text class="small" x="246" y="566" text-anchor="middle">collects CPU and memory use</text>
+  <rect id="recommender" x="56" y="586" width="380" height="56" rx="12" fill="#fff4e5" stroke="#d98a3d" stroke-width="1.8" />
+  <text class="heading" x="246" y="610" text-anchor="middle">VPA recommender</text>
+  <text class="small" x="246" y="632" text-anchor="middle">computes the target</text>
+  <rect id="old-pod" x="56" y="652" width="380" height="56" rx="12" fill="#f8fafc" stroke="#b8c6cf" stroke-width="1.8" />
+  <text class="heading" x="246" y="676" text-anchor="middle">checkout Pod (old, evicted)</text>
+  <text class="small" x="246" y="698" text-anchor="middle">cpu 100m · memory 128Mi</text>
+  <rect id="worker-node-2" x="504" y="480" width="420" height="232" rx="12" fill="#ffffff" stroke="#a9b9c4" stroke-width="1.8" />
+  <text class="section" x="524" y="506" text-anchor="start">Worker node 2</text>
+  <text class="small" x="904" y="506" text-anchor="end">an ordinary node</text>
+  <rect id="updater" x="524" y="520" width="380" height="56" rx="12" fill="#fff4e5" stroke="#d98a3d" stroke-width="1.8" />
+  <text class="heading" x="714" y="544" text-anchor="middle">VPA updater</text>
+  <text class="small" x="714" y="566" text-anchor="middle">finds Pods with old requests</text>
+  <rect id="admission" x="524" y="586" width="380" height="56" rx="12" fill="#fff4e5" stroke="#d98a3d" stroke-width="1.8" />
+  <text class="heading" x="714" y="610" text-anchor="middle">VPA admission controller</text>
+  <text class="small" x="714" y="632" text-anchor="middle">webhook the API server calls</text>
+  <rect id="new-pod" x="524" y="652" width="380" height="56" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.8" />
+  <text class="heading" x="714" y="676" text-anchor="middle">checkout Pod (new)</text>
+  <text class="small" x="714" y="698" text-anchor="middle">cpu 250m · memory 256Mi</text>
+  <!-- Connectors drawn after panels: each node talks only to the API server. -->
+  <path id="you-api-shaft" class="connector" data-connector="true" d="M300 170 L300 250" />
+  <polygon id="you-api-head" points="300,262 292,248 308,248" fill="#52677b" />
+  <path id="node1-api-shaft" class="management" data-connector="true" d="M246 480 L246 434" />
+  <polygon id="node1-api-head" points="246,422 238,436 254,436" fill="#8066a5" />
+  <path id="node2-api-shaft" class="management" data-connector="true" d="M714 480 L714 434" />
+  <polygon id="node2-api-head" points="714,422 706,436 722,436" fill="#8066a5" />
+  <text class="small" x="480" y="462" text-anchor="middle">every Pod talks only to the API server</text>
+  <text class="small" x="480" y="772" text-anchor="middle">VPA's Pods are ordinary Pods on any node. The old and new checkout Pods may land on different nodes.</text>
+  <text class="small" x="480" y="794" text-anchor="middle">With updateMode: Off, VPA stops after step 1. VPA changes Pod size; the HPA changes Pod count.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTphNzVhMDdjZi0yY2JkLTRlODEtOTkyNy1mMmFlNjFkYzJkMjAAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaD12pYGCE7XXFxOH9BEP0ioAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDplYmIyZDZlZS05NTRjLTQ5ZTQtYWNkNy1hNDNjZDE5ZTYzY2JscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNop4XlWQU9/kuvQsai27E0yAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggbfOWQApN91yvHPtIdW9jbHoh9UW2onFWkAOjnKXgSrCkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaOt5yOSgGZ8X37KLrft4ndcAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYILDmlnKU64+CABy8EUxphmvlPIvRG77IxIcM3fCbcFjAZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSFVZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmE3NWEwN2NmLTJjYmQtNGU4MS05OTI3LWYyYWU2MWRjMmQyMC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjY3NGI1OWRiLTYwMGItNDc5OC05NjhlLTIyMGZkNTI3YmE4OHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBt85ZACk33XK8c+0h1b2NseiH1RbaicVaQA6OcpeBKsKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggghj7Uz/ZSUtetqD6KzoMxZW31Di0pG7lKLLif5fCG72iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggXezx4zNJvwjFpynJablssLCixbHSvUo7Gw55ewvxpAh0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQOdwUg6XNfStzo4cnwqNMXkWVJm4MkHyRE74+8FLVkGQ3s3+DXq/pSgxzv+STMH6HxMSeCpJODS3TqxZdPYuA2E=</c2pa:manifest></metadata></svg>
