@@ -1,80 +1,131 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1100" height="800" viewBox="0 0 1100 800" role="img" aria-labelledby="title desc">
-<title id="title">Kafka Connect: database changes become a search view</title>
-<desc id="desc">Read left to right, then downward and left: a merchant updates product 7 in the authoritative product database. A source connector task uses change data capture to import database changes into the products topic on Kafka brokers. A sink connector task reads product events and writes derived search documents, which may lag behind the database. Both tasks run in separate Connect worker processes, outside the brokers. Delivery and recovery depend on the connectors and destination write behavior; Connect alone does not guarantee exactly-once external effects.</desc>
-<!-- Shared system-design typography and native icons, matching kafka-data-placement.svg.
-     Icon sources: Proximity Service final-design.svg; Notification System improved-design.svg. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+<title id="title">Where Kafka Connect runs</title>
+<desc id="desc">Three separate places. At the top, outside both clusters, are the systems you own: the PostgreSQL product database, an operator who configures connectors through the REST API on port 8083 of any worker, and the search store. In the middle, a dashed Connect cluster holds two identical worker processes that share a group.id; worker A runs source task 0 of products-source and sink task 0 of search-sink, worker B runs sink task 1, and any task can move to any worker. At the bottom, a dashed Kafka cluster stores the shop.public.products topic, Connect's compacted state topics for configs, source offsets and task status, and __consumer_offsets for sink progress. Numbered arrows follow product 7: 1 the source task reads the change, 2 produces it to the topic, 3 a sink task consumes it, 4 it upserts the search document. Dashed arrows show that every worker saves and loads progress in Kafka, whichever tasks it runs.</desc>
+<!-- Builder: /mnt/project-files/kafka-connect-edit/build_context.py. Style matches the other Connect diagrams (Arial, grey panels, green server, blue queue icon). -->
 <defs>
 <style>
-text { font-family: Arial, Helvetica, sans-serif; fill: #171717; }
-.title { font-size: 28px; font-weight: 700; }
-.label { font-size: 20px; }
+text { font-family: Arial, "Liberation Sans", Helvetica, sans-serif; fill: #171717; }
+.title { font-size: 30px; font-weight: 700; }
 .strong { font-size: 20px; font-weight: 700; }
+.num { font-size: 18px; font-weight: 700; }
+.label { font-size: 19px; }
 .detail { font-size: 17px; }
 .small { font-size: 16px; }
-.mono { font-family: Consolas, Menlo, monospace; font-size: 16px; }
+.mono { font-family: Consolas, Menlo, "Liberation Mono", monospace; font-size: 16px; }
 .panel { fill: #fff; stroke: #888; stroke-width: 1.6; }
+.task { fill: #fff; stroke: #171717; stroke-width: 1.6; }
 .blue { fill: #eaf3ff; stroke: #888; stroke-width: 1.6; }
 .note { fill: #fff4da; stroke: #888; stroke-width: 1.4; }
-.service { fill: #fff; stroke: #171717; stroke-width: 1.6; }
+.cluster { stroke: #555; stroke-width: 2; stroke-dasharray: 10 6; }
+.connect { fill: #f3faec; }
+.kafka { fill: #f2f7fd; }
 </style>
 <symbol id="user" viewBox="0 0 54 54"><circle cx="27" cy="12" r="11"/><path d="M3 49V41C3 29 51 29 51 41V49Z"/></symbol>
 <symbol id="green-server" viewBox="0 0 30 60">
-      <rect x="8" y="1" width="14" height="9" rx="1" fill="#65c515"/>
-      <path d="M11 5 H19" stroke="#fff" stroke-width="1.5"/>
-      <rect x="3" y="12" width="24" height="46" rx="1.5" fill="#65c515"/>
-      <path d="M7 19 H23 M7 40 H23 M7 48 H23" stroke="#fff" stroke-width="2"/>
-    </symbol>
+  <rect x="8" y="1" width="14" height="9" rx="1" fill="#65c515"/>
+  <path d="M11 5 H19" stroke="#fff" stroke-width="1.5"/>
+  <rect x="3" y="12" width="24" height="46" rx="1.5" fill="#65c515"/>
+  <path d="M7 19 H23 M7 40 H23 M7 48 H23" stroke="#fff" stroke-width="2"/>
+</symbol>
 <symbol id="channel-queue" viewBox="0 0 150 58">
-      <path d="M2 2 H135 L148 29 L135 56 H2 Z" fill="#fff" stroke="#1677b8" stroke-width="4"/>
-      <g fill="none" stroke="#1677b8" stroke-width="4">
-        <rect x="10" y="12" width="36" height="33"/><path d="M10 13 L28 29 L46 13"/>
-        <rect x="54" y="12" width="36" height="33"/><path d="M54 13 L72 29 L90 13"/>
-        <rect x="98" y="12" width="36" height="33"/><path d="M98 13 L116 29 L134 13"/>
-      </g>
-    </symbol>
+  <path d="M2 2 H135 L148 29 L135 56 H2 Z" fill="#fff" stroke="#1677b8" stroke-width="4"/>
+  <g fill="none" stroke="#1677b8" stroke-width="4">
+    <rect x="10" y="12" width="36" height="33"/><path d="M10 13 L28 29 L46 13"/>
+    <rect x="54" y="12" width="36" height="33"/><path d="M54 13 L72 29 L90 13"/>
+    <rect x="98" y="12" width="36" height="33"/><path d="M98 13 L116 29 L134 13"/>
+  </g>
+</symbol>
 <symbol id="db" viewBox="0 0 88 93">
-      <path d="M0.9 13.75A43.1 8.75 0 0 1 87.1 13.75V82.25A43.1 8.75 0 0 1 0.9 82.25Z" fill="currentColor" stroke="#111" stroke-width="1.6"/>
-      <ellipse cx="44" cy="13.75" rx="43.1" ry="8.75" fill="currentColor" stroke="#111" stroke-width="1.6"/>
-    </symbol>
+  <path d="M0.9 13.75A43.1 8.75 0 0 1 87.1 13.75V82.25A43.1 8.75 0 0 1 0.9 82.25Z" fill="currentColor" stroke="#111" stroke-width="1.6"/>
+  <ellipse cx="44" cy="13.75" rx="43.1" ry="8.75" fill="currentColor" stroke="#111" stroke-width="1.6"/>
+</symbol>
 </defs>
-<!-- Canvas and lesson heading. -->
-<rect width="1100" height="800" fill="#fff"/>
-<text class="title" x="550.0" y="35" text-anchor="middle" >Kafka Connect: database changes become a search view</text>
-<text class="detail" x="550.0" y="66" text-anchor="middle" >Source imports data into Kafka; sink exports Kafka data to another system.</text>
-<!-- authoritative-product-store -->
-<g id="authoritative-product-store">
-<rect class="panel" x="30" y="117" width="345" height="230" /><text class="strong" x="202.5" y="148" text-anchor="middle" >Authoritative product state</text><use href="#user" x="63" y="181" width="54" height="54"/><use href="#db" x="239" y="167" width="82" height="92" style="color:#eea6ed"/><!-- merchant-update: shaft ends inside its separate arrowhead base. -->
-<path id="merchant-update-flow" data-connector="true" d="M125 211 L220 211" fill="none" stroke="#171717" stroke-width="2"/><path id="merchant-update-head" d="M218 217 L230 211 L218 205Z" fill="#171717"/><text class="detail" x="178" y="185" text-anchor="middle" >update</text><text class="label" x="90" y="283" text-anchor="middle" >Merchant</text><text class="label" x="280" y="283" text-anchor="middle" >Product DB</text><text class="detail" x="202.5" y="319" text-anchor="middle" >product 7 = updated</text>
-</g><!-- The source connector task runs inside a worker process; CDC is expanded in the footer. -->
-<g id="source-worker">
-<rect class="panel" x="465" y="117" width="265" height="230" /><text class="strong" x="597.5" y="148" text-anchor="middle" >Connect worker A</text><use href="#green-server" x="574.5" y="166" width="46" height="92"/><rect class="service" x="482" y="266" width="231" height="61" /><text class="strong" x="597.5" y="291" text-anchor="middle" >Source connector task</text><text class="detail" x="597.5" y="315" text-anchor="middle" >CDC: database changes</text>
-</g><!-- products-topic -->
-<g id="products-topic">
-<use href="#channel-queue" x="815" y="167" width="230" height="92"/><text class="strong" x="930" y="290" text-anchor="middle" >Kafka brokers</text><text class="label" x="930" y="316" text-anchor="middle" >products topic</text><text class="detail" x="930" y="339" text-anchor="middle" >row change: product 7</text>
-</g><!-- source-import-flow -->
-<g id="source-import-flow">
-<!-- database-changes: shaft ends inside its separate arrowhead base. -->
-<path id="database-changes-flow" data-connector="true" d="M375 211 L454.2 211" fill="none" stroke="#171717" stroke-width="2"/><path id="database-changes-head" d="M452.2 217 L464.2 211 L452.2 205Z" fill="#171717"/><text class="detail" x="420" y="185" text-anchor="middle" >changes</text><!-- source-publish: shaft ends inside its separate arrowhead base. -->
-<path id="source-publish-flow" data-connector="true" d="M730 211 L796 211" fill="none" stroke="#171717" stroke-width="2"/><path id="source-publish-head" d="M794 217 L806 211 L794 205Z" fill="#171717"/><text class="detail" x="768" y="185" text-anchor="middle" >publish</text>
-</g><!-- Sink task and server icon share one explicit Connect worker boundary, outside Kafka brokers. -->
-<g id="sink-worker">
-<rect class="panel" x="770" y="430" width="300" height="202" /><text class="strong" x="920" y="462" text-anchor="middle" >Connect worker B</text><use href="#green-server" x="795" y="492" width="42" height="84"/><rect class="service" x="862" y="485" width="192" height="123" /><text class="strong" x="958" y="513" text-anchor="middle" >Sink connector<tspan x="958" dy="23">task</tspan></text><text class="small" x="958" y="567" text-anchor="middle" >Read product events<tspan x="958" dy="24">Write search documents</tspan></text>
-</g><!-- sink-export-flow -->
-<g id="sink-export-flow">
-<!-- sink-read: shaft ends inside its separate arrowhead base. -->
-<path id="sink-read-flow" data-connector="true" d="M930 357 L930 419.2" fill="none" stroke="#171717" stroke-width="2"/><path id="sink-read-head" d="M924 417.2 L930 429.2 L936 417.2Z" fill="#171717"/><text class="detail" x="995" y="399" text-anchor="middle" >read</text><!-- search-write: shaft ends inside its separate arrowhead base. -->
-<path id="search-write-flow" data-connector="true" d="M770 540 L630.8 540" fill="none" stroke="#171717" stroke-width="2"/><path id="search-write-head" d="M632.8 534 L620.8 540 L632.8 546Z" fill="#171717"/><text class="detail" x="695" y="514" text-anchor="middle" >write</text>
-</g><!-- Caption the destination icon directly; keep the adjacent document details in one compact group. -->
-<g id="derived-search-view">
-<rect class="panel" x="30" y="430" width="590" height="202" />
-<text class="strong" x="325" y="462" text-anchor="middle">Derived search view</text>
-<use href="#db" x="98" y="487" width="88" height="93" style="color:#fff"/>
-<text id="search-store-caption" class="label" x="142" y="609" text-anchor="middle">Search store</text>
-<text class="strong" x="244" y="511" text-anchor="start">Search documents</text>
-<text class="detail" x="244" y="548" text-anchor="start">product 7 appears after catch-up</text>
-<text class="detail" x="244" y="585" text-anchor="start">The view may lag behind the DB</text>
-</g><!-- runtime-and-delivery-notes -->
-<g id="runtime-and-delivery-notes">
-<text class="detail" x="550" y="669" text-anchor="middle" >CDC = change data capture. Connect workers run tasks; Kafka brokers store the topic.</text><text class="detail" x="550" y="694" text-anchor="middle" >Workers and brokers are separate processes.</text><rect class="note" x="30" y="715" width="1040" height="64" /><text class="detail" x="550" y="742" text-anchor="middle" >Delivery and recovery depend on the connectors and the destination’s write behavior.</text><text class="detail" x="550" y="767" text-anchor="middle" >Using Connect alone does not promise exactly-once effects in every destination.</text>
-</g>
-</svg>
+<rect width="1200" height="1000" fill="#fff"/>
+<!-- Title and reading guide. -->
+<text class="title" x="600" y="44" text-anchor="middle">Where Kafka Connect runs</text>
+<text class="detail" x="600" y="76" text-anchor="middle">Three separate places: your systems, the Connect cluster, the Kafka cluster. Follow product 7 through 1–4.</text>
+<!-- Top row: the systems you own, outside both clusters. -->
+<rect class="panel" x="30" y="100" width="400" height="190"/>
+<text class="strong" x="230" y="130" text-anchor="middle">Your source database</text>
+<use href="#user" x="62" y="158" width="50" height="50"/>
+<path id="merchant-update-flow" data-connector="true" d="M122 184 L232 184" fill="none" stroke="#171717" stroke-width="2"/>
+<path id="merchant-update-head" d="M230 190 L242 184 L230 178Z" fill="#171717"/>
+<text class="small" x="182" y="172" text-anchor="middle">update</text>
+<use href="#db" x="262" y="146" width="74" height="78" style="color:#eea6ed"/>
+<text class="detail" x="87" y="236" text-anchor="middle">Merchant</text>
+<text class="detail" x="299" y="246" text-anchor="middle">PostgreSQL</text>
+<text class="small" x="299" y="268" text-anchor="middle">product 7 changed</text>
+<rect class="panel" x="460" y="100" width="280" height="190"/>
+<text class="strong" x="600" y="130" text-anchor="middle">You, the operator</text>
+<text class="detail" x="600" y="168" text-anchor="middle">Configure connectors</text>
+<text class="detail" x="600" y="192" text-anchor="middle">through any worker:</text>
+<text class="mono" x="600" y="226" text-anchor="middle">POST /connectors</text>
+<text class="small" x="600" y="252" text-anchor="middle">REST API, port 8083</text>
+<rect class="panel" x="770" y="100" width="400" height="190"/>
+<text class="strong" x="970" y="130" text-anchor="middle">Your destination</text>
+<use href="#db" x="808" y="152" width="74" height="78" style="color:#fff"/>
+<text class="detail" x="845" y="260" text-anchor="middle">Search store</text>
+<text class="detail" x="1020" y="190" text-anchor="middle">search document</text>
+<text class="detail" x="1020" y="214" text-anchor="middle">for product 7</text>
+<!-- Connect cluster: dashed border = its own processes, outside the brokers. -->
+<rect class="cluster connect" x="30" y="330" width="1140" height="290"/>
+<text class="strong" x="600" y="360" text-anchor="middle">Connect cluster: workers with the same group.id</text>
+<rect class="panel" x="60" y="385" width="510" height="190"/>
+<use href="#green-server" x="96" y="415" width="44" height="88"/>
+<text class="strong" x="118" y="530" text-anchor="middle">Worker A</text>
+<text class="small" x="118" y="553" text-anchor="middle">Java process</text>
+<rect class="panel" x="630" y="385" width="510" height="190"/>
+<use href="#green-server" x="666" y="415" width="44" height="88"/>
+<text class="strong" x="688" y="530" text-anchor="middle">Worker B</text>
+<text class="small" x="688" y="553" text-anchor="middle">Java process</text>
+<!-- Task chips: one possible placement, not a fixed binding. -->
+<rect class="task" x="165" y="420" width="180" height="82"/>
+<text class="mono" x="255.0" y="452" text-anchor="middle">products-source</text>
+<text class="strong" x="255.0" y="480" text-anchor="middle">source task 0</text>
+<rect class="task" x="365" y="420" width="180" height="82"/>
+<text class="mono" x="455.0" y="452" text-anchor="middle">search-sink</text>
+<text class="strong" x="455.0" y="480" text-anchor="middle">sink task 0</text>
+<rect class="task" x="880" y="420" width="180" height="82"/>
+<text class="mono" x="970.0" y="452" text-anchor="middle">search-sink</text>
+<text class="strong" x="970.0" y="480" text-anchor="middle">sink task 1</text>
+<text class="small" x="600" y="602" text-anchor="middle">Tasks are not tied to a worker: Connect can move any task to any worker.</text>
+<!-- Kafka cluster: brokers store the data topic and Connect's saved progress. -->
+<rect class="cluster kafka" x="30" y="690" width="1140" height="245"/>
+<text class="strong" x="600" y="720" text-anchor="middle">Kafka cluster: brokers store every topic</text>
+<rect class="blue" x="170" y="738" width="920" height="78"/>
+<use href="#channel-queue" x="352" y="755" width="115" height="44"/>
+<text class="mono" x="490" y="770" text-anchor="start">shop.public.products</text>
+<text class="detail" x="490" y="796" text-anchor="start">the products topic: product 7's change</text>
+<rect class="note" x="60" y="835" width="560" height="80"/>
+<text class="strong" x="340" y="865" text-anchor="middle">Connect's saved state (compacted topics)</text>
+<text class="detail" x="340" y="893" text-anchor="middle">connector configs · source offsets · task status</text>
+<rect class="note" x="650" y="835" width="490" height="80"/>
+<text class="mono" x="895" y="865" text-anchor="middle">__consumer_offsets</text>
+<text class="detail" x="895" y="893" text-anchor="middle">sink progress (consumer-group offsets)</text>
+<!-- Numbered data path for product 7. Each shaft ends under its own head. -->
+<path id="step1-flow" data-connector="true" d="M200 290 L200 410" fill="none" stroke="#171717" stroke-width="2"/>
+<path id="step1-head" d="M194 408 L200 420 L206 408Z" fill="#171717"/>
+<text class="num" x="214" y="316" text-anchor="start">1 read the change (CDC)</text>
+<path id="step2-flow" data-connector="true" d="M290 502 L290 728" fill="none" stroke="#171717" stroke-width="2"/>
+<path id="step2-head" d="M284 726 L290 738 L296 726Z" fill="#171717"/>
+<text class="num" x="304" y="664" text-anchor="start">2 produce</text>
+<path id="step3-flow" data-connector="true" d="M930 738 L930 512" fill="none" stroke="#171717" stroke-width="2"/>
+<path id="step3-head" d="M924 514 L930 502 L936 514Z" fill="#171717"/>
+<text class="num" x="916" y="664" text-anchor="end">3 consume</text>
+<path id="step4-flow" data-connector="true" d="M1010 420 L1010 300" fill="none" stroke="#171717" stroke-width="2"/>
+<path id="step4-head" d="M1004 302 L1010 290 L1016 302Z" fill="#171717"/>
+<text class="num" x="1024" y="316" text-anchor="start">4 upsert</text>
+<!-- Operator configures the cluster through the REST API. -->
+<path id="configure-flow" data-connector="true" d="M600 290 L600 320" fill="none" stroke="#171717" stroke-width="2"/>
+<path id="configure-head" d="M594 318 L600 330 L606 318Z" fill="#171717"/>
+<!-- Dashed: workers save and load progress in Kafka (two-way). -->
+<path id="progress-a-flow" data-connector="true" d="M100 586 L100 825" fill="none" stroke="#171717" stroke-width="2" stroke-dasharray="7 5"/>
+<path id="progress-a-head" d="M94 823 L100 835 L106 823Z" fill="#171717"/>
+<path id="progress-a-tail-head" d="M94 587 L100 575 L106 587Z" fill="#171717"/>
+<path id="progress-b-flow" data-connector="true" d="M1120 586 L1120 825" fill="none" stroke="#171717" stroke-width="2" stroke-dasharray="7 5"/>
+<path id="progress-b-head" d="M1114 823 L1120 835 L1126 823Z" fill="#171717"/>
+<path id="progress-b-tail-head" d="M1114 587 L1120 575 L1126 587Z" fill="#171717"/>
+<!-- Legend. -->
+<text class="small" x="600" y="962" text-anchor="middle">Dashed borders: separate clusters, reached over the network.</text>
+<text class="small" x="600" y="986" text-anchor="middle">Dashed arrows: every worker saves and loads both kinds of progress, whichever tasks it runs.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo0MzllMzM4ZS1jNzg5LTRiYzMtOTExNi0yYzA1YjIwOTMzMWMAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaK2xVheCicLgVWKHidDYKRQAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo5MDEwMWZhMC1kZTY2LTQwOTEtODA0MC03YmMxNmNjZDY5NGFscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoPImX1XtFNVUDHHtD2DxJYAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggbK4mPmbwb3Xn8YuVVxR9h3lkQxGSUNsDL8kBnv76rhmkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaDKLS0QlOaXtUN6+KVy3hfYAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIO6tHFReT8uqo4on/P+xQe7vFzXU6wsYUVBaT5rZRbW+ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSltZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjQzOWUzMzhlLWM3ODktNGJjMy05MTE2LTJjMDViMjA5MzMxYy9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmZmMzQ5NzM2LTIwNzItNGIwYy1iYWY5LTIwMmQ1YTMwMGFkZXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBsriY+ZvBvdefxi5VXFH2HeWRDEZJQ2wMvyQGe/vquGaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggnigZU9zgD5nmLZ27JLXNC7mnwJcC0NH8/if4ZRAhq/KiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggHSgPyREzbzkL4Tw08N050OWFtgLAH/Vk1/PgX6XDy850Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQGr7DRrX5n7RpFguHHChZtYZUpiMyWDhgLSYzmEZfvs7yDK2Ddnc/sX+C0uiPU5WAhZ6FVUPWY+tbHR2cw4e+4Y=</c2pa:manifest></metadata></svg>

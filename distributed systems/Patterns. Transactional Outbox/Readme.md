@@ -102,7 +102,7 @@ If worker 1 rolls back after charging, its receipt disappears and worker 2's ins
 
 - **Across services.** Each outbox transaction covers one database. A saga coordinates the local transactions. If payment fails, it can ask inventory to release the book. See [how saga compensation works](../Transactions.%20Saga/Readme.md).
 - **Ordering.** Key events by order ID to route creation and cancellation to one partition. The relay must send creation first. For ordering and replay within a partition, see [Kafka delivery and transactions](../Apache%20Kafka.%20Delivery%20and%20transactions/Readme.md).
-- **Relay recovery.** A polling relay checks pending rows. A CDC relay resumes at its saved log position. See [CDC recovery](../Patterns.%20Change%20Data%20Capture/Readme.md) and [Debezium as the outbox relay](../Apache%20Kafka.%20Connect/Readme.md#8-pattern-transactional-outbox-with-connect-as-the-relay).
+- **Relay recovery.** A polling relay checks pending rows. A CDC relay resumes at its saved log position. See [CDC recovery](../Patterns.%20Change%20Data%20Capture/Readme.md) and [Debezium as the outbox relay](../Apache%20Kafka.%20Connect/Readme.md#7-pattern-transactional-outbox-with-connect-as-the-relay).
 
 ### Three rules to remember
 
