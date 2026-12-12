@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">DAS: a disk that belongs to one server</title>
+  <desc id="desc">Direct-attached storage. Two app servers, app-1 and app-2, sit above the LAN, the ordinary network. They send SQL queries across the LAN to server db-1. Inside db-1 only: PostgreSQL writes an order to a table file, db-1's own file system turns that into a write to block 81 920, and the command goes over a local cable or slot (SATA, SAS or NVMe) to the SSD in the same box. The file system lives in db-1, only db-1 reaches the disk, and block commands travel over a cable, not a network. app-1 and app-2 never touch the SSD; they ask db-1.</desc>
+
+  <!-- Shared typography and colours: blue = servers and requests, green = storage, gray dashed bands = networks. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #172033; }
+      .title { font-size: 32px; font-weight: 700; }
+      .subtitle { font-size: 20px; fill: #475569; }
+      .node-title { font-size: 22px; font-weight: 700; text-anchor: middle; }
+      .label { font-size: 18px; text-anchor: middle; }
+      .mono { font-family: 'Courier New', monospace; font-size: 17px; text-anchor: middle; }
+      .band-label { font-size: 18px; fill: #334155; }
+      .band-name { font-size: 20px; font-weight: 700; fill: #334155; }
+      .arrow-label { font-size: 18px; fill: #0b6899; }
+      .region-tag { font-size: 17px; font-style: italic; fill: #475569; text-anchor: middle; }
+      .cell-head { font-size: 16px; fill: #475569; text-anchor: middle; }
+      .cell-value { font-size: 20px; font-weight: 700; text-anchor: middle; }
+      .footnote { font-size: 19px; fill: #475569; text-anchor: middle; }
+      .flow-shaft { fill: none; stroke: #0b6899; stroke-width: 3; }
+      .cable { fill: none; stroke: #64748b; stroke-width: 3; }
+    </style>
+  </defs>
+  <rect id="background" width="1200" height="1000" fill="#fff"/>
+  <text class="title" x="40" y="52">DAS: a disk that belongs to one server</text>
+  <text class="subtitle" x="40" y="88">Direct-attached storage · no network between the server and its disk</text>
+  <!-- App servers: where customer requests are handled. Same row on all three diagrams. -->
+  <rect id="app-1" x="270" y="118" width="300" height="82" rx="14" fill="#eff8fc" stroke="#0b78b5" stroke-width="2"/>
+  <text class="node-title" x="420.0" y="152.0">app-1</text>
+  <text class="label" x="420.0" y="180.0">Java web app</text>
+  <rect id="app-2" x="630" y="118" width="300" height="82" rx="14" fill="#eff8fc" stroke="#0b78b5" stroke-width="2"/>
+  <text class="node-title" x="780.0" y="152.0">app-2</text>
+  <text class="label" x="780.0" y="180.0">Java web app</text>
+  <!-- LAN band; the detail text sits between the two arrow columns (x=420 and x=780). -->
+  <rect id="lan" x="40" y="232" width="1120" height="58" rx="10" fill="#f4f6f9" stroke="#64748b" stroke-width="2" stroke-dasharray="10 7"/>
+  <text class="band-name" x="60" y="268.0">LAN</text>
+  <text class="band-label" x="600.0" y="268.0" text-anchor="middle">ordinary network: Ethernet</text>
+  <!-- db-1 boundary: dashed blue = one physical server; everything inside belongs to it alone. -->
+  <rect id="db-1-boundary" x="240" y="332" width="720" height="452" rx="18" fill="#fbfdff" stroke="#0b78b5" stroke-width="2" stroke-dasharray="10 7"/>
+  <text class="node-title" x="600" y="362">Server db-1 (one box)</text>
+  <rect id="postgres" x="330" y="380" width="540" height="74" rx="14" fill="#eff8fc" stroke="#0b78b5" stroke-width="2"/>
+  <text class="node-title" x="600.0" y="410.0">PostgreSQL</text>
+  <text class="label" x="600.0" y="438.0">database software</text>
+  <!-- Request arrows cross the LAN band on purpose and stop at the PostgreSQL box border. -->
+  <path id="sql-1-shaft" class="flow-shaft" data-connector="true" d="M420 200V366"/>
+  <polygon id="sql-1-head" points="420,380 411,364 429,364" fill="#0b6899"/>
+  <path id="sql-2-shaft" class="flow-shaft" data-connector="true" d="M780 200V366"/>
+  <polygon id="sql-2-head" points="780,380 771,364 789,364" fill="#0b6899"/>
+  <text class="arrow-label" x="430" y="318">SQL</text>
+  <text class="arrow-label" x="790" y="318">SQL</text>
+  <path id="step-1-shaft" class="flow-shaft" data-connector="true" d="M600 454V496"/>
+  <polygon id="step-1-head" points="600,510 591,494 609,494" fill="#0b6899"/>
+  <text class="arrow-label" x="616" y="488">1  write the order to a table file</text>
+  <rect id="fs" x="330" y="510" width="540" height="74" rx="14" fill="#eff8fc" stroke="#0b78b5" stroke-width="2"/>
+  <text class="node-title" x="600.0" y="540.0">File system (ext4)</text>
+  <text class="label" x="600.0" y="568.0">maps each file to numbered blocks</text>
+  <path id="step-2-shaft" class="flow-shaft" data-connector="true" d="M600 584V626"/>
+  <polygon id="step-2-head" points="600,640 591,624 609,624" fill="#0b6899"/>
+  <text class="arrow-label" x="616" y="618">2  write block 81 920, no network</text>
+  <!-- Disk: blocks row, highlighted cell = the block written in step 2. -->
+  <rect id="ssd" x="330" y="640" width="540" height="128" rx="14" fill="#f1f9ed" stroke="#488832" stroke-width="2"/>
+  <text class="node-title" x="600" y="670">NVMe SSD inside db-1</text>
+  <rect x="392" y="684" width="46" height="34" rx="4" fill="#ffffff" stroke="#488832" stroke-width="2"/>
+  <rect x="444" y="684" width="46" height="34" rx="4" fill="#ffffff" stroke="#488832" stroke-width="2"/>
+  <rect x="496" y="684" width="46" height="34" rx="4" fill="#ffffff" stroke="#488832" stroke-width="2"/>
+  <rect x="548" y="684" width="46" height="34" rx="4" fill="#ffffff" stroke="#488832" stroke-width="2"/>
+  <rect x="600" y="684" width="46" height="34" rx="4" fill="#ffe8a3" stroke="#b7791f" stroke-width="2"/>
+  <rect x="652" y="684" width="46" height="34" rx="4" fill="#ffffff" stroke="#488832" stroke-width="2"/>
+  <rect x="704" y="684" width="46" height="34" rx="4" fill="#ffffff" stroke="#488832" stroke-width="2"/>
+  <rect x="756" y="684" width="46" height="34" rx="4" fill="#ffffff" stroke="#488832" stroke-width="2"/>
+  <text class="label" x="600" y="752">numbered blocks; yellow = block 81 920</text>
+  <!-- Comparison strip: the same three questions appear on the DAS, NAS and SAN diagrams. -->
+  <rect x="40" y="810" width="360" height="96" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+  <text class="cell-head" x="220.0" y="846">File system lives in</text>
+  <text class="cell-value" x="220.0" y="880">db-1</text>
+  <rect x="420" y="810" width="360" height="96" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+  <text class="cell-head" x="600.0" y="846">Who reaches the disk</text>
+  <text class="cell-value" x="600.0" y="880">only db-1</text>
+  <rect x="800" y="810" width="360" height="96" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+  <text class="cell-head" x="980.0" y="846">What reaches the disk</text>
+  <text class="cell-value" x="980.0" y="880">blocks, over a local link</text>
+  <text class="footnote" x="600.0" y="950">app-1 and app-2 never touch the SSD: they ask db-1.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYToyN2FiOGI5MS00N2JiLTQ4YmYtYjEwNS04ZjllZTY2ZTFiODEAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaFynR6wkQNx2ZJ71vMb1ReIAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo2YzkwYTBmMi05ODJkLTQzMTAtYmFmYi00MGQ4ZmM5ZmUzMjBscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo0nR7dfTcHwWSvTU490C3XwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggeIGgbgDNysr9fC5iRl0uX65m/Vm+8h0Q1f6V33r8RuykZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaN1F0hI2wQT0yAF24B8ZR0IAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYICSIzXXiPZYULtmrLvYLmmY3cJL/8ZEgMTh8RM3PhwRmZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GRxLZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjI3YWI4YjkxLTQ3YmItNDhiZi1iMTA1LThmOWVlNjZlMWI4MS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjNhMWI4ODNhLWQ5ZmUtNDI2NS04YmY3LThmMzVlZjBjYjFlOHJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCB4gaBuAM3Kyv18LmJGXS5frmb9Wb7yHRDV/pXfevxG7KJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggxeoQcruRjq1buItOuCseG64RDSBw5L00TITUj/w/14eiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggYDmEv0wAhN2MTCnx7A7Tk6eo8tQA+hkrPK2pYc0tyXd0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQD/zlLJ1HyMZB4YL9mRBqiCiLsSZFjqSCKMpmf40UViI2aznEKqEhtpH3zXBEqFXxmNChQ7Ka9Z34RoMyl9xM9E=</c2pa:manifest></metadata></svg>

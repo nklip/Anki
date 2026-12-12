@@ -11,6 +11,7 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
  * [Bitwise operations](./Bitwise%20operations/Readme.md) - binary place values, XOR and AND, masks, flags, and beginner-friendly Java examples
  * [Caching strategies](./Caching%20strategies/Readme.md) - who fills a cache after a miss and when writes reach the database: Cache Aside, Read Through, Write Through, Write Back, and Write Around, each with a sequence diagram and production examples (Facebook memcache, Spring, CloudFront, DAX, Linux page cache, Kafka)
  * [Cross-Site Request Forgery](./Cross-Site%20Request%20Forgery/Readme.md) - how a browser sends an attacker's action with the victim's session cookie, attack sequence diagrams, and CSRF defenses
+ * [DAS](./DAS/Readme.md) - direct-attached storage: a disk that belongs to one server, how a database write becomes a block write over a local link, and why nothing else can reach the disk
  * [Data Encryption Standard (DES)](./Data%20Encryption%20Standard/Readme.md) - how one secret key encrypts and decrypts an eight-byte block, and why DES was retired
  * [Data structures. Bloom filter](./Data%20structures.%20Bloom%20filter/Readme.md) - bit arrays and hashing, false positives without false negatives, and avoiding unnecessary database reads
  * [Data structures. Log-structured merge-tree](./Data%20structures.%20Log-structured%20merge-tree/Readme.md) - memory and disk components, streaming merges, durability, tombstones, read paths, and compaction tradeoffs
@@ -28,6 +29,7 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
  * [Memory mapping with mmap](./Memory%20mapping%20with%20mmap/Readme.md) - how two processes share one copy of a file’s bytes, who sees a change, how the System Design stock exchange passes orders and trades through a mapped log, and what survives a crash or a reboot
  * [Mutex](./Mutex/Readme.md) - how two threads lose an update to a shared balance, how lock, work, and unlock let one thread in at a time, a Java ReentrantLock example, and the traps of missing locks, non-owner unlocks, and deadlock
  * [Multiversion concurrency control](./Multiversion%20concurrency%20control/Readme.md) - how one row becomes a chain of versions, how a snapshot picks the version a reader sees, where engines keep the old ones, and why write skew survives
+ * [NAS](./NAS/Readme.md) - network-attached storage: one box that shares files by name over NFS or SMB, its own file system, Amazon EFS, and why shared files still need coordinated writers
  * [NLP](./NLP/Readme.md) - how computers interpret a restaurant review and where large language models fit into NLP today
  * [Non-functional requirements and how to test them](./Non-functional%20requirements%20and%20how%20to%20test%20them/Readme.md) - functional versus quality requirements, measurable targets, testing methods, and production examples
  * [p50 vs p95](./p50%20vs%20p95/Readme.md) - typical and slow-tail request latency, percentile cutoffs, and automatic measurement with k6 and Prometheus
@@ -48,6 +50,7 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
  * [RBAC vs ABAC vs ReBAC](./RBAC%20vs%20ABAC%20vs%20ReBAC/Readme.md) - three ways to authorize a request, by roles, attributes, or relationships, with Spring, AWS IAM, and Google Zanzibar examples
  * [Redirection in Linux](./Redirection%20in%20Linux/Readme.md) - standard input, output, and error, with shell examples for reading, saving, and appending text
  * [REST naming convention](./REST%20naming%20convention/Readme.md) - how to name resources, collections, and actions in an HTTP API
+ * [SAN](./SAN/Readme.md) - storage area network: a separate Fibre Channel or iSCSI network that carries disk blocks to LUNs, each server formatting its own, Amazon EBS, and why one LUN is not a shared folder
  * [Single Page Application](./Single%20Page%20Application/Readme.md) - one page loaded once, JSON fetched on each click, History API routing, the index.html fallback for refreshes, and the SEO trade-off
  * [SOLID](./SOLID/Readme.md) - the five design principles, the problem each one solves, and how to spot a violation
  * [STAR](./STAR/Readme.md) - the situation, task, action, and result structure for behavioural interview answers
