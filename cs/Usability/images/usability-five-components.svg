@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc" xmlns:c2pa="http://c2pa.org/manifest">
+  <title id="title">Usability: five components across one user's life with a product</title>
+  <desc id="desc">Running example: the Send money screen of a banking app. A timeline arrow runs left to right through three moments. 1, first visit: Learnability, how fast do I find out how to use it; the user sends a first transfer with no tutorial. 2, every day: Efficiency, how quickly do I finish my task; paying a saved payee takes 3 taps instead of retyping a long IBAN. 3, back after a month: Memorability, how fast do I remember how to use it again; Send money is where it was last time. Under all three moments run two bands. Errors: prevent them, for example Send is disabled when the amount is above the balance and the confirm step shows the payee's name, and help recovery with a plain message such as Amount is above your balance of 120 euros instead of Error 4012. Satisfaction: how much do I enjoy using it; calm, clear screens and no surprise fee after confirming. Footnote: useful means usable plus utility, the features the user needs.</desc>
+
+  <!-- Shared typography and colours: blue = the three moments in time, purple = Errors, green = Satisfaction. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #172033; }
+      .title { font-size: 32px; font-weight: 700; }
+      .subtitle { font-size: 20px; fill: #475569; }
+      .moment { font-size: 18px; fill: #0b6899; font-weight: 700; text-anchor: middle; }
+      .name { font-size: 28px; font-weight: 700; text-anchor: middle; }
+      .band-name { font-size: 28px; font-weight: 700; }
+      .question { font-size: 18px; font-style: italic; fill: #334155; text-anchor: middle; }
+      .qleft { font-size: 18px; font-style: italic; fill: #334155; }
+      .head { font-size: 16px; fill: #475569; text-anchor: middle; }
+      .label { font-size: 18px; text-anchor: middle; }
+      .lleft { font-size: 18px; }
+      .footnote { font-size: 19px; fill: #475569; text-anchor: middle; }
+      .flow-shaft { fill: none; stroke: #0b6899; stroke-width: 3; }
+    </style>
+  </defs>
+  <rect id="background" width="1200" height="1000" fill="#fff"/>
+  <text class="title" x="40" y="52">Usability: five components of easy to use</text>
+  <text class="subtitle" x="40" y="88">One user and the Send money screen of a banking app, read left to right through time</text>
+  <!-- Timeline: three moments in one user's life with the product. -->
+  <path id="timeline-shaft" class="flow-shaft" data-connector="true" d="M40 136H1146"/>
+  <polygon id="timeline-head" points="1160,136 1144,127 1144,145" fill="#0b6899"/>
+  <circle cx="220.0" cy="136" r="9" fill="#fff" stroke="#0b6899" stroke-width="3"/>
+  <rect id="learnability" x="40" y="160" width="360" height="370" rx="14" fill="#eff8fc" stroke="#0b78b5" stroke-width="2"/>
+  <text class="moment" x="220.0" y="196">1 · First visit</text>
+  <text class="name" x="220.0" y="242">Learnability</text>
+  <text class="question" x="220.0" y="282">How fast do I find out</text>
+  <text class="question" x="220.0" y="308">how to use it?</text>
+  <rect x="60" y="350" width="320" height="156" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+  <text class="head" x="220.0" y="380">On Send money</text>
+  <text class="label" x="220.0" y="416">Sends a first transfer</text>
+  <text class="label" x="220.0" y="444">with no tutorial and</text>
+  <text class="label" x="220.0" y="472">no call to support</text>
+  <circle cx="600.0" cy="136" r="9" fill="#fff" stroke="#0b6899" stroke-width="3"/>
+  <rect id="efficiency" x="420" y="160" width="360" height="370" rx="14" fill="#eff8fc" stroke="#0b78b5" stroke-width="2"/>
+  <text class="moment" x="600.0" y="196">2 · Every day</text>
+  <text class="name" x="600.0" y="242">Efficiency</text>
+  <text class="question" x="600.0" y="282">How quickly do I</text>
+  <text class="question" x="600.0" y="308">finish my task?</text>
+  <rect x="440" y="350" width="320" height="156" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+  <text class="head" x="600.0" y="380">On Send money</text>
+  <text class="label" x="600.0" y="416">Pays a saved payee in</text>
+  <text class="label" x="600.0" y="444">3 taps instead of</text>
+  <text class="label" x="600.0" y="472">retyping a long IBAN</text>
+  <circle cx="980.0" cy="136" r="9" fill="#fff" stroke="#0b6899" stroke-width="3"/>
+  <rect id="memorability" x="800" y="160" width="360" height="370" rx="14" fill="#eff8fc" stroke="#0b78b5" stroke-width="2"/>
+  <text class="moment" x="980.0" y="196">3 · Back after a month</text>
+  <text class="name" x="980.0" y="242">Memorability</text>
+  <text class="question" x="980.0" y="282">How fast do I remember</text>
+  <text class="question" x="980.0" y="308">how to use it again?</text>
+  <rect x="820" y="350" width="320" height="156" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+  <text class="head" x="980.0" y="380">On Send money</text>
+  <text class="label" x="980.0" y="416">Pays monthly rent and</text>
+  <text class="label" x="980.0" y="444">finds Send money</text>
+  <text class="label" x="980.0" y="472">where it was last time</text>
+  <!-- Errors band: runs under all three moments. Two halves: prevent, then recover. -->
+  <rect id="errors" x="40" y="556" width="1120" height="190" rx="14" fill="#f5f0ff" stroke="#7c3aed" stroke-width="2"/>
+  <text class="band-name" x="64" y="600">Errors</text>
+  <text class="qleft" x="64" y="636">at any moment:</text>
+  <text class="qleft" x="64" y="662">how many, how bad,</text>
+  <text class="qleft" x="64" y="688">how easy to fix?</text>
+  <rect x="300" y="574" width="410" height="154" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+  <text class="head" x="505" y="606">Prevent the mistake</text>
+  <text class="label" x="505" y="640">Send is disabled when the amount</text>
+  <text class="label" x="505" y="668">is above the balance; the confirm</text>
+  <text class="label" x="505" y="696">step shows the payee's name</text>
+  <rect x="730" y="574" width="410" height="154" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+  <text class="head" x="935" y="606">Help the user recover</text>
+  <text class="label" x="935" y="640">“Amount is above your balance</text>
+  <text class="label" x="935" y="668">of €120”, not “Error 4012”,</text>
+  <text class="label" x="935" y="696">with the fix on the same screen</text>
+  <!-- Satisfaction band: also runs under all three moments. -->
+  <rect id="satisfaction" x="40" y="770" width="1120" height="130" rx="14" fill="#f1f9ed" stroke="#488832" stroke-width="2"/>
+  <text class="band-name" x="64" y="822">Satisfaction</text>
+  <text class="qleft" x="64" y="860">at any moment: do I enjoy it?</text>
+  <rect x="430" y="788" width="710" height="94" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+  <text class="label" x="785" y="826">Calm, clear screens and plain words;</text>
+  <text class="label" x="785" y="856">no surprise fee after pressing Confirm</text>
+  <text class="footnote" x="600" y="952">Useful = usable + utility: an easy screen still fails if the feature you need is missing.</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo2NTgyNzUyYS1kODBhLTQwMzAtYjUzNS1kMGY3NThiMTRmMmQAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaBPP4DpVdYNgRM71/tWM01MAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo1YjA2OWNhMi0wNzQ2LTQ1MjgtODNlZS00YmMwNGM1YTI4MTNscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoQFTU9pMqNWcFTdNGTQr7fwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggWc5s/gnG2PrqmeSkrqXo8tb1lr7Jk96uqtrw4uou/wGkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaDBkPq3aniIy2FTp2JpSfP8AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIBQjrPEFqebS+JTtU+8/70zAPa67o5+wAtbCJADJ+a16ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GRySZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjY1ODI3NTJhLWQ4MGEtNDAzMC1iNTM1LWQwZjc1OGIxNGYyZC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmQwZTMxM2IzLWY4YTUtNDE3Zi04NDM3LWQ0YmFhMjJjNDM2NXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBZzmz+CcbY+uqZ5KSupejy1vWWvsmT3q6q2vDi6i7/AaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggt6Gg7Ha2S1zktg/TdxvsGhkVJ59Of5kVwQA81B80wr2iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggY91+gCjYvfPGSff4rKKujr9ZxyB9MndNxJoKN/+76E90Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQNnP6QASF7YCmqDDPuTYCFn1iu0+miab0B1ncttUs2j8kZwtbrHjJfNkrLiNoInNZdhYtbmtI/0x1bRzeCDlBtA=</c2pa:manifest></metadata></svg>

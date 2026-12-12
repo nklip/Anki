@@ -24,6 +24,7 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
  * [Functional programming](./Functional%20programming/Readme.md) - core functional ideas and three Java examples that calculate the same checkout total in functional, imperative, and object-oriented styles
  * [Fundamental Principles of OOP](./Fundamental%20Principles%20of%20OOP/Readme.md) - encapsulation, abstraction, inheritance, and Java's forms of polymorphism: runtime dispatch, overloading, generics, and implicit conversions, with examples and teaching diagrams
  * [gRPC](./gRPC/Readme.md) - trace a payment call, compare gRPC with a JSON web API, and see where HTTPS and HTTP versions fit
+ * [Hypervisor](./Hypervisor/Readme.md) - how one physical server runs several virtual machines with their own guest OS, what a VM exit is, Type 1 (bare metal) versus Type 2 (hosted), EC2's KVM-based Nitro hypervisor, and how a VM differs from a container
  * [Intrusion detection (IDS) and intrusion prevention (IPS) on AWS](./Intrusion%20detection%20and%20prevention/Readme.md) - follow one suspicious connection through AWS Network Firewall and see how Amazon GuardDuty reports threats
  * [Inversion of Control](./Inversion%20of%20Control/Readme.md) - article covering dependency injection, event callbacks, Template Method, lifecycle hooks, and test runners, with an example and sequence diagram for each
  * [Memory mapping with mmap](./Memory%20mapping%20with%20mmap/Readme.md) - how two processes share one copy of a file’s bytes, who sees a change, how the System Design stock exchange passes orders and trades through a mapped log, and what survives a crash or a reboot
@@ -58,4 +59,5 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
  * [Time Complexity](./Time%20Complexity/Readme.md) - how growth rates compare and what each one costs at scale
  * [Transaction isolation levels](./Transaction%20isolation%20levels/Readme.md) - lost updates, dirty and non-repeatable reads, phantoms, the four SQL isolation levels, and Oracle read-only transactions
  * [URI vs URL](./URI%20vs%20URL/Readme.md) - identification versus location, the URL subset, and concrete URL and URN examples
+ * [Usability](./Usability/Readme.md) - how easy a product is to use, measured by Nielsen's five components: Learnability, Efficiency, Memorability, Errors, and Satisfaction, shown on a banking app's Send money screen, with trade-offs and usability testing
  * [Write combining](./Write%20combining/Readme.md) - how the CPU merges small writes to one 64-byte cache line into a single burst, why too many write streams lose the benefit, and a Java split-loop example
