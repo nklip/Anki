@@ -2,54 +2,101 @@
 
 <sub>[Back to Distributed Systems](../Readme.md#content)</sub>
 
-**Camunda is a process orchestration platform:** it coordinates tasks across services and people while tracking the overall workflow. This article focuses on **Camunda 8**, its Zeebe engine, and what happens when distributed work fails.
+**Camunda is a process orchestration platform: it drives a business process step by step across services and people, and remembers where each case is.** This article covers **Camunda 8** and its engine, **Zeebe**.
 
-## The mental model
+Why does that matter? An order must reserve stock, charge a card, and book delivery. If a crash hits halfway, Camunda knows which steps ran and what comes next.
 
-Imagine an order that must reserve stock, collect payment, and arrange delivery. Some orders also need human approval. Camunda records where each order is in that process and what must happen next.
+1. [One order, one process](#1-one-order-one-process)
+2. [Zeebe coordinates; workers do the work](#2-zeebe-coordinates-workers-do-the-work)
+3. [Retries can charge twice](#3-retries-can-charge-twice)
+4. [Undoing with compensation](#4-undoing-with-compensation)
 
-You define the workflow using **BPMN** (Business Process Model and Notation), a visual language for tasks, branches, and events. A **process definition** is the reusable model; a **process instance** is one running order. **Variables** carry its data, such as `orderId` and a payment result.
+## 1. One order, one process
 
-- **Modeler** creates executable process diagrams.
-- **Tasklist** lets people work on human tasks.
-- **Operate** shows running processes and helps operators investigate failures.
+You draw the steps in **BPMN** (Business Process Model and Notation), a diagram language. The diagram is the **process definition**, like a Java class. Each order that runs it is a **process instance**, like an object. **Variables** hold its data, such as `orderId` and `amount`.
 
-## Zeebe coordinates; workers do the work
+- **Modeler** draws and deploys the diagram.
+- **Tasklist** shows people their steps, such as approving a large order.
+- **Operate** shows running instances and where they got stuck.
 
-**Zeebe** is Camunda 8's distributed workflow engine. When an instance reaches a service task, Zeebe creates a **job**, a work item with a type such as `charge-payment`. A **job worker** is application code that requests matching jobs, performs the business action, and reports completion or failure.
+## 2. Zeebe coordinates; workers do the work
 
-The diagram separates the model, stored workflow state, and worker code. The arrows between Zeebe and the worker show their job protocol.
+When an instance reaches a service task, Zeebe creates a **job** with a type, such as `charge-payment`. A **job worker**, code in your application, asks for jobs of that type, does the work, and reports complete or fail.
 
 ![camunda-architecture.svg](images/camunda-architecture.svg)
 
-Zeebe divides process data into **partitions**; an instance stays in one partition throughout its execution. Each partition has a leader and, when replication is configured, followers. **Raft**, a consensus protocol, replicates records and elects a replacement leader after failure. Progress requires a majority of that partition's replicas. This protects workflow state; it does not make an external payment atomic with a workflow update.
+With the Camunda Spring Boot Starter, a worker feels like `@KafkaListener`: Spring calls your method per job and completes it on return.
 
-## Retries can repeat a business action
+```java
+@JobWorker(type = "charge-payment")
+public void charge(@Variable String orderId, @Variable BigDecimal amount) {
+    // same ID on every attempt (see section 3)
+    payments.charge("payment-" + orderId, amount);
+}
+```
 
-Suppose a worker charges a customer, then crashes before reporting completion. Zeebe still sees unfinished work. After the activation timeout, the job can be assigned again: delivery is **at least once**, so execution can repeat.
+Zeebe copies each instance's progress to several servers with [Raft](../Raft/Readme.md), so losing one server loses no orders.
 
-Read left to right: the payment succeeds before the engine knows it. A repeated request needs the same business operation identifier.
+## 3. Retries can charge twice
+
+Suppose the worker charges the card, then crashes before reporting complete. When the job's activation timeout runs out, Zeebe hands it out again. Delivery is **at least once**, so your code can run twice for one job.
 
 ![camunda-retry.svg](images/camunda-retry.svg)
 
-Make the action **idempotent**: repeating it has the same intended effect as performing it once. For example, send `payment-42` on every attempt and have the payment service deduplicate that identifier durably. Generating a new identifier for each retry defeats this protection.
+The fix is to make the action **idempotent**: doing it twice has the same effect as once. Send `payment-42` on every attempt and let the payment service skip IDs it has seen. A fresh ID per attempt would charge twice.
 
-When a worker reports failure, it supplies the remaining retry count and can request a backoff delay. At zero retries, Zeebe raises an **incident**, and that job waits for resolution. An activation timeout alone does not decrement the retry count. Operators can use Operate to investigate and recover stuck work.
+If the method throws, the job fails and its retry count drops by one; a timeout does not lower it. At zero retries Zeebe raises an **incident**, shown in Operate, and the instance waits for a person to fix it.
 
-## Compensation and practical limits
+## 4. Undoing with compensation
 
-Camunda does **not** create one atomic transaction across the engine and every service database. If payment succeeded but delivery cannot proceed, model a **compensation**, such as refunding the payment. This is a new business action that counteracts an earlier effect, not a database rollback. You must implement the refund behavior and define when to trigger it.
+Camunda cannot roll back a card charge. If delivery fails after payment, you model a **compensation** step, such as a refund, that cancels out the old action. This is the [Saga](../Transactions.%20Saga/Readme.md) pattern, run by an engine.
 
-This supports a **Saga**: a workflow of local transactions with compensating actions. Intermediate effects can remain visible while recovery runs, and compensations need failure handling too.
+Use Camunda when a process spans services or waits for people; a call inside one service does not need it.
 
-Camunda is useful when a process spans services, waits for events or people, and needs visible progress and recovery. As a practical tradeoff, a simple operation inside one service may not justify adding a workflow engine. Camunda 8 is available as a managed cloud service or a self-managed deployment.
+## Check your understanding
+
+1. What is the difference between a process definition and a process instance?
+
+   <details>
+   <summary>Answer</summary>
+
+   The definition is the BPMN diagram, like a class. An instance is one order running through it, like an object.
+
+   </details>
+
+2. Who calls the payment service: Zeebe or the job worker?
+
+   <details>
+   <summary>Answer</summary>
+
+   The job worker. Zeebe only creates the job.
+
+   </details>
+
+3. A worker charges a card and crashes before reporting complete. What happens next, and what prevents a double charge?
+
+   <details>
+   <summary>Answer</summary>
+
+   Zeebe gives the job out again after the timeout. Reusing the payment ID lets the payment service skip the repeat.
+
+   </details>
+
+4. Delivery fails after the card was charged. Can Camunda roll back the charge?
+
+   <details>
+   <summary>Answer</summary>
+
+   No. You model a compensation step: a refund.
+
+   </details>
 
 # Sources
 
 - [Camunda 8 overview and components](https://docs.camunda.io/docs/components/concepts/concepts-overview/)
 - [Processes, BPMN, and variables](https://docs.camunda.io/docs/components/concepts/processes/)
-- [Zeebe partitions](https://docs.camunda.io/docs/components/zeebe/technical-concepts/partitions/)
-- [Clustering, Raft, and quorum](https://docs.camunda.io/docs/components/zeebe/technical-concepts/clustering/)
 - [Job workers, timeouts, and retries](https://docs.camunda.io/docs/components/concepts/job-workers/)
+- [Camunda Spring Boot Starter: job workers](https://docs.camunda.io/docs/8.8/apis-tools/camunda-spring-boot-starter/configuration/)
+- [Zeebe partitions](https://docs.camunda.io/docs/components/zeebe/technical-concepts/partitions/) and [clustering with Raft](https://docs.camunda.io/docs/components/zeebe/technical-concepts/clustering/)
 - [Failure handling, idempotency, and Saga compensation](https://docs.camunda.io/docs/components/best-practices/development/dealing-with-problems-and-exceptions/)
 - [BPMN compensation handlers](https://docs.camunda.io/docs/components/modeler/bpmn/compensation-handler/)
