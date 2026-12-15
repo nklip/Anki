@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc">
+  <title id="title">A five-minute recovery point objective for an online shop</title>
+  <desc id="desc">The database fails at 10:00. The dashed line at 09:55 marks the earliest acceptable recovery point. Recovering orders through 09:57 leaves three minutes of orders at risk and meets the target. Recovering only through 09:53 leaves seven minutes at risk and misses it.</desc>
+
+  <!-- Blue spans show recovered orders. Orange spans show possible loss. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #172b3a; }
+      .heading { font-size: 54px; font-weight: 700; }
+      .intro { font-size: 37px; fill: #384d60; }
+      .axis-label { font-size: 30px; font-weight: 700; fill: #47596b; text-anchor: middle; }
+      .time { font-size: 43px; font-weight: 700; text-anchor: middle; }
+      .limit { font-size: 32px; font-weight: 700; fill: #4338a3; text-anchor: middle; }
+      .row { font-size: 37px; font-weight: 700; }
+      .met { font-size: 37px; font-weight: 700; fill: #096753; text-anchor: end; }
+      .missed { font-size: 37px; font-weight: 700; fill: #a4352b; text-anchor: end; }
+      .safe { font-size: 37px; font-weight: 700; fill: #fff; text-anchor: middle; }
+      .risk { font-size: 37px; font-weight: 700; fill: #542b06; text-anchor: middle; }
+      .takeaway { font-size: 38px; font-weight: 700; fill: #302878; text-anchor: middle; }
+    </style>
+  </defs>
+
+  <!-- The failure is the common endpoint for both possible outcomes. -->
+  <rect id="background" width="1200" height="1000" fill="#fff"/>
+  <text class="heading" x="55" y="76">A 5-minute recovery point objective</text>
+  <text class="intro" x="55" y="137">The order database fails at 10:00. Count back 5 minutes.</text>
+
+  <!-- Each minute spans 100 units. Purple marks the full five-minute interval. -->
+  <g id="order-time-scale">
+    <text class="axis-label" x="100" y="218">Order time</text>
+    <text class="axis-label" x="600" y="218" style="fill:#4338a3">Cutoff</text>
+    <text class="axis-label" x="1100" y="218">Failure</text>
+    <text class="time" x="100" y="273">09:50</text>
+    <text class="time" x="600" y="273" style="fill:#4338a3">09:55</text>
+    <text class="time" x="1100" y="273">10:00</text>
+    <text class="limit" x="850" y="270">5 minutes</text>
+    <path d="M100 310H600 M100 296V324 M200 301V319 M300 301V319 M400 301V319 M500 301V319" fill="none" stroke="#8496a5" stroke-width="4"/>
+    <path d="M600 310H1100 M700 301V319 M800 301V319 M900 301V319 M1000 301V319 M1100 296V324" fill="none" stroke="#6559ba" stroke-width="6"/>
+  </g>
+
+  <!-- The first recovery point falls two minutes after the cutoff. -->
+  <g id="recovered-through-0957">
+    <text class="row" x="100" y="398">Orders through 09:57</text>
+    <circle cx="855" cy="385" r="23" fill="#096753"/>
+    <path d="M844 385L852 393L867 376" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text class="met" x="1100" y="398">Target met</text>
+    <path d="M114 433H800V545H114Q100 545 100 531V447Q100 433 114 433Z" fill="#096b9a"/>
+    <path d="M800 433H1086Q1100 433 1100 447V531Q1100 545 1086 545H800Z" fill="#ffc16d"/>
+    <text class="safe" x="350" y="502">Recovered</text>
+    <text class="risk" x="950" y="502">3 min at risk</text>
+  </g>
+
+  <!-- The second recovery point falls two minutes before the cutoff. -->
+  <g id="recovered-through-0953">
+    <text class="row" x="100" y="642">Orders through 09:53</text>
+    <circle cx="795" cy="629" r="23" fill="#a4352b"/>
+    <path d="M786 620L804 638 M786 638L804 620" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+    <text class="missed" x="1100" y="642">Target missed</text>
+    <path d="M114 677H400V789H114Q100 789 100 775V691Q100 677 114 677Z" fill="#096b9a"/>
+    <path d="M400 677H1086Q1100 677 1100 691V775Q1100 789 1086 789H400Z" fill="#ffc16d"/>
+    <text class="safe" x="250" y="746">Recovered</text>
+    <text class="risk" x="850" y="746">7 min at risk</text>
+  </g>
+
+  <!-- The white backing keeps the shared cutoff visible over both bar colors. -->
+  <g id="required-recovery-point">
+    <path d="M600 310V821" stroke="#fff" stroke-width="11"/>
+    <path d="M600 310V821" stroke="#4338a3" stroke-width="5" stroke-dasharray="13 10"/>
+    <circle cx="600" cy="310" r="10" fill="#4338a3"/>
+    <rect x="55" y="847" width="1090" height="112" rx="18" fill="#f0effc"/>
+    <text class="takeaway" x="600" y="916">Every order through 09:55 must be recoverable.</text>
+  </g>
+</svg>

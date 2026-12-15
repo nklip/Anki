@@ -49,6 +49,8 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
  * [Protocols. SSH](./Protocols.%20SSH/Readme.md) - server verification, user authentication, and encrypted remote commands
  * [Protocols. WebSocket](./Protocols.%20WebSocket/Readme.md) - the upgrade handshake, frames and masking, what proxies and load balancers do to a long-lived connection, and the five patterns built on top
  * [RBAC vs ABAC vs ReBAC](./RBAC%20vs%20ABAC%20vs%20ReBAC/Readme.md) - three ways to authorize a request, by roles, attributes, or relationships, with Spring, AWS IAM, and Google Zanzibar examples
+ * [Recovery point objective](./Recovery%20point%20objective/Readme.md) - how to check a five-minute data loss limit and distinguish it from downtime
+ * [Recovery time objective](./Recovery%20time%20objective/Readme.md) - how to check a 15-minute downtime target and why the time before the alert counts
  * [Redirection in Linux](./Redirection%20in%20Linux/Readme.md) - standard input, output, and error, with shell examples for reading, saving, and appending text
  * [REST naming convention](./REST%20naming%20convention/Readme.md) - how to name resources, collections, and actions in an HTTP API
  * [SAN](./SAN/Readme.md) - storage area network: a separate Fibre Channel or iSCSI network that carries disk blocks to LUNs, each server formatting its own, Amazon EBS, and why one LUN is not a shared folder

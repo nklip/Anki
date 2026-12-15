@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000"
+     role="img" aria-labelledby="title description">
+  <title id="title">A checkout outage exceeds a 15-minute recovery time objective</title>
+  <desc id="description">Checkout fails at 10:00. Five minutes pass before the alert at 10:05, leaving ten minutes until the 10:15 deadline. Customers can order again at 10:18. The outage lasts 18 minutes, three minutes over the target.</desc>
+
+  <!-- The two brackets share a time scale but start at different events. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #172b3a; }
+      .heading { font-size: 55px; font-weight: 700; }
+      .intro { font-size: 36px; fill: #405469; }
+      .time { font-size: 46px; font-weight: 700; }
+      .event { font-size: 35px; }
+      .measure { font-size: 35px; font-weight: 700; text-anchor: middle; }
+      .duration { font-size: 44px; font-weight: 700; text-anchor: middle; fill: #ffffff; }
+      .bracket { fill: none; stroke-width: 4; stroke-linejoin: round; }
+      .result { font-size: 48px; font-weight: 700; text-anchor: middle; }
+      .calculation { font-size: 35px; text-anchor: middle; }
+    </style>
+  </defs>
+
+  <!-- The shop measures recovery by the customer's ability to place an order. -->
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <g id="lesson">
+    <text class="heading" x="78" y="88">The clock starts when checkout fails</text>
+    <text class="intro" x="78" y="151">The shop’s recovery time objective (RTO) is 15 minutes.</text>
+  </g>
+
+  <!-- At 58 pixels per minute, 10:00 is x=78 and the 10:15 deadline is x=948. -->
+  <g id="recovery-target">
+    <text class="time" x="78" y="250">10:00</text>
+    <text class="event" x="78" y="300">Checkout fails</text>
+    <text class="time" x="948" y="250" text-anchor="middle" style="fill: #075985">10:15</text>
+    <text class="event" x="948" y="300" text-anchor="middle">Deadline</text>
+    <path class="bracket" stroke="#075985" d="M78 397 V355 H350 M676 355 H948 V397"/>
+    <text class="measure" x="513" y="367" style="fill: #075985">15 min allowed</text>
+  </g>
+
+  <!-- Blue spans the time up to the deadline. Red marks the overrun. -->
+  <g id="downtime">
+    <path fill="#11577b" d="M78 397 H368 V533 H78 Z"/>
+    <path fill="#157c9b" d="M368 397 H948 V533 H368 Z"/>
+    <path fill="#ba392c" d="M948 397 H1122 V533 H948 Z"/>
+    <path stroke="#ffffff" stroke-width="5" d="M368 397 V533 M948 397 V533"/>
+    <text class="duration" x="223" y="480">5 min</text>
+    <text class="duration" x="658" y="480">10 min</text>
+    <text class="duration" x="1035" y="480">3 min</text>
+  </g>
+
+  <!-- The interval after the alert spans the remaining ten minutes and the three late minutes. -->
+  <g id="response">
+    <path class="bracket" stroke="#405469" d="M368 533 V575 H537 M953 575 H1122 V533"/>
+    <text class="measure" x="745" y="587">13 min after the alert</text>
+    <text class="time" x="368" y="667" text-anchor="middle">10:05</text>
+    <text class="event" x="368" y="717" text-anchor="middle">Alert arrives</text>
+    <text class="time" x="1122" y="667" text-anchor="end">10:18</text>
+    <text class="event" x="1122" y="717" text-anchor="end">Customers can order again</text>
+  </g>
+
+  <!-- Combine both parts of the outage before comparing the total with the objective. -->
+  <g id="result">
+    <rect x="78" y="786" width="1044" height="166" rx="18" fill="#fff1ed"/>
+    <text class="calculation" x="600" y="849">5 min before the alert + 13 min after = 18 min down</text>
+    <text class="result" x="600" y="916" style="fill: #a63023">Checkout recovered 3 minutes late</text>
+  </g>
+</svg>
