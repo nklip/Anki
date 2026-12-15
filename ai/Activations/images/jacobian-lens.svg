@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc">
+  <title id="title">How the Jacobian lens reads a vector</title>
+  <desc id="desc">In a toy example, sensitivities of 0.2 and 0.8 for the first pair of entries average to 0.5. Averaging every pair gives a matrix for this layer. Multiplying it by the vector [4, 1] at “bat” gives [3, 1]. The lens uses the model’s output calculation to turn this mapped vector into a token ranking.</desc>
+
+  <!-- The green mean is also the top-left matrix entry. Blue identifies the input vector. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #172033; }
+      .title { font-size: 50px; font-weight: 700; }
+      .heading { font-size: 39px; font-weight: 700; }
+      .body { font-size: 32px; fill: #475569; }
+      .label { font-size: 31px; font-weight: 700; }
+      .number { font-size: 42px; font-weight: 700; }
+      .accent { fill: #0f766e; }
+      .input { fill: #1e4fad; }
+      .sign { font-size: 52px; }
+      .brackets { fill: none; stroke: #475569; stroke-width: 4; }
+    </style>
+  </defs>
+
+  <!-- A single pair of coordinates illustrates the averaging used to fit a layer. -->
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <text class="title" x="44" y="73">How the Jacobian lens reads a vector</text>
+  <g id="fit">
+    <rect x="44" y="118" width="1112" height="372" rx="18" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+    <text class="heading" x="76" y="177">Build a matrix for one layer</text>
+    <text class="body" x="76" y="231">In this toy model, how sensitive is the first number in the final<tspan x="76" dy="42">layer to a small change in the first number at this layer?</tspan></text>
+    <g text-anchor="middle">
+      <rect x="78" y="309" width="298" height="100" rx="12" fill="#e5ebf3"/>
+      <rect x="412" y="309" width="298" height="100" rx="12" fill="#e5ebf3"/>
+      <rect x="746" y="309" width="376" height="100" rx="12" fill="#d9f5ef"/>
+      <text class="label" x="227" y="345">Prompt A</text>
+      <text class="label" x="561" y="345">Prompt B</text>
+      <text class="label accent" x="934" y="345">Average</text>
+      <text class="number" x="227" y="393">0.2</text>
+      <text class="number" x="561" y="393">0.8</text>
+      <text class="number accent" x="934" y="393">0.5</text>
+    </g>
+    <text class="body" x="76" y="462">At 0.2, an increase of 0.01 adds about 0.002 to the final value.</text>
+  </g>
+
+  <!-- The first column of the toy matrix acts on the first entry of the input. -->
+  <g id="apply">
+    <text class="heading" x="44" y="558">Apply the matrix to “The fruit bat”</text>
+    <g text-anchor="middle">
+      <text class="label" x="224" y="626">Layer matrix</text>
+      <text class="label input" x="602" y="626">Vector at “bat”</text>
+      <text class="label" x="979" y="626">Mapped vector</text>
+    </g>
+    <rect x="100" y="658" width="121" height="69" rx="10" fill="#d9f5ef"/>
+    <rect x="549" y="658" width="106" height="139" rx="10" fill="#dbeafe"/>
+    <path class="brackets" d="M106 654H88V801H106 M342 654H360V801H342
+                             M555 654H537V801H555 M649 654H667V801H649
+                             M932 654H914V801H932 M1026 654H1044V801H1026"/>
+    <g text-anchor="middle">
+      <text class="number accent" x="160" y="707">0.5</text>
+      <text class="number" x="288" y="707">1</text>
+      <text class="number" x="160" y="781">0</text>
+      <text class="number" x="288" y="781">1</text>
+      <text class="sign" x="448" y="745">×</text>
+      <text class="number input" x="602" y="707">4</text>
+      <text class="number input" x="602" y="781">1</text>
+      <text class="sign" x="790" y="745">=</text>
+      <text class="number" x="979" y="707">3</text>
+      <text class="number" x="979" y="781">1</text>
+    </g>
+  </g>
+
+  <!-- Compute the highlighted row explicitly before describing vocabulary scoring. -->
+  <g id="decode" text-anchor="middle">
+    <text class="body" x="600" y="863">The first row gives <tspan class="accent" font-weight="700">0.5</tspan> × <tspan class="input" font-weight="700">4</tspan> + 1 × <tspan class="input" font-weight="700">1</tspan> = 3.</text>
+    <path d="M44 898H1156" stroke="#cbd5e1" stroke-width="2"/>
+    <text class="label" x="600" y="959">The model’s output layer scores tokens using [3, 1].</text>
+  </g>
+</svg>

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc">
+  <title id="title">How context changes the vector at “bat”</title>
+  <desc id="desc">In a toy transformer, “bat” starts with the pair [1, 1] in both prompts. In “The fruit bat”, attention adds [3, 0] to give [4, 1]. In “The baseball bat”, it adds [0, 3] to give [1, 4]. Both runs use the same learned weights.</desc>
+
+  <!-- Both charts use a common scale of 76 pixels per unit. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #172033; }
+      .heading { font-size: 50px; font-weight: 700; }
+      .body { font-size: 34px; fill: #475569; }
+      .key { font-size: 34px; font-weight: 700; }
+      .panel { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 2; }
+      .prompt { font-size: 42px; font-weight: 700; }
+      .base { fill: #dbeafe; stroke: #6897db; stroke-width: 2; }
+      .gain { fill: #0f766e; }
+      .base-text { fill: #1e4fad; }
+      .gain-text { fill: #0f766e; }
+      .quantity { font-size: 43px; font-weight: 700; }
+      .light { fill: #ffffff; }
+      .equation { font-size: 37px; font-weight: 700; }
+      .baseline { fill: none; stroke: #64748b; stroke-width: 3; }
+    </style>
+  </defs>
+
+  <!-- Reading key for the two parts of each stacked bar. -->
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <g id="reading-key" text-anchor="start">
+    <text class="heading" x="44" y="75">How context changes the vector at “bat”</text>
+    <text class="body" x="46" y="134">Each bar shows one number in the pair for “bat”.</text>
+    <rect class="base" x="47" y="183" width="40" height="40" rx="6"/>
+    <text class="key base-text" x="105" y="215">Starting value</text>
+    <rect class="gain" x="506" y="183" width="40" height="40" rx="6"/>
+    <text class="key gain-text" x="564" y="215">Update from attention</text>
+  </g>
+
+  <!-- At the last word of “The fruit bat”, only the first entry increases. -->
+  <g id="fruit-bat" text-anchor="middle">
+    <rect class="panel" x="44" y="266" width="540" height="598" rx="20"/>
+    <text class="prompt" x="314" y="338">The <tspan class="gain-text">fruit</tspan> bat</text>
+    <rect class="base" x="144" y="641" width="138" height="76"/>
+    <rect class="base" x="346" y="641" width="138" height="76"/>
+    <rect class="gain" x="143" y="413" width="140" height="228"/>
+    <path class="baseline" d="M102 718H526"/>
+    <text class="quantity light" x="213" y="542">+3</text>
+    <text class="quantity gain-text" x="415" y="609">+0</text>
+    <text class="quantity base-text" x="213" y="694">1</text>
+    <text class="quantity base-text" x="415" y="694">1</text>
+    <text class="equation" x="314" y="808"><tspan class="base-text">[1, 1]</tspan> + <tspan class="gain-text">[3, 0]</tspan> = [4, 1]</text>
+  </g>
+
+  <!-- Keep the second pair on the same baseline so the changed entry is easy to spot. -->
+  <g id="baseball-bat" text-anchor="middle">
+    <rect class="panel" x="616" y="266" width="540" height="598" rx="20"/>
+    <text class="prompt" x="886" y="338">The <tspan class="gain-text">baseball</tspan> bat</text>
+    <rect class="base" x="716" y="641" width="138" height="76"/>
+    <rect class="base" x="918" y="641" width="138" height="76"/>
+    <rect class="gain" x="917" y="413" width="140" height="228"/>
+    <path class="baseline" d="M674 718H1098"/>
+    <text class="quantity gain-text" x="785" y="609">+0</text>
+    <text class="quantity light" x="987" y="542">+3</text>
+    <text class="quantity base-text" x="785" y="694">1</text>
+    <text class="quantity base-text" x="987" y="694">1</text>
+    <text class="equation" x="886" y="808"><tspan class="base-text">[1, 1]</tspan> + <tspan class="gain-text">[0, 3]</tspan> = [1, 4]</text>
+  </g>
+
+  <!-- Tie the two illustrative results back to inference with fixed parameters. -->
+  <text id="takeaway" x="600" y="949" font-size="35" font-weight="700" text-anchor="middle">The same weights produce two different updates.</text>
+</svg>

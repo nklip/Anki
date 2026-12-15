@@ -46,6 +46,7 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
 
 ### Supporting reading
 
+ * [Activations](./Activations/Readme.md) - how context changes a token’s vector, what one neuron computes, and how to read activations with the Jacobian lens
  * [AI Guardrails](./AI%20Guardrails/Readme.md) - input screening, tool authorization, output checks, and indirect prompt injection, with a refund workflow from KodeKloud
  * [Codex commands](./Codex%20commands/Readme.md) - ten built-in slash commands for software engineering, learning, and writing
  * [Cosine Similarity](./Cosine%20similarity/Readme.md) - the geometry behind similarity scores and its role in retrieval

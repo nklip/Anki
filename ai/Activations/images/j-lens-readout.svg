@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc">
+  <title id="title">The Jacobian lens finds “nose” at the caret</title>
+  <desc id="desc">At the caret in a face made of text, token position 28, the word “nose” ranks third at layer 41, first at 42, second at 43 and first at 44 and 45. Selected lens scores at layer 42 include “nose” at 10.3%, “Nose” at 4.0%, “noses” at 3.1% and “nasal” at 1.2%. These scores describe an intermediate activation.</desc>
+
+  <!-- Ranks and scores: https://raw.githubusercontent.com/anthropics/jacobian-lens/main/assets/slice_vis.png -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #172033; }
+      .title { font-size: 48px; font-weight: 700; }
+      .body { font-size: 32px; fill: #475569; }
+      .heading { font-size: 38px; font-weight: 700; }
+      .label { font-size: 31px; font-weight: 700; }
+      .number { font-size: 36px; }
+      .chosen { fill: #0f766e; font-weight: 700; }
+      .face { font-family: 'Courier New', Courier, monospace; font-size: 34px; font-weight: 700; }
+      .divider { stroke: #cbd5e1; stroke-width: 2; }
+      .bar { fill: #517fc8; }
+    </style>
+  </defs>
+
+  <!-- Only the caret position is tracked as the layer changes. -->
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <text class="title" x="44" y="74">The J-lens finds “nose” at the caret</text>
+  <text class="body" x="46" y="132">The prompt shows a face made of text and asks “What is this?”</text>
+  <rect x="44" y="173" width="1112" height="332" rx="18" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  <path class="divider" d="M384 197V481"/>
+
+  <!-- A schematic face locates the selected character in the prompt. -->
+  <g id="text-face" text-anchor="middle" class="face">
+    <path d="M133 210H295L329 255V414L286 456H142L99 414V255Z" fill="#ffffff" stroke="#475569" stroke-linejoin="round" stroke-width="4"/>
+    <text x="161" y="267">~</text>
+    <text x="267" y="267">~</text>
+    <text x="161" y="304">o</text>
+    <text x="267" y="304">o</text>
+    <rect x="185" y="318" width="58" height="55" rx="9" fill="#d9f5ef" stroke="#0f766e" stroke-width="3"/>
+    <text x="214" y="367" font-size="45" class="chosen">^</text>
+    <path d="M154 390L174 414H254L274 390" fill="none" stroke="#475569" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- The highlighted column is expanded below. Smaller rank means a higher score. -->
+  <g id="layer-comparison">
+    <text class="heading" x="425" y="236">Follow <tspan class="chosen">^</tspan> at position 28</text>
+    <rect x="766" y="263" width="82" height="146" rx="12" fill="#d9f5ef"/>
+    <text class="label" x="425" y="314">Layer</text>
+    <text class="label" x="425" y="391">Rank of “nose”</text>
+    <path class="divider" d="M425 339H1114"/>
+    <g text-anchor="middle" class="number">
+      <text x="713" y="315">41</text>
+      <text x="807" y="315" class="chosen">42</text>
+      <text x="901" y="315">43</text>
+      <text x="995" y="315">44</text>
+      <text x="1089" y="315">45</text>
+      <text x="713" y="392">3</text>
+      <text x="807" y="392" class="chosen">1</text>
+      <text x="901" y="392">2</text>
+      <text x="995" y="392">1</text>
+      <text x="1089" y="392">1</text>
+    </g>
+    <text class="body" x="425" y="465">Rank 1 means the highest lens score.</text>
+  </g>
+
+  <!-- Selected entries keep their full vocabulary ranks. Bars use 60 px per percentage point. -->
+  <g id="selected-scores">
+    <text class="heading" x="44" y="575">Selected tokens at <tspan class="chosen">layer 42</tspan>, position 28</text>
+    <text class="label" x="47" y="635">Rank</text>
+    <text class="label" x="194" y="635">Token</text>
+    <text class="label" x="378" y="635">J-lens score</text>
+    <path class="divider" d="M44 656H1156"/>
+    <g class="number" text-anchor="middle">
+      <text class="chosen" x="84" y="707">1</text>
+      <text x="84" y="767">3</text>
+      <text x="84" y="827">5</text>
+      <text x="84" y="887">12</text>
+    </g>
+    <g class="number">
+      <text class="chosen" x="194" y="707">nose</text>
+      <text x="194" y="767">Nose</text>
+      <text x="194" y="827">noses</text>
+      <text x="194" y="887">nasal</text>
+    </g>
+    <rect x="378" y="678" width="618" height="32" rx="5" fill="#0f766e"/>
+    <rect class="bar" x="378" y="738" width="240" height="32" rx="5"/>
+    <rect class="bar" x="378" y="798" width="186" height="32" rx="5"/>
+    <rect class="bar" x="378" y="858" width="72" height="32" rx="5"/>
+    <g class="number" text-anchor="end">
+      <text class="chosen" x="1145" y="707">10.3%</text>
+      <text x="1145" y="767">4.0%</text>
+      <text x="1145" y="827">3.1%</text>
+      <text x="1145" y="887">1.2%</text>
+    </g>
+  </g>
+
+  <!-- Keep the interpretation tied to the input rather than a generated continuation. -->
+  <text class="label" x="600" y="962" text-anchor="middle">“nose” ranks first even though the prompt never uses that word.</text>
+</svg>

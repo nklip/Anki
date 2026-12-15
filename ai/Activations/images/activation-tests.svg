@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc">
+  <title id="title">What makes this neuron respond?</title>
+  <desc id="desc">The toy neuron outputs 3 on “The fruit bat” and 0 on “The baseball bat”. If it responds only to flying mammals, it should be positive on “The vampire bat” and zero on “The fruit bowl”. If it responds only to the word “fruit”, those predictions reverse.</desc>
+
+  <!-- Blue identifies observed values. The lower table holds predictions only. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #172033; }
+      .title { font-size: 50px; font-weight: 700; }
+      .body { font-size: 33px; fill: #475569; }
+      .question { font-size: 39px; font-weight: 700; }
+      .prompt { font-size: 38px; }
+      .observed { fill: #eff6ff; stroke: #93b4eb; stroke-width: 2; }
+      .value { font-size: 64px; font-weight: 700; fill: #1e4fad; }
+      .column { font-size: 33px; font-weight: 700; }
+      .divider { fill: none; stroke: #cbd5e1; stroke-width: 2; }
+      .positive { font-size: 36px; font-weight: 700; fill: #0f766e; }
+      .zero { font-size: 36px; fill: #475569; }
+    </style>
+  </defs>
+
+  <!-- The two known prompts change both the meaning and the preceding word. -->
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <g id="observations">
+    <text class="title" x="44" y="74">What makes this neuron respond?</text>
+    <text class="body" x="46" y="134">In the toy model, read the same neuron at the third word.</text>
+    <rect class="observed" x="44" y="179" width="540" height="183" rx="18"/>
+    <rect class="observed" x="616" y="179" width="540" height="183" rx="18"/>
+    <g text-anchor="middle">
+      <text class="prompt" x="314" y="244">The fruit <tspan font-weight="700">bat</tspan></text>
+      <text class="prompt" x="886" y="244">The baseball <tspan font-weight="700">bat</tspan></text>
+      <text class="value" x="314" y="328">3</text>
+      <text class="value" x="886" y="328">0</text>
+    </g>
+  </g>
+
+  <!-- The test prompts each preserve just one of the two candidate cues. -->
+  <g id="predictions">
+    <text class="question" x="44" y="444">Two explanations fit. Where do they disagree?</text>
+    <rect x="44" y="492" width="1112" height="352" rx="18" fill="#f8fafc"/>
+    <path d="M448 620H802V732H448Z M802 732H1156V826Q1156 844 1138 844H802Z" fill="#d9f5ef"/>
+    <rect class="divider" x="44" y="492" width="1112" height="352" rx="18"/>
+    <path class="divider" d="M448 492V844 M802 492V844 M44 620H1156 M44 732H1156"/>
+    <text class="column" x="76" y="570">New prompt</text>
+    <g class="column" text-anchor="middle">
+      <text x="625" y="547">If it detects<tspan x="625" dy="42">flying mammals</tspan></text>
+      <text x="979" y="547">If it detects<tspan x="979" dy="42">the word “fruit”</tspan></text>
+    </g>
+    <text class="prompt" x="76" y="689">The vampire <tspan font-weight="700">bat</tspan></text>
+    <text class="prompt" x="76" y="801">The fruit <tspan font-weight="700">bowl</tspan></text>
+    <g text-anchor="middle">
+      <text class="positive" x="625" y="689">Positive</text>
+      <text class="zero" x="979" y="689">Zero</text>
+      <text class="zero" x="625" y="801">Zero</text>
+      <text class="positive" x="979" y="801">Positive</text>
+    </g>
+  </g>
+
+  <!-- Distinguish the hypotheses from the response that would settle the comparison. -->
+  <text class="body" x="600" y="919" text-anchor="middle">Run both prompts and compare the outputs with each column.<tspan x="600" dy="45">The neuron could also respond to a different clue.</tspan></text>
+</svg>
