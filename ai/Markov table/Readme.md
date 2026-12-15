@@ -2,49 +2,33 @@
 
 <sub>[Back to Artificial Intelligence](../Readme.md#content)</sub>
 
-**A Markov table records the probability of each possible next state, given the current state.** The standard mathematical name is a **transition probability matrix**. Here, “Markov table” also covers a practical lookup table of transition counts that can be converted into probabilities.
+**A Markov table shows how likely each next state is, given the current one.** A **state** is the information used for that prediction, such as today’s weather or the last word you typed.
 
-In a simple text generator, the current state can be the last word, and its row answers “what word might follow?” This article explains how to read the table, build one from text, and use it to generate a sentence.
+We’ll read a weather forecast, then build a program that learns from three sentences and writes a fourth.
 
-## States, transitions, and the Markov assumption
+1. [Reading a weather table](#1-reading-a-weather-table)
+2. [Building a word generator](#2-building-a-word-generator)
+3. [How a new sentence appears](#3-how-a-new-sentence-appears)
+4. [What changes with more context](#4-what-changes-with-more-context)
+5. [The generator in Python](#5-the-generator-in-python)
 
-A **state** describes where the model is now; a **transition** moves it to the next state. A **Markov chain** is a sequence of states whose next-state probabilities depend only on the current state, once that state is known.
+## 1. Reading a weather table
 
-For a first-order word model, the current state is one word. After both `i like` and `you like`, the model consults the same `like` row. It has discarded the distinction between `i` and `you`.
-
-```text
-P(next state | current state, earlier history)
-    = P(next state | current state)
-```
-
-`P` means probability; the vertical bar `|` means “given.” The equality defines the model's Markov property. Applying it to real language is an approximation: earlier words can matter.
-
-We use a **time-homogeneous** model: its probabilities remain fixed during generation. The selected row changes as the state changes; the table itself does not.
-
-## How to read a transition table
-
-In this invented weather example, select today's row and then tomorrow's column. The highlighted cell means a 30% chance of rain tomorrow, given sunshine today.
+It’s sunny today. What’s the chance of rain tomorrow? Follow today’s `Sunny` row to tomorrow’s `Rainy` column.
 
 ![markov-table-reading.svg](images/markov-table-reading.svg)
 
-| Current state ↓ / Next state → | Sunny | Rainy |
-|---|---:|---:|
-| Sunny | 0.7 | 0.3 |
-| Rainy | 0.4 | 0.6 |
+The highlighted `0.3` means a **30% chance of rain tomorrow**. The only other possibility here is another sunny day, at 70%. Each complete row covers all outcomes, so it adds up to `1` (100%).
 
-With this **row-stochastic** convention, every entry is nonnegative and every complete row sums to `1`. Staying in the same state is allowed: the `Sunny → Sunny` entry is `0.7`.
+A **transition** is one step from the current state to the next. Even `Sunny → Sunny` counts. The table is called a **transition matrix**. Check the labels, since some books put the current state in columns.
 
-```text
-P[i, j] = P(next state = j | current state = i)
-```
+In `P(Rainy | Sunny)`, `P` means probability and `|` means “given.” **Read the right side first** to find today’s row. Reversing the order changes the question. `P(Sunny | Rainy) = 0.4` gives a 40% chance of sun after a rainy day.
 
-The direction matters: `P(Rainy | Sunny) = 0.3`, while `P(Sunny | Rainy) = 0.4`. Neither is the unconditional probability of rain. Some books use columns for the current state; in that convention, columns sum to `1`. Always check the labels.
+What if it rained yesterday? With sun today, this model still predicts a 30% chance of rain. That’s the **Markov assumption**. Once we know the current state, earlier history adds no information about the next one. A sequence of states following this rule is a **Markov chain**.
 
-## From words to a table
+## 2. Building a word generator
 
-A **token** is a unit the model processes; our example uses lowercase words. A **bigram** is a pair of adjacent tokens. A bigram language model predicts one token from the preceding token, so it is first-order with respect to tokens.
-
-Our **corpus**, the text used to estimate the table, contains three sentences:
+Now the current word selects the row. What word might come next? Our training text, or **corpus**, has three sentences.
 
 ```text
 i like tea
@@ -52,185 +36,200 @@ i like coffee
 you like tea
 ```
 
-We add `<s>` for the start of each sentence and `</s>` for its end. These are control markers, not words printed in the result.
+Add `<s>` at the start of each sentence so we can count which words come first. Add `</s>` at the end so the program knows when to stop. Each word or marker is one **token**, a unit the program reads.
 
-The `<s>` row supplies the probabilities of the **first word**: two sentences start with `i` and one with `you`, giving `i: 2/3` and `you: 1/3`. Starting from this row preserves the observed sentence openings. Choosing a random word from the whole vocabulary could instead start with `like` or `tea`, which never begin a sentence in this corpus. The `</s>` marker tells the generator when to stop.
-
-The following three steps use these sentences with their markers already added.
-
-## Step 1 — Count adjacent token pairs
+### Step 1 — Count neighboring pairs
 
 ![markov-table-1-count.svg](images/markov-table-1-count.svg)
 
-Read the diagram from left to right. The three sentences on the left already have boundary markers. Focus on the word immediately after each occurrence of `like`: `tea` in the first sentence, `coffee` in the second, and `tea` in the third.
+Each pair of adjacent tokens is a **bigram**. The first sentence gives us four overlapping pairs.
 
-Tallying those observations produces the row on the right: `tea: 2`, `coffee: 1`. Repeated observations contribute repeated counts; keeping only distinct successors would lose the `2:1` preference.
+```text
+<s> → i      i → like      like → tea      tea → </s>
+```
 
-Apply the same counting rule to every current token, including `<s>` and the last word before `</s>`. Process each sentence separately, stopping at its end marker, so no pair joins the end of one sentence to the start of another.
+Count each sentence separately. Look just after each `like` in the diagram. You’ll find `tea`, `coffee`, then `tea` again. Count both occurrences of `tea`.
 
-## Step 2 — Normalize each row
+### Step 2 — Turn counts into probabilities
 
 ![markov-table-2-normalize.svg](images/markov-table-2-normalize.svg)
 
-Turn each nonempty count row into a probability distribution by dividing its entries by its total. This count-based estimate is **maximum likelihood estimation (MLE)**.
+**Divide each count by its row total.** This is called *normalizing* the row. Tea gets twice the space on the bar because its count is twice as high.
 
 ```text
-P(next | current)
-    = count(current → next) / total outgoing counts from current
-
 P(tea | like)    = 2 / (2 + 1) = 2/3
 P(coffee | like) = 1 / (2 + 1) = 1/3
 ```
 
-The denominator is `3`, the outgoing total for `like`, not the corpus's `12` transitions. Dividing by `12` would answer a different question and would leave this row summing to `1/4`.
+Why divide by 3 when there are 12 pairs in all?
 
-Here is the complete lookup table used by our generator. It lists only observed successors; omitted entries have probability `0`.
+- Among **all 12 pairs**, 2 are `like → tea`. That’s `2/12`.
+- Among **the 3 pairs starting with `like`**, 2 end in `tea`. That’s `2/3`, the chance we need.
 
-| Current state | Next-state counts | Next-state probabilities |
+Here are all six rows. Unlisted choices have probability zero in this model.
+
+| Current token | What followed it | Next token and chance |
 |---|---|---|
-| `<s>` | `i: 2`, `you: 1` | `i: 2/3`, `you: 1/3` |
-| `i` | `like: 2` | `like: 2/2 = 1` |
-| `you` | `like: 1` | `like: 1/1 = 1` |
-| `like` | `tea: 2`, `coffee: 1` | `tea: 2/3`, `coffee: 1/3` |
-| `tea` | `</s>: 2` | `</s>: 2/2 = 1` |
-| `coffee` | `</s>: 1` | `</s>: 1/1 = 1` |
+| `<s>` | `i`, `i`, `you` | `i` (2/3), `you` (1/3) |
+| `i` | `like`, `like` | `like` (1) |
+| `you` | `like` | `like` (1) |
+| `like` | `tea`, `coffee`, `tea` | `tea` (2/3), `coffee` (1/3) |
+| `tea` | `</s>`, `</s>` | `</s>` (1) |
+| `coffee` | `</s>` | `</s>` (1) |
 
-When a row has only one observed successor, its count equals the row total. The resulting probability is `1`, meaning a 100% chance in this model.
+Both occurrences of `i` lead to `like`, so `P(like | i) = 2/2 = 1`. Generation stops at `</s>`, so we never need its row.
 
-The generator stops at `</s>`, so it never requests that marker's row. To express the same process as a full square transition matrix, add an **absorbing** end state: `P(</s> | </s>) = 1`, with all other entries in that row zero. This self-loop represents remaining finished; it is not an observed word pair.
-
-## Step 3 — Sample, update the state, and repeat
+### Step 3 — Choose a word and move to its row
 
 ![markov-table-3-sample.svg](images/markov-table-3-sample.svg)
 
-Start at `<s>`. **Sampling** means choosing randomly according to the selected row's probabilities. Append the chosen word, make it the current state, and consult its row. Selecting `</s>` ends generation.
+**Sampling** means choosing at random according to a row’s probabilities. Pick a point along the bar with every position equally likely. The first two thirds belong to `tea`. The draw of `0.80` lands in the last third, so we choose `coffee`.
 
-The diagram focuses on one choice after `like`. Assign `tea` the interval from `0` up to, but excluding, `2/3`, and `coffee` the interval from `2/3` up to, but excluding, `1`. A uniform random draw of `0.80` lands in the coffee interval. Tea occupies twice as much space, so it is twice as likely.
+Follow the arrows from `<s>`. Draw a token from the current row. If it’s `</s>`, stop. Otherwise, print the word and use its row for the next draw. The table stays fixed.
 
-One possible complete path is:
+| Row we use | Choice | Chance | Text so far |
+|---|---|---:|---|
+| `<s>` | `you` | 1/3 | `you` |
+| `you` | `like` | 1 | `you like` |
+| `like` | `coffee` | 1/3 | `you like coffee` |
+| `coffee` | `</s>` | 1 | `you like coffee` |
+
+**Greedy selection** always picks the most likely token. Here it produces `i like tea` every time.
+
+## 3. How a new sentence appears
+
+The only example starting with `you` was `you like tea`. How did we get `you like coffee`?
+
+Cover the first word of `i like` and `you like`. Both leave `like`, so both use the **same row**. The model can combine `you → like` from the third sentence with `like → coffee` from the second.
+
+To find the chance of the **whole sentence**, multiply along the path, including the stop marker.
 
 ```text
-<s> → you → like → coffee → </s>
+ you     like    coffee    end
+ 1/3  ×   1   ×   1/3   ×   1  =  1/9
 ```
 
-It produces `you like coffee`, a sentence absent from the corpus. Each adjacent pair was observed, so the model can combine them. Once it reaches `like`, its first-order state no longer records who likes the drink.
+The two factors of `1/3` come from picking `you` at the start and `coffee` after `like`.
 
-The probability of this complete path, starting at `<s>`, is the product of its transition probabilities:
+## 4. What changes with more context
 
-```text
-P(you like coffee, then end)
-    = P(you | <s>) × P(like | you)
-      × P(coffee | like) × P(</s> | coffee)
-    = (1/3) × 1 × (1/3) × 1
-    = 1/9
-```
+Could we keep track of who likes what? Change the **context**, the words used to pick a row. A **bigram model** looks back one token. A **trigram model** looks back two. The name counts the predicted token too, so an **n-gram model** looks back `n − 1` tokens.
 
-Always choosing the largest entry is **greedy selection**, a different rule from sampling. Here it always produces `i like tea`. Sampling can produce all four combinations of `i`/`you` and `tea`/`coffee`.
+| Model | Context | Chance of `coffee` |
+|---|---|---|
+| Bigram | `like` | 1 out of 3 |
+| Trigram | `i like` | 1 out of 2 |
+| Trigram | `you like` | 0 out of 1 |
 
-## A runnable Python example
+The trigram model still follows the Markov rule. Its state is now a pair. When it chooses `tea` after `you like`, the state shifts to `like tea`.
 
-This Python 3 example builds the counts and probabilities, then generates one sentence. Dictionaries store only observed transitions. `random.choices` accepts relative weights, so the sampler can use counts directly: weights `[2, 1]` give the same proportions as `[2/3, 1/3]`.
+**More context splits the evidence across more rows.** We saw `you like` only once. The zero for coffee says little about your taste in drinks.
+
+**Smoothing** can give unseen choices some probability. A missing row has zero counts, so we can’t normalize it. **Backoff** uses a shorter context. A prompt ending in `like you` could use the `you` row.
+
+A Transformer text generator also predicts one token at a time. It uses **attention** to weigh information from earlier tokens, so even in `i really like`, the word `i` can influence the next prediction.
+
+## 5. The generator in Python
+
+In Python 3.10 or later, `pairwise` gives us overlapping pairs. A `Counter` tallies each row. By default, `choices` gives each option an equal chance. With counts as weights, `[2, 1]` works just like `[2/3, 1/3]`.
 
 ```python
 from collections import Counter, defaultdict
+from itertools import pairwise
 from random import Random
 
 sentences = ["i like tea", "i like coffee", "you like tea"]
 counts = defaultdict(Counter)
 
 for sentence in sentences:
-    tokens = ["<s>", *sentence.split(), "</s>"]
-    for current, following in zip(tokens, tokens[1:]):
+    tokens = ["<s>"] + sentence.split() + ["</s>"]
+    for current, following in pairwise(tokens):
         counts[current][following] += 1
 
-probabilities = {}
-for current, row in counts.items():
-    row_total = sum(row.values())
-    probabilities[current] = {
-        word: count / row_total for word, count in row.items()
-    }
+row = counts["like"]
+print(round(row["tea"] / row.total(), 3))
 
-rng = Random(7)
+rng = Random(248)
 state = "<s>"
 output = []
 
 for _ in range(20):
-    row = counts.get(state)
-    if not row:
-        raise ValueError(f"No outgoing transitions for {state!r}")
-    state = rng.choices(list(row), weights=list(row.values()), k=1)[0]
+    row = counts[state]
+    options = list(row)
+    weights = list(row.values())
+    state = rng.choices(options, weights=weights, k=1)[0]
     if state == "</s>":
         break
     output.append(state)
 
 if state != "</s>":
-    raise RuntimeError("Generation reached the transition limit")
+    raise RuntimeError("No end marker within 20 transitions")
 
-print(round(probabilities["like"]["tea"], 3))
 print(" ".join(output))
 ```
 
-Example output:
+`k=1` requests one draw and `[0]` takes it from the returned list. The seed `248` makes the sample repeatable. The first line shows the chance of tea after `like`.
 
 ```text
 0.667
-i like tea
+you like coffee
 ```
 
-The diagram shows a different valid sample. Selecting `</s>` exits the loop with `break`. After the loop, the separate `if` checks whether generation reached that end marker; if not, the 20-transition limit was exhausted and the code raises an error. This prevents a changed corpus from making generation loop indefinitely. Splitting on whitespace is sufficient for these prepared sentences; it is a deliberate simplification of tokenization.
+Change `248` to `7` and you get `i like tea` with the same table. The 20-step limit guards against loops in other texts.
 
-## More context means larger states
+## Check your understanding
 
-An order-`k` token model keeps the previous `k` tokens. Its next-token lookup uses an `n`-gram of size `n = k + 1`.
+1. Today is rainy. What’s the chance it will still be rainy tomorrow?
 
-| Language model | Context retained | Example lookup |
-|---|---|---|
-| Unigram | None | `P(tea)` |
-| Bigram | One token | `P(tea \| like)` |
-| Trigram | Two tokens | `P(tea \| you like)` |
+   <details>
+   <summary>Answer</summary>
 
-A trigram model can distinguish `i like` from `you like`. In our corpus, `P(coffee | i like) = 1/2`, while the unsmoothed estimate of `P(coffee | you like)` is `0`.
+   60%. Read the `Rainy` row and the `Rainy` column.
 
-This is still a first-order chain over **compound states**: after `(you, like)` emits `tea`, the new state is `(like, tea)`. A context-to-next-token lookup need not be square; the equivalent state-to-state matrix uses compound contexts on both axes.
+   </details>
 
-With `V` possible tokens and context length `k`, there are up to `V^k` context keys and `V^(k+1)` context/next-token combinations. For `V = 100` and `k = 2`, that is up to `10,000` keys and `1,000,000` combinations. Storing only observed entries avoids allocating all those cells, but does not supply evidence for unseen contexts.
+2. Add `you like coffee` once. What’s the new chance of tea after `like`?
 
-## Limits and common mistakes
+   <details>
+   <summary>Answer</summary>
 
-- **Zero count does not prove impossibility.** Smoothing reserves probability for unseen transitions within the vocabulary; backoff uses a shorter context when evidence for a longer one is missing. A new word such as `milk` also needs an explicit vocabulary policy: smoothing existing entries does not automatically add a new token.
-- **An empty row cannot be normalized.** If an input context has no outgoing counts, the denominator is zero. Define a fallback, reject that context, or use a deliberate stopping rule.
-- **Frequency is not meaning or truth.** This table records observed local transitions. Our unseen output `you like coffee` does not establish anyone's actual preference.
-- **Longer context needs more evidence.** The trigram example separates the two subjects but bases the `you like` row on one observation. More context can leave fewer examples per row.
-- **Rows must cover all permitted outcomes.** A displayed subset of columns may sum to less than `1`; the complete probability distribution must still sum to `1`.
+   `2/4 = 1/2`. Tea still follows `like` twice, but there are now four examples in that row.
 
-## Relation to neural language models
+   </details>
 
-Both this generator and an autoregressive neural language model assign probabilities to the next token and feed generated tokens into subsequent predictions. An autoregressive Transformer uses **attention** to combine information from the available preceding tokens, giving different weights to their learned representations for the current prediction. Its prediction is computed by a neural network rather than retrieved from a fixed table indexed by one word.
+3. With the original counts, what’s the chance of sampling `i like coffee`?
 
-The Markov example makes the shared prediction-and-generation loop easy to inspect. Its state choice also exposes the limitation directly: two histories ending in `like` get identical next-word probabilities, regardless of what came before.
+   <details>
+   <summary>Answer</summary>
+
+   `2/3 × 1 × 1/3 × 1 = 2/9`. We need both `i` at the start and `coffee` after `like`.
+
+   </details>
+
+4. With the original counts, why does switching from bigrams to trigrams rule out `you like coffee`?
+
+   <details>
+   <summary>Answer</summary>
+
+   The bigram model uses the shared `like` row. The trigram model uses the `you like` row, where only `tea` appeared.
+
+   </details>
+
+5. What would happen if you removed the `weights` argument from `choices`?
+
+   <details>
+   <summary>Answer</summary>
+
+   Tea and coffee would be equally likely after `like`. Each appears once in the list of choices.
+
+   </details>
 
 # Sources
 
-- [Stanford STAT 217: Markov chains, §0.1.1](https://web.stanford.edu/class/stat217/New12.pdf)
-
-  Markov property, time homogeneity, transition matrices, path probabilities, and absorbing states.
-
-- [Brigham Young University ACME Labs: Markov Chains](https://labs.acme.byu.edu/Volume2/MarkovChains/MarkovChains.html)
-
-  Matrix orientation, word states, sentence boundaries, and sentence generation. The lab primarily uses column-stochastic matrices; this article uses rows.
-
-- [Jurafsky and Martin: Speech and Language Processing, Chapter 3, N-gram Language Models](https://web.stanford.edu/~jurafsky/slp3/3.pdf)
-
-  N-gram definitions, normalized count estimates, zero probabilities, smoothing, and backoff.
-
-- [Princeton COS 126: Markov Model of Natural Language](https://www.cs.princeton.edu/courses/archive/spr17/cos126/assignments/markov.html)
-
-  Order-`k` contexts, count-based lookup tables, weighted generation, and shifting the state after each generated symbol. Its worked model uses characters; this article uses words.
-
-- [Python documentation: random.choices](https://docs.python.org/3/library/random.html#random.choices)
-
-  Sampling with relative weights.
-
-- [Vaswani et al.: Attention Is All You Need, §§3.1–3.2](https://arxiv.org/html/1706.03762v7)
-
-  Autoregressive decoding and masked self-attention over earlier positions.
+- [Stanford STAT 217, Markov Chains, §0.1.1](https://web.stanford.edu/class/stat217/New12.pdf)
+- [BYU ACME Labs, Markov Chains](https://labs.acme.byu.edu/Volume2/MarkovChains/MarkovChains.html)
+- [Jurafsky and Martin, N-gram Language Models](https://web.stanford.edu/~jurafsky/slp3/3.pdf)
+- [Princeton, Markov Model of Natural Language](https://www.cs.princeton.edu/courses/archive/spring17/cos126/assignments/markov.html)
+- [Hugging Face, Greedy search and sampling](https://huggingface.co/docs/transformers/generation_strategies)
+- [Vaswani et al., Attention Is All You Need, §§3.1–3.2](https://arxiv.org/html/1706.03762v7)
+- Python documentation for [pairwise](https://docs.python.org/3/library/itertools.html#itertools.pairwise), [Counter and defaultdict](https://docs.python.org/3/library/collections.html) and [random.choices](https://docs.python.org/3/library/random.html#random.choices)
