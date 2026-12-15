@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc">
+  <title id="title">Which pages can read your inbox under the same-origin policy?</title>
+  <desc id="desc">The inbox is at https://mail.example.com:443/inbox. By default, a script on the same host using the same scheme and port can read the inbox response even from a different path such as /sent. A page on news.example.com, a page using port 8443, and a page using http on port 80 each have a different origin, so their scripts cannot read the response by default.</desc>
+
+  <!-- Address components use a fixed-width font to align with the brackets. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #172b3a; }
+      .heading { font-size: 56px; font-weight: 700; }
+      .intro { font-size: 38px; fill: #384d60; }
+      .label { font-size: 35px; font-weight: 700; }
+      .part { font-size: 32px; font-weight: 700; text-anchor: middle; fill: #155784; }
+      .address { font-family: Menlo, Consolas, 'Liberation Mono', monospace; font-size: 39px; }
+      .reference { font-family: Menlo, Consolas, 'Liberation Mono', monospace; font-size: 45px; font-weight: 700; fill: #104c77; }
+      .reason { font-size: 33px; fill: #475a6a; }
+      .result { font-size: 41px; font-weight: 700; }
+      .same { fill: #086858; font-weight: 700; }
+      .different { fill: #aa3527; font-weight: 700; }
+      .rule { stroke: #d7e1e8; stroke-width: 2; }
+    </style>
+    <g id="denied">
+      <circle r="27" fill="#aa3527"/>
+      <path d="M-10 -10L10 10 M-10 10L10 -10" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+    </g>
+  </defs>
+
+  <!-- Read from the inbox address down to each page that requests it. -->
+  <rect id="background" width="1200" height="1000" fill="#fff"/>
+  <text class="heading" x="52" y="77">Which pages can read your inbox?</text>
+  <text class="intro" x="54" y="136">By default, the scheme, host and port must all match.</text>
+
+  <!-- The path sits outside the three blue origin components. -->
+  <g id="inbox-address">
+    <rect x="50" y="170" width="1100" height="229" rx="22" fill="#edf6fc"/>
+    <g id="envelope" fill="none" stroke="#155784" stroke-width="4" stroke-linejoin="round">
+      <rect x="87" y="201" width="48" height="34" rx="5"/>
+      <path d="M89 204L111 220L133 204"/>
+    </g>
+    <text class="label" x="153" y="230" style="fill:#155784">Inbox address</text>
+    <text class="reference" x="139" y="299">https://mail.example.com:443<tspan fill="#536574">/inbox</tspan></text>
+    <path d="M140 317V327H273V317 M357 317V327H787V317 M818 317V327H890V317" stroke="#4583ad" stroke-width="4" fill="none"/>
+    <path d="M906 317V327H1059V317" stroke="#8496a5" stroke-width="4" fill="none"/>
+    <text class="part" x="206" y="372">Scheme</text>
+    <text class="part" x="572" y="372">Host</text>
+    <text class="part" x="856" y="372">Port</text>
+    <text class="part" x="980" y="372" style="fill:#536574">Path</text>
+  </g>
+
+  <!-- Outcomes describe access to the response, independent of request delivery. -->
+  <g id="comparison-headings">
+    <text class="label" x="64" y="463">Page running JavaScript</text>
+    <text class="label" x="1033" y="463" text-anchor="middle">Can it read?</text>
+    <path d="M50 484H1150" stroke="#9cb1c0" stroke-width="3"/>
+  </g>
+
+  <!-- The path alone changes, so this page shares the inbox origin. -->
+  <g id="same-origin">
+    <text class="address" x="64" y="538">https://mail.example.com:443<tspan class="same">/sent</tspan></text>
+    <text class="reason" x="64" y="583">Only the path changes.</text>
+    <circle cx="976" cy="545" r="27" fill="#086858"/>
+    <path d="M963 545L972 554L989 535" stroke="#fff" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <text class="result same" x="1021" y="559">Yes</text>
+    <path class="rule" d="M50 606H1150"/>
+  </g>
+
+  <!-- A common parent domain does not make these two hosts equal. -->
+  <g id="different-host">
+    <text class="address" x="64" y="660">https://<tspan class="different">news.example.com</tspan>:443/inbox</text>
+    <text class="reason" x="64" y="705">The host changes.</text>
+    <use href="#denied" x="976" y="667"/>
+    <text class="result different" x="1021" y="681">No</text>
+    <path class="rule" d="M50 728H1150"/>
+  </g>
+
+  <!-- An explicit non-default port creates a different origin. -->
+  <g id="different-port">
+    <text class="address" x="64" y="782">https://mail.example.com:<tspan class="different">8443</tspan>/inbox</text>
+    <text class="reason" x="64" y="827">The port changes.</text>
+    <use href="#denied" x="976" y="789"/>
+    <text class="result different" x="1021" y="803">No</text>
+    <path class="rule" d="M50 850H1150"/>
+  </g>
+
+  <!-- Both scheme and port change when each scheme uses its default port. -->
+  <g id="different-scheme">
+    <text class="address" x="64" y="904"><tspan class="different">http</tspan>://mail.example.com:<tspan class="different">80</tspan>/inbox</text>
+    <text class="reason" x="64" y="949">The scheme and default port change.</text>
+    <use href="#denied" x="976" y="911"/>
+    <text class="result different" x="1021" y="925">No</text>
+  </g>
+</svg>

@@ -53,6 +53,7 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
  * [Recovery time objective](./Recovery%20time%20objective/Readme.md) - how to check a 15-minute downtime target and why the time before the alert counts
  * [Redirection in Linux](./Redirection%20in%20Linux/Readme.md) - standard input, output, and error, with shell examples for reading, saving, and appending text
  * [REST naming convention](./REST%20naming%20convention/Readme.md) - how to name resources, collections, and actions in an HTTP API
+ * [Same-origin policy](./Same-origin%20policy/Readme.md) - how browsers compare scheme, host, and port, and why a script can send a request without being able to read the reply
  * [SAN](./SAN/Readme.md) - storage area network: a separate Fibre Channel or iSCSI network that carries disk blocks to LUNs, each server formatting its own, Amazon EBS, and why one LUN is not a shared folder
  * [Single Page Application](./Single%20Page%20Application/Readme.md) - one page loaded once, JSON fetched on each click, History API routing, the index.html fallback for refreshes, and the SEO trade-off
  * [SOLID](./SOLID/Readme.md) - the five design principles, the problem each one solves, and how to spot a violation
