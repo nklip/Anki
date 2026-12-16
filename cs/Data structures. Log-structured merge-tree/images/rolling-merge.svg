@@ -1,68 +1,89 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="565" viewBox="0 0 1000 565" role="img" aria-labelledby="title desc">
-<title id="title">Merge sorted inputs a piece at a time</title><desc id="desc">Two sorted input streams, A D G K M and B C F H L, merge into A B C D F G H K L M. Disk inputs are read a portion at a time.</desc>
-<!-- Shared typography, semantic colors, and arrow join geometry. -->
-<defs><style>
-text {font-family:Arial,Helvetica,sans-serif;fill:#15243b} .title {font-size:30px;font-weight:700} .subtitle {font-size:19px;fill:#526277} .body {font-size:20px} .label {font-size:22px;font-weight:700} .note {font-size:18px;fill:#526277} .key {font-size:25px;font-weight:700;text-anchor:middle} .formula {font-size:27px;font-weight:700;text-anchor:middle}
-</style><marker id="arrowhead" markerWidth="18" markerHeight="16" viewBox="0 0 18 16" refX="16" refY="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L18 8L0 16Z" fill="#526277"/></marker></defs>
-<!-- Canvas and introduction. -->
-<rect width="1000" height="565" fill="#fff"/>
-<text class="title" x="32" y="46">Merge sorted inputs a piece at a time</text>
-<text class="subtitle" x="32" y="78">Read the next key from each sorted input; copy the smaller one.</text>
-<!-- Sorted inputs; blue and teal distinguish the two sources. -->
-<text class="label" x="32" y="163">Input 1</text>
-<rect x="247" y="127" width="74" height="60" rx="10" fill="#eaf2ff" stroke="#b6c4d4" stroke-width="1.5"/>
-<text class="key" x="284" y="167">A</text>
-<rect x="345" y="127" width="74" height="60" rx="10" fill="#eaf2ff" stroke="#b6c4d4" stroke-width="1.5"/>
-<text class="key" x="382" y="167">D</text>
-<rect x="443" y="127" width="74" height="60" rx="10" fill="#eaf2ff" stroke="#b6c4d4" stroke-width="1.5"/>
-<text class="key" x="480" y="167">G</text>
-<rect x="541" y="127" width="74" height="60" rx="10" fill="#eaf2ff" stroke="#b6c4d4" stroke-width="1.5"/>
-<text class="key" x="578" y="167">K</text>
-<rect x="639" y="127" width="74" height="60" rx="10" fill="#eaf2ff" stroke="#b6c4d4" stroke-width="1.5"/>
-<text class="key" x="676" y="167">M</text>
-<path d="M743 157H824" fill="none" stroke="#526277" stroke-width="2" marker-end="url(#arrowhead)"/>
-<text class="label" x="32" y="263">Input 2</text>
-<rect x="247" y="227" width="74" height="60" rx="10" fill="#e9f7f3" stroke="#b6c4d4" stroke-width="1.5"/>
-<text class="key" x="284" y="267">B</text>
-<rect x="345" y="227" width="74" height="60" rx="10" fill="#e9f7f3" stroke="#b6c4d4" stroke-width="1.5"/>
-<text class="key" x="382" y="267">C</text>
-<rect x="443" y="227" width="74" height="60" rx="10" fill="#e9f7f3" stroke="#b6c4d4" stroke-width="1.5"/>
-<text class="key" x="480" y="267">F</text>
-<rect x="541" y="227" width="74" height="60" rx="10" fill="#e9f7f3" stroke="#b6c4d4" stroke-width="1.5"/>
-<text class="key" x="578" y="267">H</text>
-<rect x="639" y="227" width="74" height="60" rx="10" fill="#e9f7f3" stroke="#b6c4d4" stroke-width="1.5"/>
-<text class="key" x="676" y="267">L</text>
-<path d="M743 257H824" fill="none" stroke="#526277" stroke-width="2" marker-end="url(#arrowhead)"/>
-<!-- Both input arrows enter one merge rule; tips stop at its left edge. -->
-<rect x="826" y="112" width="142" height="215" rx="10" fill="#fff4df" stroke="#b6c4d4" stroke-width="1.5"/>
-<text class="label" x="897" y="149" text-anchor="middle">Compare</text>
-<text class="label" x="897" y="178" text-anchor="middle">next keys</text>
-<text class="body" x="897" y="221" text-anchor="middle">Copy the</text>
-<text class="body" x="897" y="249" text-anchor="middle">smaller key</text>
-<text class="note" x="897" y="295" text-anchor="middle">Move forward</text>
-<text class="body" x="32" y="352">Example: compare A with B → copy A; compare D with B → copy B.</text>
-<path d="M897 327V398" fill="none" stroke="#526277" stroke-width="2" marker-end="url(#arrowhead)"/>
-<!-- Output is sorted; the arrow lands outside its bounding panel. -->
-<rect x="32" y="400" width="936" height="91" rx="10" fill="#f7fafc" stroke="#b6c4d4" stroke-width="1.5"/>
-<rect x="53" y="418" width="78" height="55" rx="10" fill="#e9f7f3" stroke="#b6c4d4" stroke-width="1.5"/>
-<text class="key" x="92" y="454">A</text>
-<rect x="143" y="418" width="78" height="55" rx="10" fill="#e9f7f3" stroke="#b6c4d4" stroke-width="1.5"/>
-<text class="key" x="182" y="454">B</text>
-<rect x="233" y="418" width="78" height="55" rx="10" fill="#e9f7f3" stroke="#b6c4d4" stroke-width="1.5"/>
-<text class="key" x="272" y="454">C</text>
-<rect x="323" y="418" width="78" height="55" rx="10" fill="#e9f7f3" stroke="#b6c4d4" stroke-width="1.5"/>
-<text class="key" x="362" y="454">D</text>
-<rect x="413" y="418" width="78" height="55" rx="10" fill="#e9f7f3" stroke="#b6c4d4" stroke-width="1.5"/>
-<text class="key" x="452" y="454">F</text>
-<rect x="503" y="418" width="78" height="55" rx="10" fill="#e9f7f3" stroke="#b6c4d4" stroke-width="1.5"/>
-<text class="key" x="542" y="454">G</text>
-<rect x="593" y="418" width="78" height="55" rx="10" fill="#e9f7f3" stroke="#b6c4d4" stroke-width="1.5"/>
-<text class="key" x="632" y="454">H</text>
-<rect x="683" y="418" width="78" height="55" rx="10" fill="#e9f7f3" stroke="#b6c4d4" stroke-width="1.5"/>
-<text class="key" x="722" y="454">K</text>
-<rect x="773" y="418" width="78" height="55" rx="10" fill="#e9f7f3" stroke="#b6c4d4" stroke-width="1.5"/>
-<text class="key" x="812" y="454">L</text>
-<rect x="863" y="418" width="78" height="55" rx="10" fill="#e9f7f3" stroke="#b6c4d4" stroke-width="1.5"/>
-<text class="key" x="902" y="454">M</text>
-<text class="note" x="32" y="535">Equal keys need a version/deletion rule; ordering alone cannot decide what to keep.</text>
+  <title id="title">Two sorted files become one</title>
+  <desc id="desc">The older file has cat in blue, dog and owl. The newer file has ant, cat in green and fox. With a snapshot at 20 and the deletion still in memory, the output keeps the green version of cat. The output keys are ant, cat, dog, fox and owl.</desc>
+
+  <!-- Shared type hierarchy and text colors. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #15243b; }
+      .title { font-size: 34px; font-weight: 700; }
+      .sub { font-size: 23px; fill: #435871; }
+      .bold { font-size: 24px; font-weight: 700; }
+      .body { font-size: 24px; }
+      .small { font-size: 22px; }
+      .key { font-size: 26px; font-weight: 700; }
+      .arrow { stroke: #435871; stroke-width: 3; fill: none; }
+      .teal { fill: #08695e; }
+    </style>
+  </defs>
+  <rect width="1000" height="565" fill="#ffffff"/>
+
+  <!-- The heading names the relationship shown below. -->
+  <g id="lesson">
+    <rect x="32" y="24" width="7" height="62" rx="3" fill="#08695e"/>
+    <text x="56" y="49" class="title" text-anchor="start">Two sorted files become one</text>
+    <text x="56" y="83" class="sub" text-anchor="start">Each column is a key. The deletion is still in memory, outside this merge.</text>
+  </g>
+
+  <!-- The older cat shares a column with its replacement. -->
+  <g id="older-input">
+    <text x="32" y="179" class="bold" text-anchor="start">Older file</text>
+    <rect x="368" y="129" width="144" height="82" rx="10" fill="#eaf3ff" stroke="#2867d6" stroke-width="2"/>
+    <text x="440" y="161" class="bold" text-anchor="middle">cat</text>
+    <circle cx="400" cy="186" r="9" fill="#2867d6"/>
+    <text x="417" y="194" class="small" text-anchor="start">blue</text>
+    <rect x="520" y="129" width="144" height="82" rx="10" fill="#f2f6fa"/>
+    <text x="592" y="179" class="key" text-anchor="middle">dog</text>
+    <rect x="824" y="129" width="144" height="82" rx="10" fill="#f2f6fa"/>
+    <text x="896" y="179" class="key" text-anchor="middle">owl</text>
+  </g>
+
+  <!-- These keys fill the gaps and supply the surviving version of cat. -->
+  <g id="newer-input">
+    <text x="32" y="289" class="bold" text-anchor="start">Newer file</text>
+    <rect x="216" y="239" width="144" height="82" rx="10" fill="#f2f6fa"/>
+    <text x="288" y="289" class="key" text-anchor="middle">ant</text>
+    <rect x="368" y="239" width="144" height="82" rx="10" fill="#e3f6ee" stroke="#138650" stroke-width="2"/>
+    <text x="440" y="271" class="bold" text-anchor="middle">cat</text>
+    <circle cx="400" cy="296" r="9" fill="#138650"/>
+    <text x="417" y="304" class="small" text-anchor="start">green</text>
+    <rect x="672" y="239" width="144" height="82" rx="10" fill="#f2f6fa"/>
+    <text x="744" y="289" class="key" text-anchor="middle">fox</text>
+  </g>
+
+  <!-- The cat connector stops at the outside of the two-pixel borders. Other cells have no stroke. -->
+  <g id="surviving-entries">
+    <path id="copy-ant-shaft" class="arrow" d="M288 321 V372"/>
+    <polygon id="copy-ant-head" points="278,370 288,387 298,370" fill="#435871"/>
+    <path id="copy-cat-shaft" class="arrow" d="M440 322 V371"/>
+    <polygon id="copy-cat-head" points="430,369 440,386 450,369" fill="#435871"/>
+    <path id="copy-dog-shaft" class="arrow" d="M592 211 V372"/>
+    <polygon id="copy-dog-head" points="582,370 592,387 602,370" fill="#435871"/>
+    <path id="copy-fox-shaft" class="arrow" d="M744 321 V372"/>
+    <polygon id="copy-fox-head" points="734,370 744,387 754,370" fill="#435871"/>
+    <path id="copy-owl-shaft" class="arrow" d="M896 211 V372"/>
+    <polygon id="copy-owl-head" points="886,370 896,387 906,370" fill="#435871"/>
+  </g>
+
+  <!-- One ordered output contains the value needed at the saved cutoff. -->
+  <g id="merged-output">
+    <text x="32" y="437" class="bold teal" text-anchor="start">Merged file</text>
+    <rect x="216" y="387" width="144" height="82" rx="10" fill="#e3f6ee"/>
+    <text x="288" y="437" class="key" text-anchor="middle">ant</text>
+    <rect x="368" y="387" width="144" height="82" rx="10" fill="#e3f6ee" stroke="#138650" stroke-width="2"/>
+    <text x="440" y="419" class="bold" text-anchor="middle">cat</text>
+    <circle cx="400" cy="444" r="9" fill="#138650"/>
+    <text x="417" y="452" class="small" text-anchor="start">green</text>
+    <rect x="520" y="387" width="144" height="82" rx="10" fill="#e3f6ee"/>
+    <text x="592" y="437" class="key" text-anchor="middle">dog</text>
+    <rect x="672" y="387" width="144" height="82" rx="10" fill="#e3f6ee"/>
+    <text x="744" y="437" class="key" text-anchor="middle">fox</text>
+    <rect x="824" y="387" width="144" height="82" rx="10" fill="#e3f6ee"/>
+    <text x="896" y="437" class="key" text-anchor="middle">owl</text>
+  </g>
+
+  <!-- The saved snapshot still needs the newer disk version. -->
+  <g id="version-rule">
+    <text x="32" y="532" class="body" text-anchor="start">The snapshot at write 20 needs green. No remaining reader needs blue.</text>
+  </g>
 </svg>

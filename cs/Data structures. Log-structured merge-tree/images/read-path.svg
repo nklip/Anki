@@ -1,66 +1,90 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700" role="img" aria-labelledby="read-path-title read-path-desc">
-  <title id="read-path-title">A read finds the newest visible version</title>
-  <desc id="read-path-desc">A LevelDB-style single-key lookup at snapshot s selects the newest entry with sequence number at most s. It first checks active and frozen memory tables. The active memtable accepts new writes; frozen memtables do not. A visible value is returned, and a visible deletion marker means not found. If no visible entry is in memory, file metadata and key ranges identify candidate sorted files. With Bloom filtering enabled, each candidate file index first locates the data block. The Bloom filter covering that block then decides whether to skip the block or read it: definitely absent skips it, while maybe present requires the data-block lookup. The read considers versions up to its snapshot cutoff and continues as needed to determine the newest visible entry.</desc>
-  <!-- Shared typography and semantic colors: blue memory, teal files/results, amber merging. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700" role="img" aria-labelledby="title desc">
+  <title id="title">Where does each lookup stop?</title>
+  <desc id="desc">The current lookup for cat stops at the deletion marker in memory. The saved snapshot ignores that marker and finds green in the newer file. Neither lookup needs to check the older file containing blue.</desc>
+
+  <!-- Shared type hierarchy and text colors. -->
   <defs>
     <style>
       text { font-family: Arial, Helvetica, sans-serif; fill: #15243b; }
-      .title { font-size: 30px; font-weight: 700; }
-      .subtitle { font-size: 19px; fill: #526277; }
-      .label { font-size: 22px; font-weight: 700; }
-      .body { font-size: 20px; }
-      .note { font-size: 18px; fill: #526277; }
-      .blue { fill: #eaf2ff; stroke: #b6c4d4; stroke-width: 1.5; }
-      .teal { fill: #e9f7f3; stroke: #b6c4d4; stroke-width: 1.5; }
-      .amber { fill: #fff4df; stroke: #b6c4d4; stroke-width: 1.5; }
-      .neutral { fill: #f7f9fc; stroke: #b6c4d4; stroke-width: 1.5; }
-      .connector { fill: none; stroke: #526277; stroke-width: 2; }
+      .title { font-size: 34px; font-weight: 700; }
+      .sub { font-size: 23px; fill: #435871; }
+      .heading { font-size: 27px; font-weight: 700; }
+      .big { font-size: 31px; font-weight: 700; }
+      .bold { font-size: 24px; font-weight: 700; }
+      .body { font-size: 24px; }
+      .key { font-size: 26px; font-weight: 700; }
+      .arrow { stroke: #435871; stroke-width: 3; fill: none; }
+      .muted { fill: #435871; }
+      .blue { fill: #1b54b2; }
+      .teal { fill: #08695e; }
+      .gold { fill: #974508; }
+      .purple { fill: #6242a6; }
     </style>
   </defs>
-  <rect width="1000" height="700" fill="#fff"/>
-  <!-- Header establishes the version visibility rule for the complete lookup. -->
-  <text x="32" y="46" class="title" >A read finds the newest visible version</text>
-  <text x="32" y="78" class="subtitle" >LevelDB-style read with Bloom filters: newest entry with seq ≤ snapshot s.</text>
-  <!-- Memory result exits to the right; absence alone continues down to files. -->
-  <rect id="memory-lookup" x="32" y="115" width="475" height="106" rx="12" class="blue"/>
-  <rect id="memory-result" x="614" y="115" width="354" height="106" rx="12" class="teal"/>
-  <path id="memory-hit-shaft" d="M507 175 H602" class="connector" data-connector="true"/>
-  <polygon id="memory-hit-head" points="600,168 614,175 600,182" fill="#526277"/>
-  <text x="541" y="147" class="note" >found</text>
-  <text x="52" y="149" class="label" >1  Check memory</text>
-  <text x="52" y="184" class="body" >Active + frozen memtables</text>
-  <text x="52" y="209" class="note" >Find newest seq ≤ s. Active accepts writes.</text>
-  <text x="634" y="149" class="label" >Newest visible entry:</text>
-  <text x="634" y="182" class="body" >Value → return value</text>
-  <text x="634" y="209" class="body" >Tombstone → not found</text>
-  <path id="memory-miss-shaft" d="M269 221 V283" class="connector" data-connector="true"/>
-  <polygon id="memory-miss-head" points="262,281 269,295 276,281" fill="#526277"/>
-  <text x="294" y="264" class="note" >No visible entry in memory</text>
-  <!-- LevelDB seeks the file index before using the block offset to check its filter. -->
-  <rect id="candidate-files" x="32" y="295" width="475" height="122" rx="12" class="teal"/>
-  <rect id="filter-outcomes" x="614" y="295" width="354" height="122" rx="12" class="teal"/>
-  <path id="file-filter-shaft" d="M507 356 H602" class="connector" data-connector="true"/>
-  <polygon id="file-filter-head" points="600,349 614,356 600,363" fill="#526277"/>
-  <text x="52" y="329" class="label" >2  Choose candidate SSTables</text>
-  <text x="52" y="366" class="body" >Use file metadata + key ranges</text>
-  <text x="52" y="395" class="body" >Seek index → locate data block</text>
-  <text x="634" y="329" class="body" >Check filter for this block</text>
-  <text x="634" y="365" class="body" >Definitely absent? Skip block.</text>
-  <text x="634" y="394" class="body" >Maybe present? Read block.</text>
-  <!-- The next row receives checked candidates; the elbow stays in the row gap. -->
-  <path id="candidates-to-resolution-shaft" d="M791 417 V453 H269 V478" class="connector" data-connector="true"/>
-  <polygon id="candidates-to-resolution-head" points="262,476 269,490 276,476" fill="#526277"/>
-  <rect id="resolve-versions" x="32" y="490" width="475" height="112" rx="12" class="amber"/>
-  <rect id="final-result" x="614" y="490" width="354" height="112" rx="12" class="teal"/>
-  <path id="resolved-result-shaft" d="M507 546 H602" class="connector" data-connector="true"/>
-  <polygon id="resolved-result-head" points="600,539 614,546 600,553" fill="#526277"/>
-  <text x="52" y="524" class="label" >3  Resolve visible versions</text>
-  <text x="52" y="560" class="note" >Continue through candidates as needed.</text>
-  <text x="52" y="586" class="note" >Select the newest entry with seq ≤ s.</text>
-  <text x="634" y="524" class="body" >Newest visible value → return</text>
-  <text x="634" y="559" class="body" >Newest visible tombstone</text>
-  <text x="634" y="586" class="body" >or no match → not found</text>
-  <!-- Glossary and Bloom-filter rule close the teaching loop without extra branches. -->
-  <text x="32" y="641" class="note" >seq = sequence number. Memtable = sorted RAM buffer. SSTable = immutable sorted file.</text>
-  <text x="32" y="674" class="note" >Tombstone = stored deletion marker. Bloom “maybe” never proves a key exists.</text>
+  <rect width="1000" height="700" fill="#ffffff"/>
+
+  <!-- The heading names the relationship shown below. -->
+  <g id="lesson">
+    <rect x="32" y="24" width="7" height="62" rx="3" fill="#08695e"/>
+    <text x="56" y="49" class="title" text-anchor="start">Where does each lookup stop?</text>
+    <text x="56" y="83" class="sub" text-anchor="start">Read down each column. Higher write numbers mean later changes.</text>
+  </g>
+
+  <!-- Each column follows the newest write visible at its own cutoff. -->
+  <g id="read-headings">
+    <text x="32" y="151" class="bold muted" text-anchor="start">Stored entries for cat</text>
+    <text x="510" y="151" class="heading" text-anchor="middle">Current read</text>
+    <text x="822" y="151" class="heading purple" text-anchor="middle">Snapshot at 20</text>
+  </g>
+
+  <!-- The latest write is in memory. The current lookup stops here. -->
+  <g id="in-memory">
+    <rect x="32" y="182" width="311" height="125" rx="12" fill="#eaf3ff"/>
+    <text x="53" y="224" class="bold blue" text-anchor="start">Memory</text>
+    <text x="53" y="272" class="key" text-anchor="start">30</text>
+    <circle cx="119" cy="263" r="12" fill="#974508"/>
+    <line x1="112" y1="263" x2="126" y2="263" stroke="#ffffff" stroke-width="3"/>
+    <text x="146" y="272" class="key gold" text-anchor="start">Delete cat</text>
+    <rect x="364" y="182" width="292" height="125" rx="12" fill="#fff2db"/>
+    <text x="510" y="228" class="bold gold" text-anchor="middle">Stop at 30</text>
+    <text x="510" y="274" class="big gold" text-anchor="middle">Not found</text>
+    <rect x="676" y="182" width="292" height="125" rx="12" fill="#f1edff"/>
+    <text x="822" y="228" class="bold purple" text-anchor="middle">Skip 30</text>
+    <text x="822" y="273" class="body" text-anchor="middle">Too new</text>
+    <path id="continue-search-shaft" class="arrow" d="M822 307 V337"/>
+    <polygon id="continue-search-head" points="812,335 822,352 832,335" fill="#435871"/>
+  </g>
+
+  <!-- Only the saved snapshot reaches this file. Nothing leads to the older copy. -->
+  <g id="newer-file">
+    <rect x="32" y="352" width="311" height="125" rx="12" fill="#e3f6ee"/>
+    <text x="53" y="394" class="bold teal" text-anchor="start">Newer file</text>
+    <text x="53" y="442" class="key" text-anchor="start">20</text>
+    <circle cx="119" cy="433" r="12" fill="#138650"/>
+    <text x="146" y="442" class="key" text-anchor="start">cat = green</text>
+    <rect x="364" y="352" width="292" height="125" rx="12" fill="#f2f6fa"/>
+    <text x="510" y="423" class="body muted" text-anchor="middle">No need to read</text>
+    <rect x="676" y="352" width="292" height="125" rx="12" fill="#e3f6ee"/>
+    <text x="822" y="398" class="bold teal" text-anchor="middle">Stop at 20</text>
+    <circle cx="772" cy="433" r="13" fill="#138650"/>
+    <text x="800" y="443" class="big teal" text-anchor="start">green</text>
+  </g>
+
+  <!-- Both searches have resolved the key by this row. -->
+  <g id="older-file">
+    <rect x="32" y="507" width="311" height="111" rx="12" fill="#e3f6ee"/>
+    <text x="53" y="546" class="bold teal" text-anchor="start">Older file</text>
+    <text x="53" y="592" class="key" text-anchor="start">10</text>
+    <circle cx="119" cy="583" r="12" fill="#2867d6"/>
+    <text x="146" y="592" class="key" text-anchor="start">cat = blue</text>
+    <rect x="364" y="507" width="292" height="111" rx="12" fill="#f2f6fa"/>
+    <text x="510" y="571" class="body muted" text-anchor="middle">No need to read</text>
+    <rect x="676" y="507" width="292" height="111" rx="12" fill="#f2f6fa"/>
+    <text x="822" y="571" class="body muted" text-anchor="middle">No need to read</text>
+  </g>
+
+  <!-- A miss differs from a visible deletion. -->
+  <g id="lookup-rule">
+    <text x="32" y="671" class="sub" text-anchor="start">If every location misses, the lookup also returns “not found.”</text>
+  </g>
 </svg>

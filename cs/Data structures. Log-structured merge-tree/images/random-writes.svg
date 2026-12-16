@@ -1,81 +1,73 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="636" viewBox="0 0 1000 636" role="img" aria-labelledby="title desc">
-  <title id="title">Batching changes the disk-write pattern</title>
-  <desc id="desc">A conventional B-tree can modify scattered disk pages. An LSM-tree buffers and sorts new entries in RAM. A flush first creates a sorted file on disk. Later compaction merges sorted files into new files and rewrites data. The recovery log is a separate structure.</desc>
-  <!-- Shared typography and semantic colors. -->
+  <title id="title">Three changes can share one sorted file</title>
+  <desc id="desc">The app updates dog, cat and owl. A B-tree might need to rewrite pages 8, 10 and 13. A log-structured merge-tree can flush the three changes together to one new sorted file. Recovery logging and later merges are separate work.</desc>
+
+  <!-- Shared type hierarchy and text colors. -->
   <defs>
     <style>
       text { font-family: Arial, Helvetica, sans-serif; fill: #15243b; }
-      .title { font-size: 30px; font-weight: 700; }
-      .subtitle { font-size: 19px; fill: #526277; }
-      .label { font-size: 22px; font-weight: 700; }
-      .body { font-size: 20px; }
-      .note { font-size: 18px; fill: #526277; }
-      .status { font-size: 15px; fill: #526277; }
-      .panel { fill: #fff; stroke: #b6c4d4; stroke-width: 1.5; }
-      .ram { fill: #eaf2ff; stroke: #2563eb; stroke-width: 1.5; }
-      .disk { fill: #e9f7f3; stroke: #0f766e; stroke-width: 1.5; }
-      .cost { fill: #fff4df; stroke: #b45309; stroke-width: 1.5; }
-      .arrow { fill: none; stroke: #526277; stroke-width: 2; }
+      .title { font-size: 34px; font-weight: 700; }
+      .sub { font-size: 23px; fill: #435871; }
+      .heading { font-size: 27px; font-weight: 700; }
+      .bold { font-size: 24px; font-weight: 700; }
+      .small { font-size: 22px; }
+      .key { font-size: 26px; font-weight: 700; }
+      .muted { fill: #435871; }
+      .teal { fill: #08695e; }
+      .gold { fill: #974508; }
     </style>
   </defs>
-  <rect width="1000" height="636" fill="#fff"/>
-  <!-- Lesson heading. -->
-  <text x="32" y="46" class="title">Batching changes the disk-write pattern</text>
-  <text x="32" y="78" class="subtitle">Buffering and sorted merges reduce scattered page updates.</text>
+  <rect width="1000" height="636" fill="#ffffff"/>
 
-  <!-- B-tree comparison: highlighted pages are separated in the file. -->
-  <g id="btree-page-updates">
-    <rect x="32" y="112" width="936" height="200" rx="14" class="panel"/>
-    <text x="56" y="148" class="label">Conventional B-tree: changes can touch scattered pages</text>
-    <rect x="56" y="183" width="174" height="72" rx="10" class="cost"/>
-    <text x="143" y="211" class="body" text-anchor="middle"><tspan x="143">Separate</tspan><tspan x="143" dy="26">updates</tspan></text>
-    <!-- Each shaft ends inside its triangular head base. -->
-    <path id="arrow-btree" d="M248 219 H313" class="arrow"/>
-    <path d="M312 212 L326 219 L312 226 Z" fill="#526277"/>
-    <text x="354" y="191" class="note">Disk pages in file order</text>
-    <rect x="350" y="207" width="86" height="61" rx="5" class="cost"/>
-    <rect x="450" y="207" width="86" height="61" rx="5" class="panel"/>
-    <rect x="550" y="207" width="86" height="61" rx="5" class="cost"/>
-    <rect x="650" y="207" width="86" height="61" rx="5" class="panel"/>
-    <rect x="750" y="207" width="86" height="61" rx="5" class="panel"/>
-    <rect x="850" y="207" width="86" height="61" rx="5" class="cost"/>
-    <text x="393" y="233" class="body" text-anchor="middle">8</text>
-    <text x="393" y="255" class="status" text-anchor="middle">changed</text>
-    <text x="493" y="233" class="body" text-anchor="middle">9</text>
-    <text x="493" y="255" class="status" text-anchor="middle">unchanged</text>
-    <text x="593" y="233" class="body" text-anchor="middle">10</text>
-    <text x="593" y="255" class="status" text-anchor="middle">changed</text>
-    <text x="693" y="233" class="body" text-anchor="middle">11</text>
-    <text x="693" y="255" class="status" text-anchor="middle">unchanged</text>
-    <text x="793" y="233" class="body" text-anchor="middle">12</text>
-    <text x="793" y="255" class="status" text-anchor="middle">unchanged</text>
-    <text x="893" y="233" class="body" text-anchor="middle">13</text>
-    <text x="893" y="255" class="status" text-anchor="middle">changed</text>
-    <text x="354" y="292" class="note">Changed pages are separated by unchanged pages in this example.</text>
+  <!-- The heading names the relationship shown below. -->
+  <g id="lesson">
+    <rect x="32" y="24" width="7" height="62" rx="3" fill="#08695e"/>
+    <text x="56" y="49" class="title" text-anchor="start">Three changes can share one sorted file</text>
+    <text x="56" y="83" class="sub" text-anchor="start">The app changes dog, then cat, then owl. Compare the data files.</text>
   </g>
-  <!-- LSM sequence: flush creates a disk file before later compaction merges files. -->
-  <g id="lsm-batch-writes">
-    <rect x="32" y="332" width="936" height="240" rx="14" class="panel"/>
-    <text x="56" y="369" class="label">LSM-tree: buffer changes, flush a file, then merge files later</text>
-    <rect id="ram-buffer" x="56" y="402" width="230" height="104" rx="10" class="ram"/>
-    <rect id="flushed-file" x="385" y="402" width="230" height="104" rx="10" class="disk"/>
-    <rect id="later-compaction" x="714" y="402" width="230" height="104" rx="10" class="cost"/>
-    <!-- Arrow labels sit above the shafts; each shaft ends inside its head base. -->
-    <path id="arrow-flush" d="M286 462 H373" class="arrow"/>
-    <path id="arrow-flush-head" d="M371 455 L385 462 L371 469 Z" fill="#526277"/>
-    <path id="arrow-later-compaction" d="M615 462 H702" class="arrow"/>
-    <path id="arrow-later-compaction-head" d="M700 455 L714 462 L700 469 Z" fill="#526277"/>
-    <text x="335" y="440" class="note" text-anchor="middle">Flush</text>
-    <text x="665" y="440" class="note" text-anchor="middle">Later</text>
-    <text x="171" y="431" class="label" text-anchor="middle">RAM buffer</text>
-    <text x="171" y="461" class="body" text-anchor="middle"><tspan x="171">Collects updates</tspan><tspan x="171" dy="27">in key order</tspan></text>
-    <text x="500" y="431" class="label" text-anchor="middle">Sorted file</text>
-    <text x="500" y="461" class="body" text-anchor="middle"><tspan x="500">New file on disk</tspan><tspan x="500" dy="27">created by flush</tspan></text>
-    <text x="829" y="431" class="label" text-anchor="middle">Compaction</text>
-    <text x="829" y="461" class="body" text-anchor="middle"><tspan x="829">Merge sorted files</tspan><tspan x="829" dy="27">into new files</tspan></text>
-    <text x="56" y="545" class="note">Flush creates a file first. Later compaction reads and rewrites existing files.</text>
-  </g>
-  <!-- Distinguish recovery logging from the sorted on-disk data. -->
-  <text x="32" y="612" class="body">The write-ahead log for recovery is separate from the sorted data files shown here.</text>
 
+  <!-- Page numbers show file order. Only the three labeled pages change. -->
+  <g id="scattered-pages">
+    <text x="32" y="146" class="heading" text-anchor="start">B-tree</text>
+    <text x="968" y="146" class="bold gold" text-anchor="end">Three separate pages</text>
+    <rect id="page-8" x="32" y="170" width="146" height="126" rx="10" fill="#fff2db" stroke="#d6984f" stroke-width="2"/>
+    <text x="105" y="210" class="bold gold" text-anchor="middle">Page 8</text>
+    <circle cx="68" cy="254" r="10" fill="#2867d6"/>
+    <text x="89" y="263" class="key" text-anchor="start">cat</text>
+    <rect id="page-9" x="190" y="170" width="146" height="126" rx="10" fill="#f2f6fa" stroke="#c6d3e1" stroke-width="2"/>
+    <text x="263" y="210" class="small muted" text-anchor="middle">Page 9</text>
+    <text x="263" y="263" class="small muted" text-anchor="middle">unchanged</text>
+    <rect id="page-10" x="348" y="170" width="146" height="126" rx="10" fill="#fff2db" stroke="#d6984f" stroke-width="2"/>
+    <text x="421" y="210" class="bold gold" text-anchor="middle">Page 10</text>
+    <circle cx="384" cy="254" r="10" fill="#92552e"/>
+    <text x="405" y="263" class="key" text-anchor="start">dog</text>
+    <rect id="page-11" x="506" y="170" width="146" height="126" rx="10" fill="#f2f6fa" stroke="#c6d3e1" stroke-width="2"/>
+    <text x="579" y="210" class="small muted" text-anchor="middle">Page 11</text>
+    <text x="579" y="263" class="small muted" text-anchor="middle">unchanged</text>
+    <rect id="page-12" x="664" y="170" width="146" height="126" rx="10" fill="#f2f6fa" stroke="#c6d3e1" stroke-width="2"/>
+    <text x="737" y="210" class="small muted" text-anchor="middle">Page 12</text>
+    <text x="737" y="263" class="small muted" text-anchor="middle">unchanged</text>
+    <rect id="page-13" x="822" y="170" width="146" height="126" rx="10" fill="#fff2db" stroke="#d6984f" stroke-width="2"/>
+    <text x="895" y="210" class="bold gold" text-anchor="middle">Page 13</text>
+    <circle cx="858" cy="254" r="10" fill="#727b8b"/>
+    <text x="879" y="263" class="key" text-anchor="start">owl</text>
+    <text x="32" y="336" class="sub" text-anchor="start">On a spinning disk, moving between distant pages takes time.</text>
+  </g>
+
+  <!-- The shared outline marks one continuous file. Swatches match the key labels above. -->
+  <g id="one-flush">
+    <line x1="32" y1="366" x2="968" y2="366" stroke="#c6d3e1" stroke-width="2"/>
+    <text x="32" y="421" class="heading" text-anchor="start">Log-structured merge-tree</text>
+    <text x="968" y="421" class="bold teal" text-anchor="end">One new sorted file</text>
+    <rect id="sorted-file" x="32" y="445" width="936" height="106" rx="12" fill="#e3f6ee" stroke="#60ad99" stroke-width="2"/>
+    <line x1="344" y1="462" x2="344" y2="534" stroke="#8bc7b8" stroke-width="2"/>
+    <line x1="656" y1="462" x2="656" y2="534" stroke="#8bc7b8" stroke-width="2"/>
+    <circle cx="85" cy="498" r="15" fill="#2867d6"/>
+    <text x="118" y="507" class="key" text-anchor="start">cat = blue</text>
+    <circle cx="397" cy="498" r="15" fill="#92552e"/>
+    <text x="430" y="507" class="key" text-anchor="start">dog = brown</text>
+    <circle cx="709" cy="498" r="15" fill="#727b8b"/>
+    <text x="742" y="507" class="key" text-anchor="start">owl = gray</text>
+    <text x="32" y="601" class="sub" text-anchor="start">A flush writes the batch together in key order. Later merges can rewrite it.</text>
+  </g>
 </svg>
