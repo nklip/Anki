@@ -2,52 +2,91 @@
 
 <sub>[Back to Distributed Systems](../Readme.md#content)</sub>
 
-**MapReduce is a programming model for processing large datasets: transform records into key–value pairs, group matching keys, then compute a result for each group.** The official spelling is **MapReduce**, one word. A distributed implementation spreads the work across a cluster—a group of computers—and handles scheduling, data transfer, and retries. Below: a small example, the distributed benefits, and real systems that use the model.
+**MapReduce is a programming model for processing large datasets in parallel.** You write two functions. `map` handles one input at a time and `reduce` combines related results.
 
-## The example
+Suppose you want to count how often each word appears in a million documents. You can split the reading by **document**, but you need totals by **word**. If two computers both see `cat`, how do you get one count?
 
-Count words in two documents: `cat dog` and `cat cat`. A **key** identifies a group, here a word; a **value** carries information about it, here an occurrence count. A **job** is the complete computation; a **task** is one scheduled piece of its work.
+1. [Counting words in two documents](#1-counting-words-in-two-documents)
+2. [What changes at scale](#2-what-changes-at-scale)
+3. [Where MapReduce fits](#3-where-mapreduce-fits)
 
-## Step 1 — Map records independently
+## 1. Counting words in two documents
+
+Start with two documents, A (`cat dog`) and B (`cat cat`). Each is one input **record**. The software that runs your two functions is called the **framework**. It groups the output of `map` for `reduce`.
+
+### Step 1 — Map each word to a count of one
 
 ![mapreduce-map.svg](images/mapreduce-map.svg)
 
-When a map task reads a document, the map function emits `(word, 1)` for each word. The two documents can be processed in parallel because neither needs the other's result. In general, one input record can produce zero, one, or many pairs.
+Each row shows a **mapper** running `map` on one document. Our function produces a pair for every word it sees. In `(cat, 1)`, the **key** `cat` names the word to count. The **value** `1` means “I saw it once.”
 
-## Step 2 — Shuffle and group by key
+Mapper B produces `(cat, 1)` twice. Each mapper needs only its own document, so both can run at once.
+
+### Step 2 — Shuffle and group by word
 
 ![mapreduce-shuffle.svg](images/mapreduce-shuffle.svg)
 
-The framework routes intermediate pairs so that all values for the same key reach the same reduce task. This transfer is the **shuffle**; Hadoop also sorts and groups the keys. Now `cat` has `[1, 1, 1]` and `dog` has `[1]`, regardless of which mapper emitted them. One reduce task can handle many keys; a key does not require its own machine.
+Follow the orange arrows. Mapper A saw `cat` once and mapper B saw it twice. During the **shuffle**, the framework routes pairs with the same key to the same **reducer**, which runs `reduce`.
 
-## Step 3 — Reduce each group
+The pairs are now grouped by **word**. `cat` has `[1, 1, 1]` and `dog` has `[1]`. All four values are still there. The sum comes next.
+
+### Step 3 — Reduce each group to a total
 
 ![mapreduce-reduce.svg](images/mapreduce-reduce.svg)
 
-Given a key and its grouped values, the reduce function sums the counts: `(cat, 3)` and `(dog, 1)`. The job writes these results to output storage. **Reduce need not mean sum**: it can also construct a list of documents containing each word, creating an index for search.
+Each row now shows one call to `reduce`. It receives a word and all its counts across both documents. For `cat`, our function adds `1 + 1 + 1` and writes `(cat, 3)`. For `dog`, the single `1` gives `(dog, 1)`.
 
-## Why distribute it?
+## 2. What changes at scale
 
-Many map tasks scan different chunks concurrently, and reduce tasks process different groups concurrently. The framework tracks tasks and can rerun failed work on another worker. With storage such as the Hadoop Distributed File System (**HDFS**), it can schedule map tasks near their input to reduce network traffic.
+The Apache Hadoop framework splits a **job** (the whole word count) into **tasks**. It distributes them across a **cluster**, a group of computers working together.
 
-Retries mean task code may run more than once. External effects, such as updating another database, need their own protection against duplicates; retrying a task does not automatically make every external write happen exactly once.
+Hadoop can run a map task where its input is stored. If a computer fails, Hadoop can retry the task elsewhere. If the task also updates a counter in a separate database, a retry could add the same count twice.
 
-## Which systems use it, and for what?
+Reducers can work in parallel. Each can handle many words, but all counts for a common word like `the` go to one reducer. That can slow the whole job.
 
-| System | Role and example use |
-| --- | --- |
-| **Google's original MapReduce** | The 2004 paper describes production use for rebuilding web-search indexes and analyzing large datasets. This is a historical deployment, not a claim about Google's current search architecture. |
-| **Apache Hadoop MapReduce** | A distributed execution framework for large batch jobs. Examples include word counts and log summaries, such as requests per URL. It manages parallel tasks and failure recovery. |
-| **Amazon EMR** | A managed platform that can run Hadoop MapReduce on AWS, for example to process files in Amazon S3 into reporting datasets. EMR also runs other engines; not every EMR job is MapReduce. |
-| **Apache CouchDB** | Map/reduce **views** provide indexed queries and aggregates over documents, such as spending totals by month. Views update incrementally as documents change; this is a database use of the model, not a Hadoop batch job. |
+Mappers can send less data by adding up counts before the shuffle. Mapper B could send `(cat, 2)` and the reducer would still get `1 + 2 = 3`.
 
-## Where it fits—and its cost
+## 3. Where MapReduce fits
 
-Classic Hadoop MapReduce suits **batch processing**: handling a bounded dataset, such as yesterday's logs. Its shuffle moves data over the network, and intermediate data can use disk. These costs make it a poor default for answering each interactive request. A heavily repeated key can also concentrate work in one reduce task. The practical question is whether the computation splits into independent record processing followed by useful grouping.
+Hadoop MapReduce suits **batch processing**, where one job handles a fixed set of data. It can count requests per page in yesterday's logs. Network transfers and disk writes make a job per request costly.
+
+- **Amazon EMR** (formerly Elastic MapReduce) can run Hadoop jobs on a managed cluster.
+- **Apache CouchDB** uses map and reduce in database views to keep totals such as comments per post up to date.
+- **Google** used MapReduce to build its web search index. For a simple index, `map` pairs each word with its document name. Then `reduce` lists distinct names, giving `[A, B]` for `cat`.
+
+## Check your understanding
+
+1. Add a third document, `dog cat dog`. With one pair per occurrence, what values reach `reduce` for `dog`?
+
+   <details>
+   <summary>Answer</summary>
+
+   `[1, 1, 1]`. A contributes one and the new document contributes two.
+
+   </details>
+
+2. Why can mapper B send `(cat, 2)` in place of two `(cat, 1)` pairs?
+
+   <details>
+   <summary>Answer</summary>
+
+   `1 + 2` gives the same total as `1 + 1 + 1` with one fewer pair to send.
+
+   </details>
+
+3. To count requests per page, what pair should `map` produce for a request to `/help`?
+
+   <details>
+   <summary>Answer</summary>
+
+   `(/help, 1)`. The page is the key because each page needs its own total.
+
+   </details>
 
 # Sources
 
-- [Google: MapReduce paper (2004)](https://storage.googleapis.com/gweb-research2023-media/pubtools/4449.pdf)
-- [Apache Hadoop: MapReduce Tutorial](https://hadoop.apache.org/docs/current/hadoop-mapreduce-client/hadoop-mapreduce-client-core/MapReduceTutorial.html)
-- [AWS: Amazon EMR architecture and processing engines](https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-overview-arch.html)
-- [Apache CouchDB: Introduction to Views](https://docs.couchdb.org/en/stable/ddocs/views/intro.html)
+- [Jeffrey Dean and Sanjay Ghemawat, *MapReduce: Simplified Data Processing on Large Clusters* (2004)](https://storage.googleapis.com/gweb-research2023-media/pubtools/4449.pdf)
+- [Apache Hadoop MapReduce Tutorial](https://hadoop.apache.org/docs/current/hadoop-mapreduce-client/hadoop-mapreduce-client-core/MapReduceTutorial.html)
+- [What is Amazon EMR?](https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html)
+- [Amazon EMR architecture and service layers](https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-overview-arch.html)
+- [Apache CouchDB — Introduction to Views](https://docs.couchdb.org/en/latest/ddocs/views/intro.html)
