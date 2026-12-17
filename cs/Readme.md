@@ -10,6 +10,7 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
  * [AES](./AES/Readme.md) - how the same secret key encrypts and decrypts a 16-byte block, and what the number in AES-256 means
  * [Bitwise operations](./Bitwise%20operations/Readme.md) - binary place values, XOR and AND, masks, flags, and beginner-friendly Java examples
  * [Caching strategies](./Caching%20strategies/Readme.md) - who fills a cache after a miss and when writes reach the database: Cache Aside, Read Through, Write Through, Write Back, and Write Around, each with a sequence diagram and production examples (Facebook memcache, Spring, CloudFront, DAX, Linux page cache, Kafka)
+ * [Chaos engineering](./Chaos%20engineering/Readme.md) - how to test whether slow reviews delay a product page, limit the impact of the experiment, and check that a fix works
  * [Cross-Site Request Forgery](./Cross-Site%20Request%20Forgery/Readme.md) - how a browser sends an attacker's action with the victim's session cookie, attack sequence diagrams, and CSRF defenses
  * [DAS](./DAS/Readme.md) - direct-attached storage: a disk that belongs to one server, how a database write becomes a block write over a local link, and why nothing else can reach the disk
  * [Data Encryption Standard (DES)](./Data%20Encryption%20Standard/Readme.md) - how one secret key encrypts and decrypts an eight-byte block, and why DES was retired

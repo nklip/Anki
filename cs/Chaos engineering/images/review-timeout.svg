@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000"
+     role="img" aria-labelledby="title description">
+  <title id="title">A timeout keeps slow reviews from delaying the price</title>
+  <desc id="description">The shop requests product details and reviews at the same time. The name and price are ready in 0.2 seconds. Waiting for reviews delays the page until 2.1 seconds, past the one-second deadline. A timeout lets the shop send the page without reviews after 0.3 seconds.</desc>
+
+  <!-- Each pair of bars shares a time origin at x=280 and a scale of 400 pixels per second. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #172b3a; }
+      .heading { font-size: 55px; font-weight: 700; }
+      .intro { font-size: 36px; fill: #405469; }
+      .scenario { font-size: 40px; font-weight: 700; }
+      .label { font-size: 33px; text-anchor: end; }
+      .time { font-size: 35px; font-weight: 700; }
+      .deadline { font-size: 32px; font-weight: 700; text-anchor: middle; fill: #405469; }
+      .limit { stroke: #405469; stroke-width: 4; stroke-dasharray: 10 8; }
+      .outcome { font-size: 37px; font-weight: 700; text-anchor: middle; }
+      .late { fill: #ab4012; }
+      .early { fill: #116979; }
+    </style>
+  </defs>
+
+  <!-- The comparison covers the same delayed visit under two different waiting policies. -->
+  <rect width="1200" height="1000" fill="#fff"/>
+  <g id="lesson">
+    <text class="heading" x="62" y="86">One slow call can delay the page</text>
+    <text class="intro" x="64" y="149">Both calls start together. Bars show the wait in seconds (s).</text>
+  </g>
+
+  <!-- The original wait runs 1.1 seconds past the limit. The dashes switch to white on the bar. -->
+  <g id="wait-for-both">
+    <text class="scenario" x="64" y="243">Wait for both replies</text>
+    <text class="deadline" x="680" y="243">1 s deadline</text>
+    <text class="label" x="253" y="331">Name + price</text>
+    <rect x="280" y="288" width="80" height="62" fill="#25658e"/>
+    <text class="time" x="381" y="331">0.2 s</text>
+    <text class="label" x="253" y="425">Reviews</text>
+    <rect x="280" y="382" width="840" height="62" class="late"/>
+    <path class="limit" d="M680 264 V382 M680 444 V460"/>
+    <path class="limit" d="M680 382 V444" style="stroke: #fff"/>
+    <text class="time" x="1097" y="425" text-anchor="end" style="fill: #fff">2.1 s</text>
+    <rect x="62" y="479" width="1076" height="82" rx="16" fill="#fff0e8"/>
+    <text class="outcome late" x="600" y="533">The shop sends the full page 1.1 s late.</text>
+  </g>
+
+  <!-- The review reply still arrives at 2.1 seconds, but the solid wait ends at 0.3 seconds. -->
+  <g id="timeout-on-reviews">
+    <text class="scenario" x="64" y="646">Timeout on reviews</text>
+    <text class="deadline" x="680" y="646">1 s deadline</text>
+    <text class="label" x="253" y="734">Name + price</text>
+    <rect x="280" y="691" width="80" height="62" fill="#25658e"/>
+    <text class="time" x="381" y="734">0.2 s</text>
+    <text class="label" x="253" y="828">Reviews</text>
+    <rect x="280" y="785" width="120" height="62" class="early"/>
+    <text class="time early" x="421" y="828">0.3 s</text>
+    <path class="limit" d="M680 667 V863"/>
+    <circle cx="1120" cy="816" r="12" fill="#fff" stroke="#ab4012" stroke-width="5"/>
+    <text class="label late" x="1086" y="828">Reply at 2.1 s</text>
+    <rect x="62" y="882" width="1076" height="82" rx="16" fill="#e6f6f3"/>
+    <text class="outcome early" x="600" y="936">Without reviews, the page is ready in 0.3 s.</text>
+  </g>
+</svg>

@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1200" height="1000" viewBox="0 0 1200 1000"
+     role="img" aria-labelledby="title description">
+  <title id="title">Only the test group gets a delay on reviews</title>
+  <desc id="description">Two groups each make 100 product page visits in the same minute. The control group runs as usual. In the test group, the ten clocks in the bottom row mark visits where reviews take two extra seconds. The goal for each group is at least 99 visits with the correct name and price within one second.</desc>
+
+  <!-- Each row contains ten visits. The last row can be exchanged without resizing the grid. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #172b3a; }
+      .heading { font-size: 56px; font-weight: 700; }
+      .intro { font-size: 36px; fill: #405469; }
+      .group { font-size: 43px; font-weight: 700; text-anchor: middle; }
+      .count { font-size: 38px; font-weight: 700; text-anchor: middle; fill: #116979; }
+      .detail { font-size: 35px; text-anchor: middle; }
+      .question { font-size: 36px; font-weight: 700; text-anchor: middle; }
+    </style>
+    <g id="normal-row" fill="#116979">
+      <circle cx="0" cy="0" r="15"/>
+      <circle cx="40" cy="0" r="15"/>
+      <circle cx="80" cy="0" r="15"/>
+      <circle cx="120" cy="0" r="15"/>
+      <circle cx="160" cy="0" r="15"/>
+      <circle cx="200" cy="0" r="15"/>
+      <circle cx="240" cy="0" r="15"/>
+      <circle cx="280" cy="0" r="15"/>
+      <circle cx="320" cy="0" r="15"/>
+      <circle cx="360" cy="0" r="15"/>
+    </g>
+    <g id="ninety-visits">
+      <use xlink:href="#normal-row" y="0"/>
+      <use xlink:href="#normal-row" y="40"/>
+      <use xlink:href="#normal-row" y="80"/>
+      <use xlink:href="#normal-row" y="120"/>
+      <use xlink:href="#normal-row" y="160"/>
+      <use xlink:href="#normal-row" y="200"/>
+      <use xlink:href="#normal-row" y="240"/>
+      <use xlink:href="#normal-row" y="280"/>
+      <use xlink:href="#normal-row" y="320"/>
+    </g>
+    <g id="delayed-visit">
+      <circle r="16" fill="#b74414"/>
+      <path d="M0 -9 V0 L7 4" fill="none" stroke="#fff" stroke-width="3.5"
+            stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g id="delayed-row">
+      <use xlink:href="#delayed-visit" x="0"/>
+      <use xlink:href="#delayed-visit" x="40"/>
+      <use xlink:href="#delayed-visit" x="80"/>
+      <use xlink:href="#delayed-visit" x="120"/>
+      <use xlink:href="#delayed-visit" x="160"/>
+      <use xlink:href="#delayed-visit" x="200"/>
+      <use xlink:href="#delayed-visit" x="240"/>
+      <use xlink:href="#delayed-visit" x="280"/>
+      <use xlink:href="#delayed-visit" x="320"/>
+      <use xlink:href="#delayed-visit" x="360"/>
+    </g>
+  </defs>
+
+  <!-- Both copies receive the same traffic during one measurement window. -->
+  <rect width="1200" height="1000" fill="#fff"/>
+  <g id="lesson">
+    <text class="heading" x="63" y="86">Only the test group gets a delay</text>
+    <text class="intro" x="65" y="149">Each circle is one product page visit in the same minute.</text>
+    <path d="M600 204 V794" stroke="#d3e1e8" stroke-width="3"/>
+  </g>
+
+  <!-- Ten complete rows give the control group its 100 ordinary visits. -->
+  <g id="control-group">
+    <text class="group" x="315" y="242">Control group</text>
+    <use xlink:href="#ninety-visits" x="135" y="298"/>
+    <use xlink:href="#normal-row" x="135" y="658"/>
+    <text class="count" x="315" y="746">All 100 visits</text>
+    <text class="detail" x="315" y="794">get reviews as usual.</text>
+  </g>
+
+  <!-- Clock hands distinguish the ten delayed requests even without color. -->
+  <g id="test-group">
+    <text class="group" x="885" y="242">Test group</text>
+    <use xlink:href="#ninety-visits" x="705" y="298"/>
+    <use xlink:href="#delayed-row" x="705" y="658"/>
+    <text class="count" x="885" y="746" style="fill: #ab4012">On 10 of 100 visits,</text>
+    <text class="detail" x="885" y="794">reviews take 2 extra seconds.</text>
+  </g>
+
+  <!-- The outcome is measured on the whole page, independently in each group. -->
+  <g id="hypothesis">
+    <rect x="62" y="842" width="1076" height="124" rx="18" fill="#ecf5fa"/>
+    <text class="question" x="600" y="894">Can the shop send the correct name and price</text>
+    <text class="question" x="600" y="940">within 1 second on at least 99 visits in each group?</text>
+  </g>
+</svg>
