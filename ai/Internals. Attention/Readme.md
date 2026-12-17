@@ -91,7 +91,7 @@ Read the diagram one row at a time. The row names the position being updated, an
 
 The mask has two consequences you can observe.
 
-1. **Earlier positions never change.** Appending a word cannot alter the vectors at earlier positions, so their keys and values stay valid. That is why a generator can store them in the **KV cache** and reuse them for every new token, as [Inference. Prefill and KV cache](../Inference.%20Prefill%20and%20KV%20cache/Readme.md) shows.
+1. **Earlier positions never change.** Appending a word cannot alter the vectors at earlier positions, so their keys and values stay valid. That is why a generator can store them in the **KV cache** and reuse them for every new token, as [Inference. KV cache](../Inference.%20KV%20cache/Readme.md) shows.
 2. **Not every model is causal.** BERT, a model built to understand text rather than generate it, has no causal mask: every position sees both its left and right context. It cannot write text token by token the way a chatbot does.
 
 ## 5. How do scores become a mixture?
@@ -142,7 +142,7 @@ Each block has its own attention output projection for updating token vectors. A
 Attention compares every position with every allowed earlier position, so its cost grows faster than the text.
 
 1. **Scores grow with the square of the length.** Processing a prompt of *n* tokens at once, each head in each block builds an *n* × *n* grid of scores, like the causal mask diagram but larger. For 8,192 tokens, that is about 67 million scores per head, and the mask blocks about half of them. Doubling the prompt quadruples the grid. During generation, each new token compares its query with all *n* cached keys, so every token costs a little more than the one before.
-2. **The KV cache grows with every token.** To avoid recomputing earlier positions, a generator stores each position’s keys and values in every block. [Inference. Prefill and KV cache](../Inference.%20Prefill%20and%20KV%20cache/Readme.md#5-how-much-memory-does-the-cache-use) works out 512 KiB per token for Llama 2 7B, which gives every one of its 32 heads its own keys and values.
+2. **The KV cache grows with every token.** To avoid recomputing earlier positions, a generator stores each position’s keys and values in every block. Llama 2 7B gives each of its 32 heads its own keys and values. The figures in [Inference. KV cache](../Inference.%20KV%20cache/Readme.md#4-how-much-memory-does-each-token-add) give 512 KiB per token at 16-bit precision.
 
 ![grouped-query-attention.svg — Eight query heads with their own keys and values above, and two groups of four query heads sharing one key and value below](images/grouped-query-attention.svg)
 

@@ -30,9 +30,11 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
 ### Inference
 
  * [Inference. What happens when a model answers](./Inference.%20What%20happens%20when%20a%20model%20answers/Readme.md) - one request as a token loop with fixed weights (toy Python loop, Llama 3 stop tokens, Claude stop_reason), why follow-ups need the history resent, four scopes from one token to the application, and timing TTFT and ITL on a streamed reply
- * [Inference. From logits to text with decoding and sampling](./Inference.%20From%20logits%20to%20text%20with%20decoding%20and%20sampling/Readme.md) - softmax, greedy decoding, temperature, top-k, top-p, stopping, reproducibility, and a full sampler in Python
- * [Inference. Prefill and KV cache](./Inference.%20Prefill%20and%20KV%20cache/Readme.md) - prompt processing, cached keys and values, token-by-token reuse, cache growth, latency, and paged cache memory
- * [Inference. Prompt caching across requests](./Inference.%20Prompt%20caching%20across%20requests/Readme.md) - shared prefixes, cache hits and misses, stable prompt layout, boundaries, provider rules, and a Claude Python example
+ * [Inference. Decoding strategies and sampling](./Inference.%20Decoding%20strategies%20and%20sampling/Readme.md) - softmax, greedy decoding, temperature, top-k, top-p, stopping, reproducibility, and a full sampler in Python
+ * [Inference. Prefill](./Inference.%20Prefill/Readme.md) - how the model processes a prompt in parallel, fills the KV cache, and scores the first output token
+ * [Inference. Decoding](./Inference.%20Decoding/Readme.md) - how each chosen token becomes the next input, how servers batch replies, and what determines the number and pace of decode steps
+ * [Inference. KV cache](./Inference.%20KV%20cache/Readme.md) - how attention reuses earlier keys and values, how much memory each token adds, and how servers allocate cache space
+ * [Inference. Prefix cache](./Inference.%20Prefix%20cache/Readme.md) - shared prefixes, cache hits and misses, stable prompt layout, boundaries, provider rules, and a Claude Python example
  * [Inference. In-context learning, context windows, and memory](./Inference.%20In-context%20learning%2C%20context%20windows%2C%20and%20memory/Readme.md) - why the model forgets between calls, learning from examples and induction heads, token budgets and context rot, CLAUDE.md and the memory tool, RAG as an application pattern, compaction, and when to fine-tune instead
 
 ### Agents
@@ -59,7 +61,7 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
 
 ## AI agents learning plan
 
-**Series scope: 25 article-mode cards**, studied in the order below. All 25 articles are available. The other existing cards above are supporting reading and are not included in this count.
+Study the **27 articles** in the order below. The [supporting reading](#supporting-reading) is optional.
 
 **For every article, prioritize clarity and simplicity.** Define unfamiliar terms before using them, keep one main lesson per article, and use small examples and diagrams that each explain one idea. Include technical detail only when it helps the learner understand the lesson.
 
@@ -69,7 +71,7 @@ Use a decoder-only transformer as the teaching baseline. Label model-specific ar
 
 ### 1. System overview and training — 6 articles
 
-| # | Proposed article | Central question and scope |
+| # | Article | Central question and scope |
 | --- | --- | --- |
 | 1 | **[Training. Model, assistant, and agent](./Training.%20Model%2C%20assistant%2C%20and%20agent/Readme.md)** | What surrounds the model? Map learned parameters, inference, messages, the runtime that coordinates actions, tools, external state, and the user interface. Preview one request across these boundaries. |
 | 2 | **[Training. Training vs. Inference](./Training.%20Training%20vs.%20Inference/Readme.md)** | What changes when a model learns versus when it answers? Explain parameters, activations, a forward pass, loss, backpropagation, and an optimizer update. Contrast ordinary inference with weight updates. |
@@ -80,7 +82,7 @@ Use a decoder-only transformer as the teaching baseline. Label model-specific ar
 
 ### 2. Inside the transformer — 8 articles
 
-| # | Proposed article | Central question and scope |
+| # | Article | Central question and scope |
 | --- | --- | --- |
 | 7 | **[Internals. Tokens and tokenization](./Internals.%20Tokens%20and%20tokenization/Readme.md)** | How does text become token IDs? Cover byte-pair encoding (BPE), bytes and subwords, vocabulary, special tokens, and consequences for spelling, languages, context length, and token counts. |
 | 8 | **[Internals. The transformer forward pass](./Internals.%20The%20transformer%20forward%20pass/Readme.md)** | How do token IDs become scores for the next token? Trace embeddings, repeated transformer blocks, final normalization, and the output projection, then the decoding choice and the one-pass-per-token generation loop. Define vectors and matrix transformations before using them, and estimate what one pass costs. |
@@ -91,31 +93,33 @@ Use a decoder-only transformer as the teaching baseline. Label model-specific ar
 | 13 | **[Internals. Features and the linear representation hypothesis](./Internals.%20Features%20and%20the%20linear%20representation%20hypothesis/Readme.md)** | What might a direction in an activation space represent? Define features, neurons, directions, projections, and linear probes. Explain the hypothesis, its supporting evidence, and the limits of interpreting a successful probe. |
 | 14 | **[Internals. Superposition and mechanistic interpretability](./Internals.%20Superposition%20and%20mechanistic%20interpretability/Readme.md)** | How can representations contain more features than dimensions? Cover overlapping directions, interference, polysemantic neurons, and sparse autoencoders. Distinguish descriptive correlations from evidence obtained by interventions. |
 
-### 3. Inference and context — 5 articles
+### 3. Inference and context — 7 articles
 
-| # | Proposed article | Central question and scope |
+| # | Article | Central question and scope |
 | --- | --- | --- |
-| 15 | **[Inference. What happens when a model answers](./Inference.%20What%20happens%20when%20a%20model%20answers/Readme.md)** | What is inference, and how do the next four articles connect? Define inference for a language model as a token loop with fixed weights. Map four scopes: one token, one reply, many requests, and the application. Introduce inference engineering and its speed, cost, and reliability questions. |
-| 16 | **[Inference. From logits to text with decoding and sampling](./Inference.%20From%20logits%20to%20text%20with%20decoding%20and%20sampling/Readme.md)** | How is the next token selected? Explain logits, probabilities, greedy decoding, temperature, top-k, and top-p sampling with a tiny numerical example. Include stopping conditions and the limits of reproducibility. |
-| 17 | **[Inference. Prefill and KV cache](./Inference.%20Prefill%20and%20KV%20cache/Readme.md)** | What work happens before and during generation? Compare processing the prompt with generating subsequent tokens. Explain cached attention keys and values (KV), cache growth, time to first token, and per-token latency. |
-| 18 | **[Inference. Prompt caching across requests](./Inference.%20Prompt%20caching%20across%20requests/Readme.md)** | When can a later request reuse earlier computation? Explain shared prefixes, cache hits and misses, stable prompt layout, and provider-specific eligibility and retention. Compare prompt caching with caching a finished response. |
-| 19 | **[Inference. In-context learning, context windows, and memory](./Inference.%20In-context%20learning%2C%20context%20windows%2C%20and%20memory/Readme.md)** | How can behavior adapt without updating weights? Separate examples in the prompt, the active context window, saved conversation state, external memory, and retrieval-augmented generation (RAG). Explain where each kind of information lives. |
+| 15 | **[Inference. What happens when a model answers](./Inference.%20What%20happens%20when%20a%20model%20answers/Readme.md)** | How does a model turn a request into a reply? Follow the token loop with fixed weights. Explore how speed, cost, and reliability depend on the work done for one token, one reply, many requests, and the application as a whole. |
+| 16 | **[Inference. Decoding strategies and sampling](./Inference.%20Decoding%20strategies%20and%20sampling/Readme.md)** | How is the next token selected? Explain logits, probabilities, greedy decoding, temperature, top-k, and top-p sampling with a tiny numerical example. Include stopping conditions and the limits of reproducibility. |
+| 17 | **[Inference. Prefill](./Inference.%20Prefill/Readme.md)** | What happens before the first output token arrives? See how the model processes `The cat sat` in parallel, fills the cache, and scores possible next tokens such as `on`. Explore how reusing a prompt prefix can shorten the wait. |
+| 18 | **[Inference. Decoding](./Inference.%20Decoding/Readme.md)** | How does the reply continue after `on`? Trace how each chosen token becomes the next input. Count decode steps under different stopping rules, measure the gaps between tokens, and see how a server batches independent replies. |
+| 19 | **[Inference. KV cache](./Inference.%20KV%20cache/Readme.md)** | What can the model reuse as the reply grows? Follow one new token as it reads earlier keys and values. Calculate the memory cost per token and see how servers allocate cache space in blocks. |
+| 20 | **[Inference. Prefix cache](./Inference.%20Prefix%20cache/Readme.md)** | When can a later request reuse earlier computation? Explain shared prefixes, cache hits and misses, stable prompt layout, and provider-specific eligibility and retention. Compare prompt caching with caching a finished response. |
+| 21 | **[Inference. In-context learning, context windows, and memory](./Inference.%20In-context%20learning%2C%20context%20windows%2C%20and%20memory/Readme.md)** | How can behavior adapt without updating weights? Separate examples in the prompt, the active context window, saved conversation state, external memory, and retrieval-augmented generation (RAG). Explain where each kind of information lives. |
 
 ### 4. Agents — 6 articles
 
-| # | Proposed article | Central question and scope |
+| # | Article | Central question and scope |
 | --- | --- | --- |
-| 20 | **[Agents. Tool calls](./Agents.%20Tool%20calls/Readme.md)** | Who actually executes a requested action? Trace a tool definition, generated arguments, validation, runtime execution, a matching result, and the next model call. Place Model Context Protocol (MCP) at the integration boundary. |
-| 21 | **[Agents. Loop - act, observe, continue, stop](./Agents.%20Loop%20-%20act%2C%20observe%2C%20continue%2C%20stop/Readme.md)** | How does a sequence of model calls accomplish a task? Cover tool results, state transitions, retries, budgets, and stopping criteria. Compare fixed workflows with model-directed action selection. |
-| 22 | **[Agents. Thinking levels](./Agents.%20Thinking%20levels/Readme.md)** | What does a reasoning-effort control change? Cover reasoning tokens, adaptive compute, latency and cost, and provider-specific effort settings. Separate effort from model size, temperature, answer verbosity, and a guaranteed correctness level. |
-| 23 | **[Agents. Context engineering for long-running agents](./Agents.%20Context%20engineering%20for%20long-running%20agents/Readme.md)** | What should the next model call see? Cover instructions, tool descriptions, retrieved evidence, compaction, saved notes, and subagent handoffs. Trace the effects on information loss and reusable prompt prefixes. |
-| 24 | **[Agents. Reliability - evaluation and execution boundaries](./Agents.%20Reliability%20-%20evaluation%20and%20execution%20boundaries/Readme.md)** | How do you tell whether the whole system works? Separate model, tool, and orchestration failures. Cover outcome-based evaluations, traces, external verification, retry side effects, prompt injection, and enforced tool permissions. |
-| 25 | **[Agents. A complete agent request, explained at every level](./Agents.%20A%20complete%20agent%20request%2C%20explained%20at%20every%20level/Readme.md)** | Can you connect the whole stack? Follow a small coding task through context assembly, tokenization, transformer computation, sampling, a tool call, test feedback, another iteration, and a checked answer. Identify what training shaped and what changes during the run. |
+| 22 | **[Agents. Tool calls](./Agents.%20Tool%20calls/Readme.md)** | Who actually executes a requested action? Trace a tool definition, generated arguments, validation, runtime execution, a matching result, and the next model call. Place Model Context Protocol (MCP) at the integration boundary. |
+| 23 | **[Agents. Loop - act, observe, continue, stop](./Agents.%20Loop%20-%20act%2C%20observe%2C%20continue%2C%20stop/Readme.md)** | How does a sequence of model calls accomplish a task? Cover tool results, state transitions, retries, budgets, and stopping criteria. Compare fixed workflows with model-directed action selection. |
+| 24 | **[Agents. Thinking levels](./Agents.%20Thinking%20levels/Readme.md)** | What does a reasoning-effort control change? Cover reasoning tokens, adaptive compute, latency and cost, and provider-specific effort settings. Separate effort from model size, temperature, answer verbosity, and a guaranteed correctness level. |
+| 25 | **[Agents. Context engineering for long-running agents](./Agents.%20Context%20engineering%20for%20long-running%20agents/Readme.md)** | What should the next model call see? Cover instructions, tool descriptions, retrieved evidence, compaction, saved notes, and subagent handoffs. Trace the effects on information loss and reusable prompt prefixes. |
+| 26 | **[Agents. Reliability - evaluation and execution boundaries](./Agents.%20Reliability%20-%20evaluation%20and%20execution%20boundaries/Readme.md)** | How do you tell whether the whole system works? Separate model, tool, and orchestration failures. Cover outcome-based evaluations, traces, external verification, retry side effects, prompt injection, and enforced tool permissions. |
+| 27 | **[Agents. A complete agent request, explained at every level](./Agents.%20A%20complete%20agent%20request%2C%20explained%20at%20every%20level/Readme.md)** | Can you connect the whole stack? Follow a small coding task through context assembly, tokenization, transformer computation, sampling, a tool call, test feedback, another iteration, and a checked answer. Identify what training shaped and what changes during the run. |
 
 ### Reuse the existing cards
 
 - Read [Cosine Similarity](./Cosine%20similarity/Readme.md) alongside [Internals. Embeddings and position information](./Internals.%20Embeddings%20and%20position%20information/Readme.md) and [Internals. Features and the linear representation hypothesis](./Internals.%20Features%20and%20the%20linear%20representation%20hypothesis/Readme.md) for vector geometry.
-- Read [Markov table](./Markov%20table/Readme.md) alongside [Training. Pretraining](./Training.%20Pretraining/Readme.md) and [Inference. From logits to text with decoding and sampling](./Inference.%20From%20logits%20to%20text%20with%20decoding%20and%20sampling/Readme.md) for a small probability-based text generator.
+- Read [Markov table](./Markov%20table/Readme.md) alongside [Training. Pretraining](./Training.%20Pretraining/Readme.md) and [Inference. Decoding strategies and sampling](./Inference.%20Decoding%20strategies%20and%20sampling/Readme.md) for a small probability-based text generator.
 - Read [RAG pipeline](./RAG%20pipeline/Readme.md) alongside [Inference. In-context learning, context windows, and memory](./Inference.%20In-context%20learning%2C%20context%20windows%2C%20and%20memory/Readme.md) and [Agents. Context engineering for long-running agents](./Agents.%20Context%20engineering%20for%20long-running%20agents/Readme.md) for the retrieval details.
 - Read [Prompt-writing guidelines](./Prompt-writing%20guidelines/Readme.md) alongside [Agents. Context engineering for long-running agents](./Agents.%20Context%20engineering%20for%20long-running%20agents/Readme.md) for prompt construction.
 - Read [LLM Failure Modes](./LLM%20Failure%20Modes/Readme.md) alongside [Agents. Reliability - evaluation and execution boundaries](./Agents.%20Reliability%20-%20evaluation%20and%20execution%20boundaries/Readme.md) for model-level failure patterns.

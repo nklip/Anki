@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 900 750" role="img" aria-labelledby="title desc">
+  <title id="title">Five tokens can fit in two blocks</title>
+  <desc id="desc">With all twelve slots reserved, five are used and seven are idle. In groups of four, data for tokens one through four occupies block 1 and token five starts block 3. Block 2 is free for another request. The block table lists 1 then 3.</desc>
+  <!-- Shared type scale. All locations use the 900 by 750 drawing grid. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; }
+      .title { font-size: 37px; font-weight: 700; }
+      .heading { font-size: 27px; font-weight: 700; }
+      .token { font-size: 29px; font-weight: 700; }
+      .label { font-size: 23px; font-weight: 700; }
+      .copy { font-size: 23px; }
+      .note { font-size: 21px; }
+      .small { font-size: 20px; font-weight: 700; }
+      .number { font-size: 33px; font-weight: 700; }
+    </style>
+  </defs>
+  <!-- Reading order starts with the question or result above the diagram. -->
+  <g id="heading">
+    <rect width="900" height="750" fill="#ffffff"/>
+    <text x="36" y="56" class="title" fill="#17243a" text-anchor="start">Five tokens can fit in two blocks</text>
+    <text x="37" y="98" class="copy" fill="#465971" text-anchor="start">Compare two ways to use 12 slots. Each slot holds one token’s data.</text>
+  </g>
+  <!-- The top row reserves every slot for this one request. -->
+  <g id="all-reserved">
+    <text x="40" y="160" class="heading" fill="#17243a" text-anchor="start">Reserve all 12 slots for one request</text>
+    <rect x="40" y="188" width="59" height="69" rx="10" fill="#eaf2ff" stroke="#aec9ef" stroke-width="2"/>
+    <text x="69.5" y="231.5" class="heading" fill="#2255b4" text-anchor="middle">1</text>
+    <rect x="108.5" y="188" width="59" height="69" rx="10" fill="#eaf2ff" stroke="#aec9ef" stroke-width="2"/>
+    <text x="138" y="231.5" class="heading" fill="#2255b4" text-anchor="middle">2</text>
+    <rect x="177" y="188" width="59" height="69" rx="10" fill="#eaf2ff" stroke="#aec9ef" stroke-width="2"/>
+    <text x="206.5" y="231.5" class="heading" fill="#2255b4" text-anchor="middle">3</text>
+    <rect x="245.5" y="188" width="59" height="69" rx="10" fill="#eaf2ff" stroke="#aec9ef" stroke-width="2"/>
+    <text x="275" y="231.5" class="heading" fill="#2255b4" text-anchor="middle">4</text>
+    <rect x="314" y="188" width="59" height="69" rx="10" fill="#eaf2ff" stroke="#aec9ef" stroke-width="2"/>
+    <text x="343.5" y="231.5" class="heading" fill="#2255b4" text-anchor="middle">5</text>
+    <rect x="382.5" y="188" width="59" height="69" rx="10" fill="#edf1f5" stroke="#ccd6e3" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="412" y="230.5" class="copy" fill="#465971" text-anchor="middle">–</text>
+    <rect x="451" y="188" width="59" height="69" rx="10" fill="#edf1f5" stroke="#ccd6e3" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="480.5" y="230.5" class="copy" fill="#465971" text-anchor="middle">–</text>
+    <rect x="519.5" y="188" width="59" height="69" rx="10" fill="#edf1f5" stroke="#ccd6e3" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="549" y="230.5" class="copy" fill="#465971" text-anchor="middle">–</text>
+    <rect x="588" y="188" width="59" height="69" rx="10" fill="#edf1f5" stroke="#ccd6e3" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="617.5" y="230.5" class="copy" fill="#465971" text-anchor="middle">–</text>
+    <rect x="656.5" y="188" width="59" height="69" rx="10" fill="#edf1f5" stroke="#ccd6e3" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="686" y="230.5" class="copy" fill="#465971" text-anchor="middle">–</text>
+    <rect x="725" y="188" width="59" height="69" rx="10" fill="#edf1f5" stroke="#ccd6e3" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="754.5" y="230.5" class="copy" fill="#465971" text-anchor="middle">–</text>
+    <rect x="793.5" y="188" width="59" height="69" rx="10" fill="#edf1f5" stroke="#ccd6e3" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="823" y="230.5" class="copy" fill="#465971" text-anchor="middle">–</text>
+    <text x="40" y="304" class="label" fill="#2255b4" text-anchor="start">5 used</text>
+    <text x="385" y="304" class="label" fill="#465971" text-anchor="start">7 reserved but unused</text>
+    <line x1="40" y1="341" x2="858" y2="341" stroke="#ccd6e3" stroke-width="2"/>
+  </g>
+  <!-- The second block is free even though the request extends into the third block. -->
+  <g id="on-demand-blocks">
+    <text x="40" y="392" class="heading" fill="#17243a" text-anchor="start">Assign blocks of four as the request grows</text>
+    <text x="168" y="447" class="label" fill="#17243a" text-anchor="middle">Block 1</text>
+    <rect x="40" y="465" width="256" height="136" rx="10" fill="#f4f7fb" stroke="#ccd6e3" stroke-width="2"/>
+    <rect x="52" y="482" width="52" height="58" rx="10" fill="#eaf2ff" stroke="#96b8e7" stroke-width="2"/>
+    <text x="78" y="519" class="label" fill="#2255b4" text-anchor="middle">1</text>
+    <rect x="112" y="482" width="52" height="58" rx="10" fill="#eaf2ff" stroke="#96b8e7" stroke-width="2"/>
+    <text x="138" y="519" class="label" fill="#2255b4" text-anchor="middle">2</text>
+    <rect x="172" y="482" width="52" height="58" rx="10" fill="#eaf2ff" stroke="#96b8e7" stroke-width="2"/>
+    <text x="198" y="519" class="label" fill="#2255b4" text-anchor="middle">3</text>
+    <rect x="232" y="482" width="52" height="58" rx="10" fill="#eaf2ff" stroke="#96b8e7" stroke-width="2"/>
+    <text x="258" y="519" class="label" fill="#2255b4" text-anchor="middle">4</text>
+    <text x="168" y="578" class="small" fill="#465971" text-anchor="middle">4 used</text>
+    <text x="447" y="447" class="label" fill="#087363" text-anchor="middle">Block 2</text>
+    <rect x="319" y="465" width="256" height="136" rx="10" fill="#e2f6ee" stroke="#70bca8" stroke-width="2"/>
+    <rect x="331" y="482" width="52" height="58" rx="10" fill="#ffffff" stroke="#88c9b5" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="357" y="519" class="label" fill="#087363" text-anchor="middle">–</text>
+    <rect x="391" y="482" width="52" height="58" rx="10" fill="#ffffff" stroke="#88c9b5" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="417" y="519" class="label" fill="#087363" text-anchor="middle">–</text>
+    <rect x="451" y="482" width="52" height="58" rx="10" fill="#ffffff" stroke="#88c9b5" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="477" y="519" class="label" fill="#087363" text-anchor="middle">–</text>
+    <rect x="511" y="482" width="52" height="58" rx="10" fill="#ffffff" stroke="#88c9b5" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="537" y="519" class="label" fill="#087363" text-anchor="middle">–</text>
+    <text x="447" y="578" class="small" fill="#087363" text-anchor="middle">Free for others</text>
+    <text x="726" y="447" class="label" fill="#17243a" text-anchor="middle">Block 3</text>
+    <rect x="598" y="465" width="256" height="136" rx="10" fill="#f4f7fb" stroke="#ccd6e3" stroke-width="2"/>
+    <rect x="610" y="482" width="52" height="58" rx="10" fill="#eaf2ff" stroke="#96b8e7" stroke-width="2"/>
+    <text x="636" y="519" class="label" fill="#2255b4" text-anchor="middle">5</text>
+    <rect x="670" y="482" width="52" height="58" rx="10" fill="#edf1f5" stroke="#ccd6e3" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="696" y="519" class="label" fill="#465971" text-anchor="middle">–</text>
+    <rect x="730" y="482" width="52" height="58" rx="10" fill="#edf1f5" stroke="#ccd6e3" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="756" y="519" class="label" fill="#465971" text-anchor="middle">–</text>
+    <rect x="790" y="482" width="52" height="58" rx="10" fill="#edf1f5" stroke="#ccd6e3" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="816" y="519" class="label" fill="#465971" text-anchor="middle">–</text>
+    <text x="726" y="578" class="small" fill="#465971" text-anchor="middle">1 used, 3 spare</text>
+  </g>
+  <!-- The order for this reply follows the block table, independent of physical adjacency. -->
+  <g id="block-table">
+    <text x="40" y="670" class="label" fill="#17243a" text-anchor="start">Block table</text>
+    <text x="40" y="709" class="note" fill="#465971" text-anchor="start">Read in this order</text>
+    <rect x="302" y="643" width="209" height="72" rx="10" fill="#eaf2ff"/>
+    <text x="406.5" y="688" class="heading" fill="#2255b4" text-anchor="middle">Block 1</text>
+    <rect x="642" y="643" width="209" height="72" rx="10" fill="#eaf2ff"/>
+    <text x="746.5" y="688" class="heading" fill="#2255b4" text-anchor="middle">Block 3</text>
+    <!-- The shaft extends four units under the triangular head. -->
+    <path d="M511 679 H630" data-connector="true" fill="none" stroke="#2255b4" stroke-width="4"/>
+    <polygon points="626,669 642,679 626,689" fill="#2255b4"/>
+  </g>
+</svg>

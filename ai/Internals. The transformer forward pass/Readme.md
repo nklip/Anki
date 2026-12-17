@@ -134,7 +134,7 @@ A real model does this for every row: Llama 3 8B computes about 128,000 such sum
 
 ## 5. How does decoding choose the next token?
 
-The scores are ready, but the model has not picked anything. A **decoding rule** now chooses one token. In this article, *decoding* means choosing the next token, as in [Inference. From logits to text with decoding and sampling](../Inference.%20From%20logits%20to%20text%20with%20decoding%20and%20sampling/Readme.md). A tokenizer’s *decode* step, which turns IDs back into text, is a different operation.
+The scores are ready, but the model has not picked anything. A **decoding rule** now chooses one token. In this article, *decoding* means choosing the next token, as in [Inference. Decoding strategies and sampling](../Inference.%20Decoding%20strategies%20and%20sampling/Readme.md). A tokenizer’s *decode* step, which turns IDs back into text, is a different operation.
 
 To keep the arithmetic small, pretend the vocabulary has only the three tokens from section 4.
 
@@ -157,7 +157,7 @@ One forward pass gives one next token. To write “The cat sat on the,” the mo
 2. **Pass 2 and later, the decoding phase.** `sat` is appended. The next pass needs scores after “The cat sat,” but most of that work was already done. Attention at a new position needs two kinds of numbers from every earlier position, called **keys** and **values**. The **key–value (KV) cache** stores them, so pass 2 processes only the new token `sat`. The rule chooses `on`, and the loop continues.
 3. **Stop.** Generation ends when the rule chooses an end-of-sequence token or the reply reaches a length limit.
 
-Meta’s Llama 3 reference code has this same shape: one call with the prompt, then one call per new token, each reusing the cache. Without the cache, every pass would recompute all earlier positions, and a long reply would get slower with every word. [Inference. Prefill and KV cache](../Inference.%20Prefill%20and%20KV%20cache/Readme.md) follows the cache step by step.
+Meta’s Llama 3 reference code has this same shape: one call with the prompt, then one call per new token, each reusing the cache. Without the cache, every pass would recompute all earlier positions, and a long reply would get slower with every word. [Inference. KV cache](../Inference.%20KV%20cache/Readme.md) follows the cache step by step.
 
 ## Advanced: What one forward pass costs
 

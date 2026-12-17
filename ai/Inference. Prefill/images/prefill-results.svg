@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 900 750" role="img" aria-labelledby="title desc">
+  <title id="title">Prefill gives the model two results</title>
+  <desc id="desc">The three tokens “The”, “cat” and “sat” each have a key and a value saved in layer 1 and layer 2. The last position, “sat”, supplies scores for continuations such as “on”, “by” and “up”.</desc>
+  <!-- Shared type scale. All locations use the 900 by 750 drawing grid. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; }
+      .title { font-size: 37px; font-weight: 700; }
+      .heading { font-size: 27px; font-weight: 700; }
+      .token { font-size: 29px; font-weight: 700; }
+      .label { font-size: 23px; font-weight: 700; }
+      .copy { font-size: 23px; }
+      .note { font-size: 21px; }
+      .small { font-size: 20px; font-weight: 700; }
+      .number { font-size: 33px; font-weight: 700; }
+    </style>
+  </defs>
+  <!-- Reading order starts with the question or result above the diagram. -->
+  <g id="heading">
+    <rect width="900" height="750" fill="#ffffff"/>
+    <text x="36" y="56" class="title" fill="#17243a" text-anchor="start">Prefill gives the model two results</text>
+    <text x="37" y="98" class="copy" fill="#465971" text-anchor="start">Follow the three words through a model with two layers.</text>
+  </g>
+  <!-- These column centers also identify the positions in both cache rows. -->
+  <g id="prompt">
+    <text x="40" y="189" class="heading" fill="#17243a" text-anchor="start">Prompt</text>
+    <rect x="220" y="137" width="202" height="82" rx="10" fill="#f4f7fb" stroke="#ccd6e3" stroke-width="2"/>
+    <text x="321" y="188" class="token" fill="#17243a" text-anchor="middle">The</text>
+    <rect x="439" y="137" width="202" height="82" rx="10" fill="#f4f7fb" stroke="#ccd6e3" stroke-width="2"/>
+    <text x="540" y="188" class="token" fill="#17243a" text-anchor="middle">cat</text>
+    <rect x="658" y="137" width="202" height="82" rx="10" fill="#f4f7fb" stroke="#ccd6e3" stroke-width="2"/>
+    <text x="759" y="188" class="token" fill="#17243a" text-anchor="middle">sat</text>
+  </g>
+  <!-- Separate cells show that every layer keeps its own pairs of numbers. -->
+  <g id="per-layer-cache">
+    <circle cx="59" cy="274" r="19" fill="#2255b4"/>
+    <text x="59" y="282" class="label" fill="#ffffff" text-anchor="middle">1</text>
+    <text x="92" y="283" class="heading" fill="#17243a" text-anchor="start">Save a key and a value for every token</text>
+    <text x="40" y="362" class="label" fill="#465971" text-anchor="start">Layer 1</text>
+    <rect x="220" y="317" width="202" height="74" rx="12" fill="#eaf2ff" stroke="#abc8f4" stroke-width="2"/>
+    <line x1="306" y1="330" x2="306" y2="378" stroke="#abc8f4" stroke-width="2"/>
+    <text x="263" y="362" class="label" fill="#2255b4" text-anchor="middle">key</text>
+    <text x="364" y="362" class="label" fill="#2255b4" text-anchor="middle">value</text>
+    <rect x="439" y="317" width="202" height="74" rx="12" fill="#eaf2ff" stroke="#abc8f4" stroke-width="2"/>
+    <line x1="525" y1="330" x2="525" y2="378" stroke="#abc8f4" stroke-width="2"/>
+    <text x="482" y="362" class="label" fill="#2255b4" text-anchor="middle">key</text>
+    <text x="583" y="362" class="label" fill="#2255b4" text-anchor="middle">value</text>
+    <rect x="658" y="317" width="202" height="74" rx="12" fill="#eaf2ff" stroke="#abc8f4" stroke-width="2"/>
+    <line x1="744" y1="330" x2="744" y2="378" stroke="#abc8f4" stroke-width="2"/>
+    <text x="701" y="362" class="label" fill="#2255b4" text-anchor="middle">key</text>
+    <text x="802" y="362" class="label" fill="#2255b4" text-anchor="middle">value</text>
+    <text x="40" y="453" class="label" fill="#465971" text-anchor="start">Layer 2</text>
+    <rect x="220" y="408" width="202" height="74" rx="12" fill="#eaf2ff" stroke="#abc8f4" stroke-width="2"/>
+    <line x1="306" y1="421" x2="306" y2="469" stroke="#abc8f4" stroke-width="2"/>
+    <text x="263" y="453" class="label" fill="#2255b4" text-anchor="middle">key</text>
+    <text x="364" y="453" class="label" fill="#2255b4" text-anchor="middle">value</text>
+    <rect x="439" y="408" width="202" height="74" rx="12" fill="#eaf2ff" stroke="#abc8f4" stroke-width="2"/>
+    <line x1="525" y1="421" x2="525" y2="469" stroke="#abc8f4" stroke-width="2"/>
+    <text x="482" y="453" class="label" fill="#2255b4" text-anchor="middle">key</text>
+    <text x="583" y="453" class="label" fill="#2255b4" text-anchor="middle">value</text>
+    <rect x="658" y="408" width="202" height="74" rx="12" fill="#eaf2ff" stroke="#abc8f4" stroke-width="2"/>
+    <line x1="744" y1="421" x2="744" y2="469" stroke="#abc8f4" stroke-width="2"/>
+    <text x="701" y="453" class="label" fill="#2255b4" text-anchor="middle">key</text>
+    <text x="802" y="453" class="label" fill="#2255b4" text-anchor="middle">value</text>
+  </g>
+  <!-- The input to next-token scoring is the final state at the last position. -->
+  <g id="prediction">
+    <circle cx="59" cy="543" r="19" fill="#91500a"/>
+    <text x="59" y="551" class="label" fill="#ffffff" text-anchor="middle">2</text>
+    <text x="92" y="552" class="heading" fill="#17243a" text-anchor="start">Score what could come next</text>
+    <text x="41" y="602" class="small" fill="#465971" text-anchor="start">Last position</text>
+    <text x="320" y="602" class="small" fill="#465971" text-anchor="start">Possible next tokens</text>
+    <rect x="41" y="623" width="169" height="84" rx="10" fill="#eaf2ff"/>
+    <text x="125.5" y="675" class="token" fill="#2255b4" text-anchor="middle">sat</text>
+    <!-- The shaft extends four units under the triangular head. -->
+    <path d="M210 665 H308" data-connector="true" fill="none" stroke="#91500a" stroke-width="4"/>
+    <polygon points="304,655 320,665 304,675" fill="#91500a"/>
+    <rect x="320" y="623" width="540" height="84" rx="10" fill="#fff2d5"/>
+    <line x1="500" y1="637" x2="500" y2="693" stroke="#dfbc81" stroke-width="2"/>
+    <line x1="680" y1="637" x2="680" y2="693" stroke="#dfbc81" stroke-width="2"/>
+    <text x="410" y="675" class="token" fill="#91500a" text-anchor="middle">on</text>
+    <text x="590" y="675" class="token" fill="#91500a" text-anchor="middle">by</text>
+    <text x="770" y="675" class="token" fill="#91500a" text-anchor="middle">up</text>
+  </g>
+</svg>

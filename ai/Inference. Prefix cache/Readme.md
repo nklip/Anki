@@ -1,8 +1,8 @@
-# Inference. Prompt caching across requests
+# Inference. Prefix cache
 
 <sub>[Back to Artificial Intelligence](../Readme.md#content)</sub>
 
-**A prompt cache, also called a prefix cache, lets a model reuse work when a new prompt starts the same way as an earlier one.** The model still processes the new question and generates an answer for it.
+**A prefix cache, also called a prompt cache, lets a model reuse work when a new prompt starts the same way as an earlier one.** The model still processes the new question and generates an answer for it.
 
 Imagine a museum app that sends the same visitor guide with every question. One visitor asks, “When does the museum open?” Another asks, “Where are the lockers?” Follow the guide from the app to the model server to see what the second request can reuse. Then follow one visitor through three turns to see when earlier messages earn a cache discount.
 
@@ -27,7 +27,7 @@ Before it can answer, the model processes the input tokens. This stage is called
 
 ![where-this-fits.svg](images/where-this-fits.svg)
 
-The question about lockers still needs processing. Once the input is ready, the model writes the answer one token at a time. Follow one reply from its first token to its last in [Inference. Prefill and KV cache](../Inference.%20Prefill%20and%20KV%20cache/Readme.md).
+The question about lockers still needs processing. Once the input is ready, the model writes the answer one token at a time. Follow one reply from its first token to its last in [Inference. Decoding](../Inference.%20Decoding/Readme.md).
 
 ### Where does the prefix cache live?
 

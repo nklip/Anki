@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 900 750" role="img" aria-labelledby="title desc">
+  <title id="title">Three arrivals leave two gaps</title>
+  <desc id="desc">The first token “on” arrives at 500 milliseconds, “the” at 560 and “mat” at 620. The two gaps are 60 milliseconds each. At the same pace, a longer reply with thirteen visible tokens has twelve gaps and takes 720 milliseconds after the first token.</desc>
+  <!-- Shared type scale. All locations use the 900 by 750 drawing grid. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; }
+      .title { font-size: 36px; font-weight: 700; }
+      .heading { font-size: 27px; font-weight: 700; }
+      .token { font-size: 29px; font-weight: 700; }
+      .label { font-size: 23px; font-weight: 700; }
+      .copy { font-size: 23px; }
+      .note { font-size: 21px; }
+      .small { font-size: 20px; font-weight: 700; }
+      .number { font-size: 33px; font-weight: 700; }
+    </style>
+  </defs>
+  <!-- Start with the example above the first row. -->
+  <g id="heading">
+    <rect width="900" height="750" fill="#ffffff"/>
+    <text x="36" y="56" class="title" fill="#17243a" text-anchor="start">Three arrivals leave two gaps</text>
+    <text x="37" y="98" class="copy" fill="#465971" text-anchor="start">The app receives one token at a time. Times are in milliseconds (ms).</text>
+  </g>
+  <!-- Only the time between consecutive arrivals is drawn on this expanded scale. -->
+  <g id="arrivals">
+    <line x1="114" y1="276" x2="786" y2="276" stroke="#087363" stroke-width="5"/>
+    <circle cx="114" cy="276" r="11" fill="#087363"/>
+    <text x="114" y="170" class="token" fill="#91500a" text-anchor="middle">on</text>
+    <text x="114" y="216" class="label" fill="#17243a" text-anchor="middle">500 ms</text>
+    <circle cx="450" cy="276" r="11" fill="#087363"/>
+    <text x="450" y="170" class="token" fill="#91500a" text-anchor="middle">the</text>
+    <text x="450" y="216" class="label" fill="#17243a" text-anchor="middle">560 ms</text>
+    <circle cx="786" cy="276" r="11" fill="#087363"/>
+    <text x="786" y="170" class="token" fill="#91500a" text-anchor="middle">mat</text>
+    <text x="786" y="216" class="label" fill="#17243a" text-anchor="middle">620 ms</text>
+    <text x="282" y="257" class="label" fill="#087363" text-anchor="middle">60 ms</text>
+    <text x="618" y="257" class="label" fill="#087363" text-anchor="middle">60 ms</text>
+    <text x="282" y="323" class="label" fill="#17243a" text-anchor="middle">Process “on”</text>
+    <text x="618" y="323" class="label" fill="#17243a" text-anchor="middle">Process “the”</text>
+    <text x="282" y="357" class="note" fill="#465971" text-anchor="middle">Choose “the”</text>
+    <text x="618" y="357" class="note" fill="#465971" text-anchor="middle">Choose “mat”</text>
+  </g>
+  <!-- Each point is one arrival. Both rows have the same time scale and start at the first token. -->
+  <g id="longer-reply">
+    <rect x="36" y="405" width="828" height="309" rx="11" fill="#f4f7fb"/>
+    <text x="61" y="452" class="heading" fill="#17243a" text-anchor="start">What if the reply continues at the same pace?</text>
+    <text x="61" y="490" class="note" fill="#465971" text-anchor="start">Each dot is one token. Both rows start when “on” arrives.</text>
+    <text x="61" y="548" class="label" fill="#17243a" text-anchor="start">3 tokens</text>
+    <text x="235" y="548" class="copy" fill="#465971" text-anchor="start">2 gaps × 60 ms</text>
+    <text x="809" y="548" class="label" fill="#087363" text-anchor="end">120 ms after “on”</text>
+    <line x1="65" y1="588" x2="179" y2="588" stroke="#087363" stroke-width="5"/>
+    <circle cx="65" cy="588" r="8" fill="#087363"/>
+    <circle cx="122" cy="588" r="8" fill="#087363"/>
+    <circle cx="179" cy="588" r="8" fill="#087363"/>
+    <text x="61" y="644" class="label" fill="#17243a" text-anchor="start">13 tokens</text>
+    <text x="235" y="644" class="copy" fill="#465971" text-anchor="start">12 gaps × 60 ms</text>
+    <text x="809" y="644" class="label" fill="#087363" text-anchor="end">720 ms after “on”</text>
+    <line x1="65" y1="684" x2="749" y2="684" stroke="#087363" stroke-width="5"/>
+    <circle cx="65" cy="684" r="8" fill="#087363"/>
+    <circle cx="122" cy="684" r="8" fill="#087363"/>
+    <circle cx="179" cy="684" r="8" fill="#087363"/>
+    <circle cx="236" cy="684" r="8" fill="#087363"/>
+    <circle cx="293" cy="684" r="8" fill="#087363"/>
+    <circle cx="350" cy="684" r="8" fill="#087363"/>
+    <circle cx="407" cy="684" r="8" fill="#087363"/>
+    <circle cx="464" cy="684" r="8" fill="#087363"/>
+    <circle cx="521" cy="684" r="8" fill="#087363"/>
+    <circle cx="578" cy="684" r="8" fill="#087363"/>
+    <circle cx="635" cy="684" r="8" fill="#087363"/>
+    <circle cx="692" cy="684" r="8" fill="#087363"/>
+    <circle cx="749" cy="684" r="8" fill="#087363"/>
+  </g>
+</svg>

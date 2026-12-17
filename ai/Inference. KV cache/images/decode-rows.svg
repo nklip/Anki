@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 900 750" role="img" aria-labelledby="title desc">
+  <title id="title">One new input can use the whole past</title>
+  <desc id="desc">Prefill processes “The cat sat” and the first choice is “on”. Processing “on” reuses the first three entries, adds the fourth and leads to the choice “the”. Processing “the” reuses four entries, adds the fifth and leads to “mat”.</desc>
+  <!-- Shared type scale. All locations use the 900 by 750 drawing grid. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; }
+      .title { font-size: 37px; font-weight: 700; }
+      .heading { font-size: 27px; font-weight: 700; }
+      .token { font-size: 29px; font-weight: 700; }
+      .label { font-size: 23px; font-weight: 700; }
+      .copy { font-size: 23px; }
+      .note { font-size: 21px; }
+      .small { font-size: 20px; font-weight: 700; }
+      .number { font-size: 33px; font-weight: 700; }
+    </style>
+  </defs>
+  <!-- Reading order starts with the question or result above the diagram. -->
+  <g id="heading">
+    <rect width="900" height="750" fill="#ffffff"/>
+    <text x="36" y="56" class="title" fill="#17243a" text-anchor="start">One new input can use the whole past</text>
+    <text x="37" y="98" class="copy" fill="#465971" text-anchor="start">Read down the rows. Each box on the left stands for a key and value.</text>
+  </g>
+  <!-- Color and row labels distinguish work done now from saved data and output. -->
+  <g id="legend">
+    <circle cx="51" cy="154" r="10" fill="#2255b4"/>
+    <text x="75" y="162" class="label" fill="#2255b4" text-anchor="start">Reused</text>
+    <circle cx="271" cy="154" r="10" fill="#087363"/>
+    <text x="295" y="162" class="label" fill="#087363" text-anchor="start">Processed now</text>
+    <circle cx="669" cy="154" r="10" fill="#91500a"/>
+    <text x="693" y="162" class="label" fill="#91500a" text-anchor="start">Just chosen</text>
+  </g>
+  <!-- Each filled row includes the current input. The newly chosen token is outside the cache. -->
+  <g id="cache-by-pass">
+    <line x1="633" y1="192" x2="633" y2="622" stroke="#ccd6e3" stroke-width="2"/>
+    <text x="40" y="226" class="heading" fill="#17243a" text-anchor="start">Prefill the prompt</text>
+    <rect x="40" y="249" width="105" height="76" rx="10" fill="#e2f6ee"/>
+    <text x="92.5" y="297" class="token" fill="#087363" text-anchor="middle">The</text>
+    <rect x="156" y="249" width="105" height="76" rx="10" fill="#e2f6ee"/>
+    <text x="208.5" y="297" class="token" fill="#087363" text-anchor="middle">cat</text>
+    <rect x="272" y="249" width="105" height="76" rx="10" fill="#e2f6ee"/>
+    <text x="324.5" y="297" class="token" fill="#087363" text-anchor="middle">sat</text>
+    <rect x="677" y="249" width="178" height="76" rx="10" fill="#fff2d5"/>
+    <text x="766" y="297" class="token" fill="#91500a" text-anchor="middle">on</text>
+    <line x1="40" y1="338" x2="856" y2="338" stroke="#ccd6e3" stroke-width="1.5"/>
+    <text x="40" y="372" class="heading" fill="#17243a" text-anchor="start">Process “on”</text>
+    <rect x="40" y="395" width="105" height="76" rx="10" fill="#eaf2ff"/>
+    <text x="92.5" y="443" class="token" fill="#2255b4" text-anchor="middle">The</text>
+    <rect x="156" y="395" width="105" height="76" rx="10" fill="#eaf2ff"/>
+    <text x="208.5" y="443" class="token" fill="#2255b4" text-anchor="middle">cat</text>
+    <rect x="272" y="395" width="105" height="76" rx="10" fill="#eaf2ff"/>
+    <text x="324.5" y="443" class="token" fill="#2255b4" text-anchor="middle">sat</text>
+    <rect x="388" y="395" width="105" height="76" rx="10" fill="#e2f6ee"/>
+    <text x="440.5" y="443" class="token" fill="#087363" text-anchor="middle">on</text>
+    <rect x="677" y="395" width="178" height="76" rx="10" fill="#fff2d5"/>
+    <text x="766" y="443" class="token" fill="#91500a" text-anchor="middle">the</text>
+    <line x1="40" y1="484" x2="856" y2="484" stroke="#ccd6e3" stroke-width="1.5"/>
+    <text x="40" y="518" class="heading" fill="#17243a" text-anchor="start">Process “the”</text>
+    <rect x="40" y="541" width="105" height="76" rx="10" fill="#eaf2ff"/>
+    <text x="92.5" y="589" class="token" fill="#2255b4" text-anchor="middle">The</text>
+    <rect x="156" y="541" width="105" height="76" rx="10" fill="#eaf2ff"/>
+    <text x="208.5" y="589" class="token" fill="#2255b4" text-anchor="middle">cat</text>
+    <rect x="272" y="541" width="105" height="76" rx="10" fill="#eaf2ff"/>
+    <text x="324.5" y="589" class="token" fill="#2255b4" text-anchor="middle">sat</text>
+    <rect x="388" y="541" width="105" height="76" rx="10" fill="#eaf2ff"/>
+    <text x="440.5" y="589" class="token" fill="#2255b4" text-anchor="middle">on</text>
+    <rect x="504" y="541" width="105" height="76" rx="10" fill="#e2f6ee"/>
+    <text x="556.5" y="589" class="token" fill="#087363" text-anchor="middle">the</text>
+    <rect x="677" y="541" width="178" height="76" rx="10" fill="#fff2d5"/>
+    <text x="766" y="589" class="token" fill="#91500a" text-anchor="middle">mat</text>
+  </g>
+  <!-- The last row contrasts one new input with five positions read by attention. -->
+  <g id="cost-of-reading">
+    <rect x="39" y="650" width="819" height="70" rx="12" fill="#f4f7fb"/>
+    <text x="448" y="694" class="label" fill="#17243a" text-anchor="middle">On the last row, one new query can use all five positions.</text>
+  </g>
+</svg>

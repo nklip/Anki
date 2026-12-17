@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 900 750" role="img" aria-labelledby="title desc">
+  <title id="title">When will the cache need more space?</title>
+  <desc id="desc">One four-slot block is full with the entries for Birds, fly, south and in. Each takes 16 bytes. The model has chosen winter as the next word. Work out the new size and block count after processing that word.</desc>
+  <!-- Shared type scale. All locations use the 900 by 750 drawing grid. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; }
+      .title { font-size: 36px; font-weight: 700; }
+      .heading { font-size: 27px; font-weight: 700; }
+      .token { font-size: 29px; font-weight: 700; }
+      .label { font-size: 23px; font-weight: 700; }
+      .copy { font-size: 23px; }
+      .note { font-size: 21px; }
+      .small { font-size: 20px; font-weight: 700; }
+      .number { font-size: 33px; font-weight: 700; }
+    </style>
+  </defs>
+  <!-- Reading order starts with the question or result above the diagram. -->
+  <g id="heading">
+    <rect width="900" height="750" fill="#ffffff"/>
+    <text x="36" y="56" class="title" fill="#17243a" text-anchor="start">When will the cache need more space?</text>
+    <text x="37" y="98" class="copy" fill="#465971" text-anchor="start">Every word is one token. The model can attend to the whole past.</text>
+  </g>
+  <!-- Slots are positions in the cache before winter is used as input. -->
+  <g id="filled-block">
+    <text x="40" y="169" class="heading" fill="#17243a" text-anchor="start">Already processed</text>
+    <rect x="40" y="196" width="818" height="201" rx="12" fill="#f4f7fb" stroke="#ccd6e3" stroke-width="2"/>
+    <text x="61" y="239" class="label" fill="#465971" text-anchor="start">One block with four slots</text>
+    <rect x="60" y="261" width="185" height="72" rx="10" fill="#eaf2ff"/>
+    <text x="152.5" y="307" class="token" fill="#2255b4" text-anchor="middle">Birds</text>
+    <text x="152.5" y="373" class="label" fill="#465971" text-anchor="middle">16 bytes</text>
+    <rect x="256" y="261" width="185" height="72" rx="10" fill="#eaf2ff"/>
+    <text x="348.5" y="307" class="token" fill="#2255b4" text-anchor="middle">fly</text>
+    <text x="348.5" y="373" class="label" fill="#465971" text-anchor="middle">16 bytes</text>
+    <rect x="452" y="261" width="185" height="72" rx="10" fill="#eaf2ff"/>
+    <text x="544.5" y="307" class="token" fill="#2255b4" text-anchor="middle">south</text>
+    <text x="544.5" y="373" class="label" fill="#465971" text-anchor="middle">16 bytes</text>
+    <rect x="648" y="261" width="185" height="72" rx="10" fill="#eaf2ff"/>
+    <text x="740.5" y="307" class="token" fill="#2255b4" text-anchor="middle">in</text>
+    <text x="740.5" y="373" class="label" fill="#465971" text-anchor="middle">16 bytes</text>
+  </g>
+  <!-- The pending output is deliberately outside the filled cache block. -->
+  <g id="next-input">
+    <text x="40" y="465" class="heading" fill="#17243a" text-anchor="start">Just chosen</text>
+    <rect x="40" y="489" width="239" height="81" rx="10" fill="#fff2d5"/>
+    <text x="159.5" y="539.5" class="token" fill="#91500a" text-anchor="middle">winter</text>
+    <!-- The shaft extends four units under the triangular head. -->
+    <path d="M279 529.5 H383" data-connector="true" fill="none" stroke="#91500a" stroke-width="4"/>
+    <polygon points="379,519.5 395,529.5 379,539.5" fill="#91500a"/>
+    <rect x="395" y="489" width="463" height="81" rx="10" fill="#f4f7fb"/>
+    <text x="626.5" y="537.5" class="label" fill="#17243a" text-anchor="middle">Next input if the reply continues</text>
+  </g>
+  <!-- Leave both amounts unknown for the learner to calculate. -->
+  <g id="question">
+    <line x1="40" y1="609" x2="858" y2="609" stroke="#ccd6e3" stroke-width="2"/>
+    <text x="40" y="659" class="heading" fill="#17243a" text-anchor="start">After processing “winter”</text>
+    <text x="40" y="704" class="copy" fill="#465971" text-anchor="start">How many bytes of data? How many blocks?</text>
+  </g>
+</svg>

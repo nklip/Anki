@@ -129,7 +129,7 @@ Instructions, history, retrieved notes, and the growing reply all use space. The
 
 Real windows are far larger than this toy one. Current Claude models such as Claude Opus 5.5 and Claude Sonnet 5.5 have a 1-million-token window, and other Claude models have 200,000 tokens. The arithmetic is the same at any size, and a big window fills faster than you might expect once an agent starts reading files and running commands. In Claude Code, the `/context` command shows how the current session’s window is being used, broken down by category.
 
-Even if all 800 tokens of notes were cached, they would still count toward the 2,800 input tokens. Prompt caching changes what you pay for tokens, not whether they count. For how the model reuses work during a reply, see [Inference. Prefill and KV cache](../Inference.%20Prefill%20and%20KV%20cache/Readme.md). For reuse across calls, see [Inference. Prompt caching across requests](../Inference.%20Prompt%20caching%20across%20requests/Readme.md).
+Even if all 800 tokens of notes were cached, they would still count toward the 2,800 input tokens. Prompt caching changes what you pay for tokens, not whether they count. For how the model reuses work during a reply, see [Inference. KV cache](../Inference.%20KV%20cache/Readme.md). For reuse across calls, see [Inference. Prefix cache](../Inference.%20Prefix%20cache/Readme.md).
 
 What does running out look like? If the input alone exceeds a Claude model’s window, the Messages API rejects the request with HTTP 400 and the message “prompt is too long.” On Claude 4.5 models and later, the input can fit and the window can still fill up as the model writes. If that happens, the API returns the partial reply with `stop_reason` set to `model_context_window_exceeded`.
 

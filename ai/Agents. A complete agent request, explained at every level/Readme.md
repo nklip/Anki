@@ -199,7 +199,7 @@ Then a **decoding** rule chooses. In this sense, decoding means choosing the nex
 1. **Greedy decoding** always chooses the highest score, so it picks A every time.
 2. **Sampling** draws at random according to the probabilities. It picks A about two times in three, but it can also pick B or C.
 
-Why does this matter for an agent? Sampling is why the same request can lead to a different first action on a second try. And the 66.5% describes only the chance of drawing A on this step. It is not a 66.5% chance that the code is right. To find out whether a repair works, the agent needs evidence from the file and the tests. [Inference. From logits to text with decoding and sampling](../Inference.%20From%20logits%20to%20text%20with%20decoding%20and%20sampling/Readme.md) shows how settings such as temperature change these odds.
+Why does this matter for an agent? Sampling is why the same request can lead to a different first action on a second try. And the 66.5% describes only the chance of drawing A on this step. It is not a 66.5% chance that the code is right. To find out whether a repair works, the agent needs evidence from the file and the tests. [Inference. Decoding strategies and sampling](../Inference.%20Decoding%20strategies%20and%20sampling/Readme.md) shows how settings such as temperature change these odds.
 
 ## 7. What can the model reuse as it writes?
 
@@ -213,7 +213,7 @@ When computing attention, each block produces **keys** (numbers used to decide h
 2. **Select R.** R is now part of the generated sequence. The cache still holds entries for P and Q only.
 3. **Process R.** On the next pass the model reuses the entries for P and Q, computes R’s keys and values, and adds them to the cache. The new scores can now be used to select S.
 
-The cache costs memory. Llama 3 8B stores 128 KiB of keys and values per token at 16-bit precision, so a full 8,192-token context needs about 1 GiB. [Inference. Prefill and KV cache](../Inference.%20Prefill%20and%20KV%20cache/Readme.md) shows where such numbers come from.
+The cache costs memory. Llama 3 8B stores 128 KiB of keys and values per token at 16-bit precision, so a full 8,192-token context needs about 1 GiB. [Inference. KV cache](../Inference.%20KV%20cache/Readme.md#4-how-much-memory-does-each-token-add) shows where such numbers come from.
 
 Repeating select-and-process produces a complete tool request with the name `run_tests` and the path `marbles.py`. So far the model has only written a request. The test tool still has to run.
 
@@ -288,7 +288,7 @@ Once you can see all three levels, you can predict what a change will do. Each s
 Two rows are worth a closer look, because people often confuse them.
 
 1. **Reasoning effort** changes behavior. In the Claude API, the `effort` setting takes values such as `low`, `medium`, `high`, `xhigh`, and `max`. It is a signal, not a strict token budget. Higher effort lets the model spend more tokens reasoning about the test failures before it proposes an edit. Lower effort tends to produce fewer, combined tool calls and shorter messages. [Agents. Thinking levels](../Agents.%20Thinking%20levels/Readme.md) covers it in depth.
-2. **Prompt caching** does not change behavior. Each loop step resends the tools, the instructions, and all earlier messages, and then adds something new at the end. Prompt caching reuses the work for that identical beginning across requests. In the Claude API, a cached prefix lives for 5 minutes by default, and reading it typically costs a tenth of the normal input price or less. The reply is identical to the one you would get without caching. The model still processes the new test results. [Inference. Prompt caching across requests](../Inference.%20Prompt%20caching%20across%20requests/Readme.md) explains how the match works.
+2. **Prompt caching** does not change behavior. Each loop step resends the tools, the instructions, and all earlier messages, and then adds something new at the end. Prompt caching reuses the work for that identical beginning across requests. In the Claude API, a cached prefix lives for 5 minutes by default, and reading it typically costs a tenth of the normal input price or less. The reply is identical to the one you would get without caching. The model still processes the new test results. [Inference. Prefix cache](../Inference.%20Prefix%20cache/Readme.md) explains how the match works.
 
 Note the difference from the KV cache in [§7](#7-what-can-the-model-reuse-as-it-writes). The KV cache saves work *within* one call, token by token. Prompt caching saves work *between* calls that start the same way.
 

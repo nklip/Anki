@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1275" viewBox="0 0 1200 1020" role="img" aria-labelledby="title desc">
-<title id="title">Inference. Prompt caching across requests in the request lifecycle</title>
-<desc id="desc">Inference. Prompt caching across requests. The map labels the “Check prefix cache” stage with “THIS ARTICLE”. Follow the request from context assembly through optional prefix reuse and model execution to token selection. A chosen token can end the reply or return to the model for the next prediction. The example shows how two requests with the same opening can share work.</desc>
+<title id="title">Inference. Decoding strategies and sampling in the request lifecycle</title>
+<desc id="desc">Inference. Decoding strategies and sampling. The map labels the “Select a token” stage with “THIS ARTICLE”. Follow the request from context assembly through optional prefix reuse and model execution to token selection. A chosen token can end the reply or return to the model for the next prediction. The example shows how the same model scores can give different choices under greedy decoding and sampling.</desc>
 <!-- Shared typography; all teaching content remains editable SVG text. -->
 <defs><style>text { font-family: Arial, Helvetica, sans-serif; }</style></defs>
 <rect width="1200" height="1020" fill="#ffffff"/>
@@ -18,10 +18,7 @@
 </g>
 <!-- Prefix reuse. -->
 <g id="prefix-reuse">
-<!-- The tab touches the top of the stage covered by this article. -->
-<rect x="334" y="100" width="142" height="30" rx="5" fill="#1e40af"/>
-<text x="405" y="121" font-size="16" font-weight="700" text-anchor="middle" fill="#ffffff">THIS ARTICLE</text>
-<rect x="320" y="130" width="250" height="160" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="3" data-focus="true"/>
+<rect x="320" y="130" width="250" height="160" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
 <text x="340" y="166" font-size="23" font-weight="700" text-anchor="start" fill="#172033">Check prefix cache</text>
 <text x="340" y="200" font-size="18" font-weight="400" text-anchor="start" fill="#172033">Optional reuse across calls</text>
 <text x="340" y="230" font-size="18" font-weight="400" text-anchor="start" fill="#172033">Match: reuse prefix work</text>
@@ -42,7 +39,10 @@
 </g>
 <!-- Token selection. -->
 <g id="token-selection">
-<rect x="950" y="130" width="220" height="170" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+<!-- The tab touches the top of the stage covered by this article. -->
+<rect x="964" y="100" width="142" height="30" rx="5" fill="#1e40af"/>
+<text x="1035" y="121" font-size="16" font-weight="700" text-anchor="middle" fill="#ffffff">THIS ARTICLE</text>
+<rect x="950" y="130" width="220" height="170" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="3" data-focus="true"/>
 <text x="970" y="166" font-size="23" font-weight="700" text-anchor="start" fill="#172033">Select a token</text>
 <text x="970" y="200" font-size="18" font-weight="400" text-anchor="start" fill="#172033">Read model scores</text>
 <text x="970" y="230" font-size="18" font-weight="400" text-anchor="start" fill="#172033">Greedy choice or</text>
@@ -95,28 +95,28 @@
 <text x="50" y="648" font-size="20" font-weight="400" text-anchor="start" fill="#172033">Saved notes add information to the input. Caches reuse computation; they do not expand that window.</text>
 </g>
 </g>
-<text x="30" y="721" font-size="26" font-weight="700" text-anchor="start" fill="#172033">A later request can reuse an available matching prefix</text>
+<text x="30" y="721" font-size="26" font-weight="700" text-anchor="start" fill="#172033">Scores become one chosen token</text>
 <!-- Topic worked example. -->
 <g id="topic-worked-example">
 <rect x="30" y="766" width="340" height="178" rx="12" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5" />
-<text x="50" y="802" font-size="24" font-weight="700" text-anchor="start" fill="#172033">Earlier request</text>
-<text x="50" y="839" font-size="21" font-weight="400" text-anchor="start" fill="#172033">Stable prefix + query A</text>
-<text x="50" y="871" font-size="21" font-weight="400" text-anchor="start" fill="#172033">Compute prefix state.</text>
-<text x="50" y="903" font-size="21" font-weight="400" text-anchor="start" fill="#172033">Keep eligible cache state.</text>
+<text x="50" y="802" font-size="24" font-weight="700" text-anchor="start" fill="#172033">Model scores</text>
+<text x="50" y="839" font-size="21" font-weight="400" text-anchor="start" fill="#172033">cat: 2   dog: 1   fox: 0</text>
+<text x="50" y="871" font-size="21" font-weight="400" text-anchor="start" fill="#172033">Softmax turns scores</text>
+<text x="50" y="903" font-size="21" font-weight="400" text-anchor="start" fill="#172033">into probabilities.</text>
 <rect x="430" y="766" width="340" height="178" rx="12" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5" />
-<text x="450" y="802" font-size="24" font-weight="700" text-anchor="start" fill="#172033">Later request</text>
-<text x="450" y="839" font-size="21" font-weight="400" text-anchor="start" fill="#172033">Same prefix + query B</text>
-<text x="450" y="871" font-size="21" font-weight="400" text-anchor="start" fill="#172033">Find a usable match.</text>
-<text x="450" y="903" font-size="21" font-weight="400" text-anchor="start" fill="#172033">Reuse prefix computation.</text>
+<text x="450" y="802" font-size="24" font-weight="700" text-anchor="start" fill="#172033">Decoding strategy</text>
+<text x="450" y="839" font-size="21" font-weight="400" text-anchor="start" fill="#172033">Greedy picks cat.</text>
+<text x="450" y="871" font-size="21" font-weight="400" text-anchor="start" fill="#172033">Sampling may pick dog.</text>
+<text x="450" y="903" font-size="21" font-weight="400" text-anchor="start" fill="#172033">Choice is not a fact check.</text>
 <rect x="830" y="766" width="340" height="178" rx="12" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5" />
-<text x="850" y="802" font-size="24" font-weight="700" text-anchor="start" fill="#172033">Fresh work</text>
-<text x="850" y="839" font-size="21" font-weight="400" text-anchor="start" fill="#172033">Process the new suffix.</text>
-<text x="850" y="871" font-size="21" font-weight="400" text-anchor="start" fill="#172033">Generate a new answer.</text>
-<text x="850" y="903" font-size="21" font-weight="400" text-anchor="start" fill="#172033">No cached answer needed.</text>
+<text x="850" y="802" font-size="24" font-weight="700" text-anchor="start" fill="#172033">Next step</text>
+<text x="850" y="839" font-size="21" font-weight="400" text-anchor="start" fill="#172033">Feed that token back</text>
+<text x="850" y="871" font-size="21" font-weight="400" text-anchor="start" fill="#172033">unless a stop condition</text>
+<text x="850" y="903" font-size="21" font-weight="400" text-anchor="start" fill="#172033">ends the reply.</text>
 <path data-connector="true" d="M 370,850 L 419,850" fill="none" stroke="#64748b" stroke-width="2.5"/>
 <polygon points="430,850 418,856 418,844" fill="#64748b"/>
 <path data-connector="true" d="M 770,850 L 819,850" fill="none" stroke="#64748b" stroke-width="2.5"/>
 <polygon points="830,850 818,856 818,844" fill="#64748b"/>
-<text x="30" y="987" font-size="20" font-weight="400" text-anchor="start" fill="#172033">Matching, eligibility, routing and retention depend on the serving system. A miss remains valid input.</text>
+<text x="30" y="987" font-size="20" font-weight="400" text-anchor="start" fill="#172033">Different decoding strategies can produce different continuations from the same scores.</text>
 </g>
 </svg>

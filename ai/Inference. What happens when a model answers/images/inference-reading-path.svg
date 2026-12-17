@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1090.909091" viewBox="0 0 1100 800" role="img" aria-labelledby="title desc">
 <title id="title">Four articles, four scopes: zoom out from one token</title>
-<desc id="desc">Read the four rows from top to bottom. For one token, “Inference. From logits to text with decoding and sampling” asks how a rule chooses a token and when generation stops. For one reply, “Inference. Prefill and KV cache” asks what work determines the first wait and the later gaps. For many requests, “Inference. Prompt caching across requests” asks how much work a shared beginning can save. At the application level, “Inference. In-context learning, context windows, and memory” asks what fits in a call and what the application must save and retrieve. Other inference engineering topics include hardware, model efficiency, and scaling across servers.</desc>
+<desc id="desc">Read the four rows from top to bottom. For one token, “Inference. Decoding strategies and sampling” asks how a rule chooses a token and when generation stops. For one reply, “Inference. Prefill” asks what work determines the first wait and the later gaps. For many requests, “Inference. Prefix cache” asks how much work a shared beginning can save. At the application level, “Inference. In-context learning, context windows, and memory” asks what fits in a call and what the application must save and retrieve. Other inference engineering topics include hardware, model efficiency, and scaling across servers.</desc>
 <!-- Shared native text and typography. Shafts end inside separate arrowhead bases. -->
 <defs><style>text { font-family: Arial, Helvetica, sans-serif; }</style></defs>
 <rect width="1100" height="800" fill="#ffffff"/>
@@ -20,8 +20,8 @@
 <line x1="380" y1="148" x2="380" y2="228" stroke="#cbd5e1" stroke-width="1.5"/>
 <line x1="725" y1="148" x2="725" y2="228" stroke="#cbd5e1" stroke-width="1.5"/>
 <text x="50" y="168" font-size="23" font-weight="700" text-anchor="start" fill="#172033">One token</text>
-<text x="50" y="198" font-size="18" font-weight="400" text-anchor="start" fill="#64748b">Inference. From logits to text</text>
-<text x="50" y="222" font-size="18" font-weight="400" text-anchor="start" fill="#64748b">with decoding and sampling</text>
+<text x="50" y="198" font-size="18" font-weight="400" text-anchor="start" fill="#64748b">Inference. Decoding strategies</text>
+<text x="50" y="222" font-size="18" font-weight="400" text-anchor="start" fill="#64748b">and sampling</text>
 <text x="400" y="182" font-size="18" font-weight="400" text-anchor="start" fill="#172033">Scores for the next token</text>
 <text x="400" y="208" font-size="18" font-weight="400" text-anchor="start" fill="#172033">become one chosen token.</text>
 <text x="745" y="182" font-size="18" font-weight="400" text-anchor="start" fill="#172033">Which settings fit the task?</text>
@@ -34,7 +34,7 @@
 <line x1="380" y1="294" x2="380" y2="374" stroke="#cbd5e1" stroke-width="1.5"/>
 <line x1="725" y1="294" x2="725" y2="374" stroke="#cbd5e1" stroke-width="1.5"/>
 <text x="50" y="314" font-size="23" font-weight="700" text-anchor="start" fill="#172033">One reply</text>
-<text x="50" y="344" font-size="18" font-weight="400" text-anchor="start" fill="#64748b">Inference. Prefill and KV cache</text>
+<text x="50" y="344" font-size="18" font-weight="400" text-anchor="start" fill="#64748b">Inference. Prefill</text>
 <text x="400" y="328" font-size="18" font-weight="400" text-anchor="start" fill="#172033">The model reads the prompt once,</text>
 <text x="400" y="354" font-size="18" font-weight="400" text-anchor="start" fill="#172033">then runs once per new token.</text>
 <text x="745" y="328" font-size="18" font-weight="400" text-anchor="start" fill="#172033">How long until the first token?</text>
@@ -47,8 +47,7 @@
 <line x1="380" y1="440" x2="380" y2="520" stroke="#cbd5e1" stroke-width="1.5"/>
 <line x1="725" y1="440" x2="725" y2="520" stroke="#cbd5e1" stroke-width="1.5"/>
 <text x="50" y="460" font-size="23" font-weight="700" text-anchor="start" fill="#172033">Many requests</text>
-<text x="50" y="490" font-size="18" font-weight="400" text-anchor="start" fill="#64748b">Inference. Prompt caching</text>
-<text x="50" y="514" font-size="18" font-weight="400" text-anchor="start" fill="#64748b">across requests</text>
+<text x="50" y="490" font-size="18" font-weight="400" text-anchor="start" fill="#64748b">Inference. Prefix cache</text>
 <text x="400" y="474" font-size="18" font-weight="400" text-anchor="start" fill="#172033">A later request reuses work for an</text>
 <text x="400" y="500" font-size="18" font-weight="400" text-anchor="start" fill="#172033">unchanged start of the prompt.</text>
 <text x="745" y="474" font-size="18" font-weight="400" text-anchor="start" fill="#172033">How much of the input is reused?</text>

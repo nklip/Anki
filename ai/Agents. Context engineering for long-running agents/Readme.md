@@ -107,7 +107,7 @@ Separate contexts are the point and the cost. In Anthropic’s research system, 
 
 A **prefix** is the beginning of an input. With **prompt caching**, the service can reuse work it already did to process an eligible, exactly matching prefix. In the diagram, the instructions and tool descriptions stay the same across calls. Putting changing information, such as progress and file excerpts, after them allows the beginning to match even after the task moves on.
 
-A change near the beginning, even a rewording with the same meaning, breaks the match from the first difference onward. [Inference. Prompt caching across requests](../Inference.%20Prompt%20caching%20across%20requests/Readme.md) shows how much of the original prefix can still be reused. If the shop changes its instructions, send the new instructions. Cached input still occupies space in the window, and a cache hit cannot supply a missing weekend rule or tell the agent whether a file has changed.
+A change near the beginning, even a rewording with the same meaning, breaks the match from the first difference onward. [Inference. Prefix cache](../Inference.%20Prefix%20cache/Readme.md) shows how much of the original prefix can still be reused. If the shop changes its instructions, send the new instructions. Cached input still occupies space in the window, and a cache hit cannot supply a missing weekend rule or tell the agent whether a file has changed.
 
 ## Check your understanding
 

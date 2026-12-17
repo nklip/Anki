@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 900 750" role="img" aria-labelledby="title desc">
+  <title id="title">Choosing a token comes before saving it</title>
+  <desc id="desc">The example scores are 2.4 for on, 0.8 for by and 0.2 for up. Choosing on leaves three entries in the key–value cache. Processing on adds a fourth entry and allows the next choice, the.</desc>
+  <!-- Shared type scale. All locations use the 900 by 750 drawing grid. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; }
+      .title { font-size: 36px; font-weight: 700; }
+      .heading { font-size: 27px; font-weight: 700; }
+      .token { font-size: 29px; font-weight: 700; }
+      .label { font-size: 23px; font-weight: 700; }
+      .copy { font-size: 23px; }
+      .note { font-size: 21px; }
+      .small { font-size: 20px; font-weight: 700; }
+      .number { font-size: 33px; font-weight: 700; }
+    </style>
+  </defs>
+  <!-- Reading order starts with the question or result above the diagram. -->
+  <g id="heading">
+    <rect width="900" height="750" fill="#ffffff"/>
+    <text x="36" y="56" class="title" fill="#17243a" text-anchor="start">Choosing a token comes before saving it</text>
+    <text x="37" y="98" class="copy" fill="#465971" text-anchor="start">The model has read “The cat sat.” Here the highest score wins.</text>
+  </g>
+  <!-- Each bar uses 220 drawing units per score point. -->
+  <g id="next-token-scores">
+    <text x="40" y="163" class="label" fill="#465971" text-anchor="start">Token</text>
+    <text x="167" y="163" class="label" fill="#465971" text-anchor="start">Example score after “sat”</text>
+    <line x1="40" y1="182" x2="859" y2="182" stroke="#ccd6e3" stroke-width="2"/>
+    <text x="42" y="238" class="token" fill="#91500a" text-anchor="start">on</text>
+    <rect x="167" y="205" width="560" height="46" rx="7" fill="#f4f7fb"/>
+    <rect x="167" y="205" width="528" height="46" rx="7" fill="#e9a735"/>
+    <text x="755" y="238" class="token" fill="#91500a" text-anchor="start">2.4</text>
+    <text x="42" y="302" class="token" fill="#17243a" text-anchor="start">by</text>
+    <rect x="167" y="269" width="560" height="46" rx="7" fill="#f4f7fb"/>
+    <rect x="167" y="269" width="176" height="46" rx="7" fill="#afc7ea"/>
+    <text x="755" y="302" class="token" fill="#17243a" text-anchor="start">0.8</text>
+    <text x="42" y="366" class="token" fill="#17243a" text-anchor="start">up</text>
+    <rect x="167" y="333" width="560" height="46" rx="7" fill="#f4f7fb"/>
+    <rect x="167" y="333" width="44" height="46" rx="7" fill="#afc7ea"/>
+    <text x="755" y="366" class="token" fill="#17243a" text-anchor="start">0.2</text>
+  </g>
+  <!-- The highlighted output only enters the cache in the row below it. -->
+  <g id="choice-versus-input">
+    <line x1="40" y1="410" x2="859" y2="410" stroke="#ccd6e3" stroke-width="2"/>
+    <text x="40" y="463" class="heading" fill="#17243a" text-anchor="start">Cache after each choice</text>
+    <text x="774" y="463" class="label" fill="#91500a" text-anchor="middle">Chosen</text>
+    <rect x="40" y="492" width="135" height="67" rx="10" fill="#eaf2ff"/>
+    <text x="107.5" y="535.5" class="token" fill="#2255b4" text-anchor="middle">The</text>
+    <rect x="40" y="585" width="135" height="67" rx="10" fill="#eaf2ff"/>
+    <text x="107.5" y="628.5" class="token" fill="#2255b4" text-anchor="middle">The</text>
+    <rect x="188" y="492" width="135" height="67" rx="10" fill="#eaf2ff"/>
+    <text x="255.5" y="535.5" class="token" fill="#2255b4" text-anchor="middle">cat</text>
+    <rect x="188" y="585" width="135" height="67" rx="10" fill="#eaf2ff"/>
+    <text x="255.5" y="628.5" class="token" fill="#2255b4" text-anchor="middle">cat</text>
+    <rect x="336" y="492" width="135" height="67" rx="10" fill="#eaf2ff"/>
+    <text x="403.5" y="535.5" class="token" fill="#2255b4" text-anchor="middle">sat</text>
+    <rect x="336" y="585" width="135" height="67" rx="10" fill="#eaf2ff"/>
+    <text x="403.5" y="628.5" class="token" fill="#2255b4" text-anchor="middle">sat</text>
+    <rect x="484" y="585" width="135" height="67" rx="10" fill="#e2f6ee"/>
+    <text x="551.5" y="628.5" class="token" fill="#087363" text-anchor="middle">on</text>
+    <rect x="484" y="492" width="135" height="67" rx="10" fill="#ffffff" stroke="#ccd6e3" stroke-width="2" stroke-dasharray="7 6"/>
+    <text x="551.5" y="532.5" class="note" fill="#465971" text-anchor="middle">empty</text>
+    <line x1="660" y1="484" x2="660" y2="661" stroke="#ccd6e3" stroke-width="2"/>
+    <rect x="696" y="492" width="156" height="67" rx="10" fill="#fff2d5"/>
+    <text x="774" y="535.5" class="token" fill="#91500a" text-anchor="middle">on</text>
+    <rect x="696" y="585" width="156" height="67" rx="10" fill="#fff2d5"/>
+    <text x="774" y="628.5" class="token" fill="#91500a" text-anchor="middle">the</text>
+    <text x="41" y="707" class="label" fill="#087363" text-anchor="start">Processing “on” adds its key and value at each layer.</text>
+  </g>
+</svg>

@@ -21,7 +21,7 @@ Follow the top row of the map from **Text** through **Tokenizer** to **Embedding
 
 ![where-this-fits.svg](images/where-this-fits.svg)
 
-The model then computes scores for possible next tokens. The generation software uses the scores to choose an ID and appends it to the sequence so the model can predict the next one. To display the reply, the tokenizer’s **decoder** turns the generated IDs back into text. This decoder only converts IDs to text. It is a different idea from a *decoding strategy*, which chooses the next token from the scores and is covered in [Inference. From logits to text with decoding and sampling](../Inference.%20From%20logits%20to%20text%20with%20decoding%20and%20sampling/Readme.md). For how the model computes those scores, see [Internals. The transformer forward pass](../Internals.%20The%20transformer%20forward%20pass/Readme.md).
+The model then computes scores for possible next tokens. The generation software uses the scores to choose an ID and appends it to the sequence so the model can predict the next one. To display the reply, the tokenizer’s **decoder** turns the generated IDs back into text. This decoder only converts IDs to text. It is a different idea from a *decoding strategy*, which chooses the next token from the scores and is covered in [Inference. Decoding strategies and sampling](../Inference.%20Decoding%20strategies%20and%20sampling/Readme.md). For how the model computes those scores, see [Internals. The transformer forward pass](../Internals.%20The%20transformer%20forward%20pass/Readme.md).
 
 ## 2. How pieces become IDs and turn back into text
 

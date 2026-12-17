@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 900 750" role="img" aria-labelledby="title desc">
+  <title id="title">Three words, two ways to stop</title>
+  <desc id="desc">Prefill processes “The cat sat” and the app chooses “on”. The first two decode steps process “on” and “the” to choose “the” and “mat”. A limit of three new tokens stops here. If the next choice is an end marker, a third decode step must process “mat” to choose it. Both replies display “on the mat”.</desc>
+  <!-- Shared type scale. All locations use the 900 by 750 drawing grid. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; }
+      .title { font-size: 36px; font-weight: 700; }
+      .heading { font-size: 27px; font-weight: 700; }
+      .token { font-size: 29px; font-weight: 700; }
+      .label { font-size: 23px; font-weight: 700; }
+      .copy { font-size: 23px; }
+      .note { font-size: 21px; }
+      .small { font-size: 20px; font-weight: 700; }
+      .number { font-size: 33px; font-weight: 700; }
+    </style>
+  </defs>
+  <!-- Start with the example above the first row. -->
+  <g id="heading">
+    <rect width="900" height="750" fill="#ffffff"/>
+    <text x="36" y="56" class="title" fill="#17243a" text-anchor="start">Three words, two ways to stop</text>
+    <text x="37" y="98" class="copy" fill="#465971" text-anchor="start">Read down to “mat”. Does the model need to process it?</text>
+  </g>
+  <!-- Rightmost counts are cumulative and include the first choice from prefill. -->
+  <g id="headings">
+    <text x="40" y="152" class="label" fill="#465971" text-anchor="start">Model run</text>
+    <text x="354" y="152" class="label" fill="#465971" text-anchor="middle">Input</text>
+    <text x="595" y="152" class="label" fill="#465971" text-anchor="middle">Choice</text>
+    <text x="777" y="152" class="label" fill="#465971" text-anchor="middle">New tokens</text>
+  </g>
+  <!-- One row ends with one choice. The next row uses that choice as input. -->
+  <g id="pass-0">
+    <text x="40" y="225" class="label" fill="#2255b4" text-anchor="start">Prefill</text>
+    <rect x="239" y="182" width="230" height="64" rx="10" fill="#eaf2ff"/>
+    <text x="354" y="222" class="label" fill="#2255b4" text-anchor="middle">The cat sat</text>
+    <path data-connector="true" d="M 469 214 H 516" fill="none" stroke="#465971" stroke-width="3.5"/>
+    <polygon points="513,205 528,214 513,223" fill="#465971"/>
+    <rect x="528" y="182" width="134" height="64" rx="10" fill="#fff2d5"/>
+    <text x="595" y="224" class="token" fill="#91500a" text-anchor="middle">on</text>
+    <text x="777" y="224" class="label" fill="#17243a" text-anchor="middle">1</text>
+  </g>
+  <!-- One row ends with one choice. The next row uses that choice as input. -->
+  <g id="pass-1">
+    <text x="40" y="309" class="label" fill="#087363" text-anchor="start">Decode step 1</text>
+    <rect x="239" y="266" width="230" height="64" rx="10" fill="#e2f6ee"/>
+    <text x="354" y="306" class="label" fill="#087363" text-anchor="middle">on</text>
+    <path data-connector="true" d="M 469 298 H 516" fill="none" stroke="#465971" stroke-width="3.5"/>
+    <polygon points="513,289 528,298 513,307" fill="#465971"/>
+    <rect x="528" y="266" width="134" height="64" rx="10" fill="#fff2d5"/>
+    <text x="595" y="308" class="token" fill="#91500a" text-anchor="middle">the</text>
+    <text x="777" y="308" class="label" fill="#17243a" text-anchor="middle">2</text>
+  </g>
+  <!-- One row ends with one choice. The next row uses that choice as input. -->
+  <g id="pass-2">
+    <text x="40" y="393" class="label" fill="#087363" text-anchor="start">Decode step 2</text>
+    <rect x="239" y="350" width="230" height="64" rx="10" fill="#e2f6ee"/>
+    <text x="354" y="390" class="label" fill="#087363" text-anchor="middle">the</text>
+    <path data-connector="true" d="M 469 382 H 516" fill="none" stroke="#465971" stroke-width="3.5"/>
+    <polygon points="513,373 528,382 513,391" fill="#465971"/>
+    <rect x="528" y="350" width="134" height="64" rx="10" fill="#fff2d5"/>
+    <text x="595" y="392" class="token" fill="#91500a" text-anchor="middle">mat</text>
+    <text x="777" y="392" class="label" fill="#17243a" text-anchor="middle">3</text>
+  </g>
+  <!-- The visible reply is shared. Only the right branch needs another model run. -->
+  <g id="stop-decision">
+    <rect x="40" y="445" width="818" height="63" rx="11" fill="#f4f7fb"/>
+    <text x="449" y="485" class="label" fill="#17243a" text-anchor="middle">The app now shows “on the mat”.</text>
+  </g>
+  <!-- The new-token limit has been reached immediately after the third choice. -->
+  <g id="limit">
+    <rect x="40" y="537" width="385" height="179" rx="11" fill="#eaf2ff"/>
+    <text x="232.5" y="579" class="heading" fill="#2255b4" text-anchor="middle">Three-token limit</text>
+    <text x="232.5" y="629" class="copy" fill="#17243a" text-anchor="middle">Stop after choosing “mat”.</text>
+    <text x="232.5" y="694" class="heading" fill="#2255b4" text-anchor="middle">2 decode steps</text>
+  </g>
+  <!-- The app hides the end marker. It is still a fourth choice. -->
+  <g id="marker">
+    <rect x="445" y="537" width="413" height="179" rx="11" fill="#e2f6ee"/>
+    <text x="651.5" y="579" class="heading" fill="#087363" text-anchor="middle">End marker next</text>
+    <text x="651.5" y="620" class="copy" fill="#17243a" text-anchor="middle">Process “mat” and choose</text>
+    <text x="651.5" y="650" class="copy" fill="#17243a" text-anchor="middle">the hidden end marker.</text>
+    <text x="651.5" y="694" class="heading" fill="#087363" text-anchor="middle">3 decode steps</text>
+  </g>
+</svg>

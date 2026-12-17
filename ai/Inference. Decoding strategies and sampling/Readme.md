@@ -1,4 +1,4 @@
-# Inference. From logits to text with decoding and sampling
+# Inference. Decoding strategies and sampling
 
 <sub>[Back to Artificial Intelligence](../Readme.md#content)</sub>
 
@@ -28,7 +28,7 @@ In the diagram, follow the arrow from “Model execution” to the highlighted �
 
 Suppose the strategy chooses `dog`. The application appends it, so the text now reads “I saw a dog.” If generation continues, the model processes `dog` to score what could follow. These model runs after the prompt make up the **decoding phase**. The decoding strategy uses the scores from each run to choose the next token.
 
-To follow a request from the prompt to the finished reply, see [Inference. What happens when a model answers](../Inference.%20What%20happens%20when%20a%20model%20answers/Readme.md). For the work the model reuses between choices, see [Inference. Prefill and KV cache](../Inference.%20Prefill%20and%20KV%20cache/Readme.md).
+To follow a request from the prompt to the finished reply, see [Inference. What happens when a model answers](../Inference.%20What%20happens%20when%20a%20model%20answers/Readme.md). For the work the model reuses between choices, see [Inference. KV cache](../Inference.%20KV%20cache/Readme.md).
 
 ## 2. How do logits become probabilities?
 

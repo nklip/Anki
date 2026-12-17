@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 900 750" role="img" aria-labelledby="title desc">
+  <title id="title">How prefix caching reduces prefill</title>
+  <desc id="desc">With an empty key–value cache, prefill computes entries for all three words in “The cat sat”. If the server saves the entries, “The cat ran” can reuse the first two and needs new work only for “ran”. “The dog sat” can reuse only “The” because the words before “sat” have changed.</desc>
+  <!-- Shared type scale. All locations use the 900 by 750 drawing grid. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; }
+      .title { font-size: 37px; font-weight: 700; }
+      .heading { font-size: 27px; font-weight: 700; }
+      .token { font-size: 29px; font-weight: 700; }
+      .label { font-size: 23px; font-weight: 700; }
+      .copy { font-size: 23px; }
+      .note { font-size: 21px; }
+      .small { font-size: 20px; font-weight: 700; }
+      .number { font-size: 33px; font-weight: 700; }
+    </style>
+  </defs>
+  <!-- Reading order starts with the question or result above the diagram. -->
+  <g id="heading">
+    <rect width="900" height="750" fill="#ffffff"/>
+    <text x="36" y="56" class="title" fill="#17243a" text-anchor="start">How prefix caching reduces prefill</text>
+    <text x="37" y="98" class="copy" fill="#465971" text-anchor="start">Each word is one token. Here the server can reuse one token at a time.</text>
+  </g>
+  <!-- Start with an empty cache. Each cell is one new position. -->
+  <g id="first-request">
+    <text x="40" y="155" class="heading" fill="#17243a" text-anchor="start">First request with an empty cache</text>
+    <rect x="40" y="175" width="262" height="98" rx="11" fill="#eaf2ff" stroke="#b6cff4" stroke-width="2"/>
+    <text x="171" y="216" class="token" fill="#2255b4" text-anchor="middle">The</text>
+    <text x="171" y="253" class="note" fill="#2255b4" text-anchor="middle">compute entry</text>
+    <rect x="317" y="175" width="262" height="98" rx="11" fill="#eaf2ff" stroke="#b6cff4" stroke-width="2"/>
+    <text x="448" y="216" class="token" fill="#2255b4" text-anchor="middle">cat</text>
+    <text x="448" y="253" class="note" fill="#2255b4" text-anchor="middle">compute entry</text>
+    <rect x="594" y="175" width="262" height="98" rx="11" fill="#eaf2ff" stroke="#b6cff4" stroke-width="2"/>
+    <text x="725" y="216" class="token" fill="#2255b4" text-anchor="middle">sat</text>
+    <text x="725" y="253" class="note" fill="#2255b4" text-anchor="middle">compute entry</text>
+    <text x="40" y="305" class="copy" fill="#465971" text-anchor="start">Prefill saves three entries in the key–value (KV) cache.</text>
+    <line x1="40" y1="322" x2="857" y2="322" stroke="#ccd6e3" stroke-width="1.5"/>
+  </g>
+  <!-- The first two positions reuse the earlier request’s saved numbers. -->
+  <g id="shared-prefix">
+    <text x="40" y="354" class="heading" fill="#17243a" text-anchor="start">New request with two matching tokens</text>
+    <rect x="40" y="374" width="262" height="98" rx="11" fill="#e2f6ee" stroke="#8acbb8" stroke-width="2"/>
+    <text x="171" y="415" class="token" fill="#087363" text-anchor="middle">The</text>
+    <text x="171" y="452" class="note" fill="#087363" text-anchor="middle">reuse saved entry</text>
+    <rect x="317" y="374" width="262" height="98" rx="11" fill="#e2f6ee" stroke="#8acbb8" stroke-width="2"/>
+    <text x="448" y="415" class="token" fill="#087363" text-anchor="middle">cat</text>
+    <text x="448" y="452" class="note" fill="#087363" text-anchor="middle">reuse saved entry</text>
+    <rect x="594" y="374" width="262" height="98" rx="11" fill="#eaf2ff" stroke="#b6cff4" stroke-width="2"/>
+    <text x="725" y="415" class="token" fill="#2255b4" text-anchor="middle">ran</text>
+    <text x="725" y="452" class="note" fill="#2255b4" text-anchor="middle">compute entry</text>
+    <text x="40" y="504" class="copy" fill="#465971" text-anchor="start">The server reuses “The cat”. Prefill only needs to process “ran”.</text>
+    <line x1="40" y1="521" x2="857" y2="521" stroke="#ccd6e3" stroke-width="1.5"/>
+  </g>
+  <!-- The repeated word in the last cell follows a different word. -->
+  <g id="changed-context">
+    <text x="40" y="553" class="heading" fill="#17243a" text-anchor="start">New request with one matching token at the start</text>
+    <rect x="40" y="573" width="262" height="98" rx="11" fill="#e2f6ee" stroke="#8acbb8" stroke-width="2"/>
+    <text x="171" y="614" class="token" fill="#087363" text-anchor="middle">The</text>
+    <text x="171" y="651" class="note" fill="#087363" text-anchor="middle">reuse saved entry</text>
+    <rect x="317" y="573" width="262" height="98" rx="11" fill="#eaf2ff" stroke="#b6cff4" stroke-width="2"/>
+    <text x="448" y="614" class="token" fill="#2255b4" text-anchor="middle">dog</text>
+    <text x="448" y="651" class="note" fill="#2255b4" text-anchor="middle">compute entry</text>
+    <rect x="594" y="573" width="262" height="98" rx="11" fill="#eaf2ff" stroke="#b6cff4" stroke-width="2"/>
+    <text x="725" y="614" class="token" fill="#2255b4" text-anchor="middle">sat</text>
+    <text x="725" y="651" class="note" fill="#2255b4" text-anchor="middle">compute entry</text>
+    <text x="40" y="703" class="copy" fill="#465971" text-anchor="start">“sat” follows “dog” now, so it needs a new key and value too.</text>
+  </g>
+</svg>

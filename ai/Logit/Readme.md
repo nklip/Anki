@@ -56,7 +56,7 @@ fox 9.0
 
 In statistics, the **logit** of a probability `p` is `ln(p / (1 - p))`, the logarithm of the odds. With exactly two candidates, the gap between their logits equals this log of the odds. Machine-learning libraries use the word for any raw scores that go into softmax.
 
-To see how the next token is picked from these probabilities, with greedy choice, temperature, top-k, and top-p, read [Inference. From logits to text with decoding and sampling](../Inference.%20From%20logits%20to%20text%20with%20decoding%20and%20sampling/Readme.md).
+To see how the next token is picked from these probabilities, with greedy choice, temperature, top-k, and top-p, read [Inference. Decoding strategies and sampling](../Inference.%20Decoding%20strategies%20and%20sampling/Readme.md).
 
 # Sources
 

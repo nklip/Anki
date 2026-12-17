@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 900 750" role="img" aria-labelledby="title desc">
+  <title id="title">Which tokens finish the reply?</title>
+  <desc id="desc">The prompt is “Birds fly south”. After “south”, “in” scores 1.6 and “each” scores 0.9. After “in”, “winter” scores 2.3 and “spring” scores 1.1. The app sends the request at zero milliseconds and receives two tokens at 320 and 400 milliseconds.</desc>
+  <!-- Shared type scale. All locations use the 900 by 750 drawing grid. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; }
+      .title { font-size: 36px; font-weight: 700; }
+      .heading { font-size: 27px; font-weight: 700; }
+      .token { font-size: 29px; font-weight: 700; }
+      .label { font-size: 23px; font-weight: 700; }
+      .copy { font-size: 23px; }
+      .note { font-size: 21px; }
+      .small { font-size: 20px; font-weight: 700; }
+      .number { font-size: 33px; font-weight: 700; }
+    </style>
+  </defs>
+  <!-- Start with the example above the first row. -->
+  <g id="heading">
+    <rect width="900" height="750" fill="#ffffff"/>
+    <text x="36" y="56" class="title" fill="#17243a" text-anchor="start">Which tokens finish the reply?</text>
+    <text x="37" y="98" class="copy" fill="#465971" text-anchor="start">Choose the highest score each time. Stop after two new tokens.</text>
+  </g>
+  <!-- The three words are the complete prompt for this exercise. -->
+  <g id="practice-prompt">
+    <text x="40" y="156" class="heading" fill="#17243a" text-anchor="start">Prompt</text>
+    <rect x="40" y="181" width="262" height="77" rx="10" fill="#eaf2ff"/>
+    <text x="171" y="229.5" class="token" fill="#2255b4" text-anchor="middle">Birds</text>
+    <rect x="318" y="181" width="262" height="77" rx="10" fill="#eaf2ff"/>
+    <text x="449" y="229.5" class="token" fill="#2255b4" text-anchor="middle">fly</text>
+    <rect x="596" y="181" width="262" height="77" rx="10" fill="#eaf2ff"/>
+    <text x="727" y="229.5" class="token" fill="#2255b4" text-anchor="middle">south</text>
+  </g>
+  <!-- The two unmarked choices use the same scale as the other panel. -->
+  <g id="prompt-scores">
+    <rect x="40" y="292" width="399" height="216" rx="11" fill="#f4f7fb"/>
+    <text x="239.5" y="339" class="heading" fill="#17243a" text-anchor="middle">Scores after “south”</text>
+    <text x="61" y="394" class="label" fill="#17243a" text-anchor="start">in</text>
+    <rect x="149" y="365" width="205" height="40" rx="6" fill="#ffffff"/>
+    <rect x="149" y="365" width="128" height="40" rx="6" fill="#afc7ea"/>
+    <text x="373" y="394" class="label" fill="#17243a" text-anchor="start">1.6</text>
+    <text x="61" y="457" class="label" fill="#17243a" text-anchor="start">each</text>
+    <rect x="149" y="428" width="205" height="40" rx="6" fill="#ffffff"/>
+    <rect x="149" y="428" width="72" height="40" rx="6" fill="#afc7ea"/>
+    <text x="373" y="457" class="label" fill="#17243a" text-anchor="start">0.9</text>
+  </g>
+  <!-- The two unmarked choices use the same scale as the other panel. -->
+  <g id="first-decode-scores">
+    <rect x="461" y="292" width="399" height="216" rx="11" fill="#f4f7fb"/>
+    <text x="660.5" y="339" class="heading" fill="#17243a" text-anchor="middle">Scores after “in”</text>
+    <text x="482" y="394" class="label" fill="#17243a" text-anchor="start">winter</text>
+    <rect x="570" y="365" width="205" height="40" rx="6" fill="#ffffff"/>
+    <rect x="570" y="365" width="184" height="40" rx="6" fill="#afc7ea"/>
+    <text x="794" y="394" class="label" fill="#17243a" text-anchor="start">2.3</text>
+    <text x="482" y="457" class="label" fill="#17243a" text-anchor="start">spring</text>
+    <rect x="570" y="428" width="205" height="40" rx="6" fill="#ffffff"/>
+    <rect x="570" y="428" width="88" height="40" rx="6" fill="#afc7ea"/>
+    <text x="794" y="457" class="label" fill="#17243a" text-anchor="start">1.1</text>
+  </g>
+  <!-- The scale is 1.75 units per millisecond. Learners determine both waits. -->
+  <g id="arrival-times">
+    <text x="40" y="564" class="heading" fill="#17243a" text-anchor="start">Arrival times in milliseconds (ms)</text>
+    <line x1="89" y1="644" x2="789" y2="644" stroke="#465971" stroke-width="5"/>
+    <circle cx="89" cy="644" r="11" fill="#465971"/>
+    <text x="89" y="619" class="small" fill="#17243a" text-anchor="middle">Sent</text>
+    <text x="89" y="697" class="label" fill="#17243a" text-anchor="middle">0 ms</text>
+    <circle cx="649" cy="644" r="11" fill="#087363"/>
+    <text x="649" y="619" class="small" fill="#17243a" text-anchor="middle">Token 1</text>
+    <text x="649" y="697" class="label" fill="#17243a" text-anchor="middle">320 ms</text>
+    <circle cx="789" cy="644" r="11" fill="#087363"/>
+    <text x="789" y="619" class="small" fill="#17243a" text-anchor="middle">Token 2</text>
+    <text x="789" y="697" class="label" fill="#17243a" text-anchor="middle">400 ms</text>
+  </g>
+</svg>

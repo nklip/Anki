@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 900 750" role="img" aria-labelledby="title desc">
+  <title id="title">One batch can advance two replies</title>
+  <desc id="desc">Two requests have finished prefill. After “The cat sat”, processing “on” leads to “the”. After “The boat sailed”, processing “across” also leads to “the”. The server processes both “the” tokens together. Their different contexts lead to different choices, “mat” and “lake”.</desc>
+  <!-- Shared type scale. All locations use the 900 by 750 drawing grid. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; }
+      .title { font-size: 36px; font-weight: 700; }
+      .heading { font-size: 27px; font-weight: 700; }
+      .token { font-size: 29px; font-weight: 700; }
+      .label { font-size: 23px; font-weight: 700; }
+      .copy { font-size: 23px; }
+      .note { font-size: 21px; }
+      .small { font-size: 20px; font-weight: 700; }
+      .number { font-size: 33px; font-weight: 700; }
+    </style>
+  </defs>
+  <!-- Start with the example above the first row. -->
+  <g id="heading">
+    <rect width="900" height="750" fill="#ffffff"/>
+    <text x="36" y="56" class="title" fill="#17243a" text-anchor="start">One batch can advance two replies</text>
+    <text x="37" y="98" class="copy" fill="#465971" text-anchor="start">Read across for one reply. Read down for one batched decode step.</text>
+  </g>
+  <!-- Color identifies the input and the choice in each horizontal pair. -->
+  <g id="legend">
+    <circle cx="52" cy="151" r="10" fill="#087363"/>
+    <text x="76" y="159" class="label" fill="#087363" text-anchor="start">Input to this step</text>
+    <circle cx="441" cy="151" r="10" fill="#91500a"/>
+    <text x="465" y="159" class="label" fill="#91500a" text-anchor="start">Next token chosen</text>
+  </g>
+  <!-- The gaps separate steps. Each column contains work that can be batched. -->
+  <g id="step-columns">
+    <rect x="226" y="200" width="295" height="358" rx="12" fill="#f4f7fb"/>
+    <rect x="561" y="200" width="297" height="358" rx="12" fill="#f4f7fb"/>
+    <text x="40" y="248" class="heading" fill="#17243a" text-anchor="start">Prompt</text>
+    <text x="373" y="248" class="heading" fill="#17243a" text-anchor="middle">Decode step 1</text>
+    <text x="709" y="248" class="heading" fill="#17243a" text-anchor="middle">Decode step 2</text>
+    <line x1="40" y1="407" x2="857" y2="407" stroke="#ccd6e3" stroke-width="2"/>
+  </g>
+  <!-- The right token of the first pair is the input to the next pair. -->
+  <g id="cat-request">
+    <text x="40" y="313" class="label" fill="#2255b4" text-anchor="start">Reply A</text>
+    <text x="40" y="353" class="copy" fill="#17243a" text-anchor="start">The cat sat</text>
+    <rect x="247" y="283" width="105" height="81" rx="10" fill="#e2f6ee"/>
+    <text x="299.5" y="331.5" class="label" fill="#087363" text-anchor="middle">on</text>
+    <path data-connector="true" d="M 352 323.5 H 387" fill="none" stroke="#465971" stroke-width="3.5"/>
+    <polygon points="384,314.5 399,323.5 384,332.5" fill="#465971"/>
+    <rect x="399" y="283" width="101" height="81" rx="10" fill="#fff2d5"/>
+    <text x="449.5" y="331.5" class="label" fill="#91500a" text-anchor="middle">the</text>
+    <rect x="582" y="283" width="96" height="81" rx="10" fill="#e2f6ee"/>
+    <text x="630" y="331.5" class="label" fill="#087363" text-anchor="middle">the</text>
+    <path data-connector="true" d="M 678 323.5 H 714" fill="none" stroke="#465971" stroke-width="3.5"/>
+    <polygon points="711,314.5 726,323.5 711,332.5" fill="#465971"/>
+    <rect x="726" y="283" width="111" height="81" rx="10" fill="#fff2d5"/>
+    <text x="781.5" y="331.5" class="label" fill="#91500a" text-anchor="middle">mat</text>
+  </g>
+  <!-- The right token of the first pair is the input to the next pair. -->
+  <g id="boat-request">
+    <text x="40" y="475" class="label" fill="#2255b4" text-anchor="start">Reply B</text>
+    <text x="40" y="515" class="copy" fill="#17243a" text-anchor="start">The boat sailed</text>
+    <rect x="247" y="445" width="105" height="81" rx="10" fill="#e2f6ee"/>
+    <text x="299.5" y="493.5" class="label" fill="#087363" text-anchor="middle">across</text>
+    <path data-connector="true" d="M 352 485.5 H 387" fill="none" stroke="#465971" stroke-width="3.5"/>
+    <polygon points="384,476.5 399,485.5 384,494.5" fill="#465971"/>
+    <rect x="399" y="445" width="101" height="81" rx="10" fill="#fff2d5"/>
+    <text x="449.5" y="493.5" class="label" fill="#91500a" text-anchor="middle">the</text>
+    <rect x="582" y="445" width="96" height="81" rx="10" fill="#e2f6ee"/>
+    <text x="630" y="493.5" class="label" fill="#087363" text-anchor="middle">the</text>
+    <path data-connector="true" d="M 678 485.5 H 714" fill="none" stroke="#465971" stroke-width="3.5"/>
+    <polygon points="711,476.5 726,485.5 711,494.5" fill="#465971"/>
+    <rect x="726" y="445" width="111" height="81" rx="10" fill="#fff2d5"/>
+    <text x="781.5" y="493.5" class="label" fill="#91500a" text-anchor="middle">lake</text>
+  </g>
+  <!-- The two contexts below are the same length but carry different information. -->
+  <g id="two-contexts">
+    <text x="40" y="612" class="heading" fill="#17243a" text-anchor="start">Why does “the” lead to different choices?</text>
+    <text x="40" y="661" class="label" fill="#2255b4" text-anchor="start">A</text>
+    <text x="91" y="661" class="copy" fill="#17243a" text-anchor="start">The cat sat on the <tspan class="label" fill="#91500a">mat</tspan></text>
+    <text x="40" y="706" class="label" fill="#2255b4" text-anchor="start">B</text>
+    <text x="91" y="706" class="copy" fill="#17243a" text-anchor="start">The boat sailed across the <tspan class="label" fill="#91500a">lake</tspan></text>
+    <line x1="527" y1="634" x2="527" y2="712" stroke="#ccd6e3" stroke-width="2"/>
+    <text x="554" y="661" class="note" fill="#465971" text-anchor="start">Each reply reads its own</text>
+    <text x="554" y="698" class="note" fill="#465971" text-anchor="start">saved keys and values.</text>
+  </g>
+</svg>

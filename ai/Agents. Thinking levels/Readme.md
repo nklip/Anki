@@ -75,7 +75,7 @@ Suppose you want the agent to check the calendars carefully and still answer in 
 
 1. **Model choice** selects which trained model handles the task. Choosing another model can change its design, size, and learned capabilities.
 2. **Reasoning effort** guides how much work the selected model puts into the request.
-3. **Temperature** changes how the model samples its next token. OpenAI’s Responses API offers this setting on supported models. [Inference. From logits to text with decoding and sampling](../Inference.%20From%20logits%20to%20text%20with%20decoding%20and%20sampling/Readme.md) shows how a lower temperature concentrates probability on the more likely choices.
+3. **Temperature** changes how the model samples its next token. OpenAI’s Responses API offers this setting on supported models. [Inference. Decoding strategies and sampling](../Inference.%20Decoding%20strategies%20and%20sampling/Readme.md) shows how a lower temperature concentrates probability on the more likely choices.
 4. **Verbosity** guides how much detail appears in the reply. A request such as “Give only the earliest time” also communicates what the reader wants to see.
 
 Claude’s Messages API returns HTTP 400 if you send a non-default `temperature` to Claude 4.7 or later models under API version `2023-06-01`, or any value to any model from API version `2026-10-21`.

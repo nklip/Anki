@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 900 750" role="img" aria-labelledby="title desc">
+  <title id="title">How a query uses keys and values</title>
+  <desc id="desc">The query for sat compares with three keys to give example weights of 10 percent for The, 60 percent for cat and 30 percent for sat. One number in each value is 2, 8 and 4 respectively. Their weighted sum is 6.2.</desc>
+  <!-- Shared type scale. All locations use the 900 by 750 drawing grid. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; }
+      .title { font-size: 37px; font-weight: 700; }
+      .heading { font-size: 27px; font-weight: 700; }
+      .token { font-size: 29px; font-weight: 700; }
+      .label { font-size: 23px; font-weight: 700; }
+      .copy { font-size: 23px; }
+      .note { font-size: 21px; }
+      .small { font-size: 20px; font-weight: 700; }
+      .number { font-size: 33px; font-weight: 700; }
+    </style>
+  </defs>
+  <!-- Reading order starts with the question or result above the diagram. -->
+  <g id="heading">
+    <rect width="900" height="750" fill="#ffffff"/>
+    <text x="36" y="56" class="title" fill="#17243a" text-anchor="start">How a query uses keys and values</text>
+    <text x="37" y="98" class="copy" fill="#465971" text-anchor="start">Follow one number from each value in a single attention layer.</text>
+  </g>
+  <!-- Each bar has a full scale of 100 percent, or 185 drawing units. -->
+  <g id="query-weights">
+    <circle cx="59" cy="155" r="19" fill="#2255b4"/>
+    <text x="59" y="163" class="label" fill="#ffffff" text-anchor="middle">1</text>
+    <text x="92" y="164" class="heading" fill="#17243a" text-anchor="start">Compare the query for “sat” with each key</text>
+    <text x="41" y="228" class="label" fill="#465971" text-anchor="start">Key at</text>
+    <text x="207" y="228" class="label" fill="#465971" text-anchor="start">Example weight</text>
+    <text x="589" y="228" class="label" fill="#465971" text-anchor="middle">Value entry</text>
+    <text x="778" y="228" class="label" fill="#465971" text-anchor="middle">Contribution</text>
+    <line x1="40" y1="249" x2="858" y2="249" stroke="#ccd6e3" stroke-width="2"/>
+    <rect x="40" y="268" width="132" height="65" rx="10" fill="#eaf2ff"/>
+    <text x="106" y="310.5" class="token" fill="#2255b4" text-anchor="middle">The</text>
+    <rect x="207" y="286" width="185" height="29" rx="5" fill="#edf1f5"/>
+    <rect x="207" y="286" width="18.5" height="29" rx="5" fill="#83a6dc"/>
+    <text x="415" y="309" class="label" fill="#17243a" text-anchor="start">10%</text>
+    <text x="589" y="310" class="heading" fill="#17243a" text-anchor="middle">2</text>
+    <text x="778" y="310" class="heading" fill="#087363" text-anchor="middle">0.2</text>
+    <rect x="40" y="352" width="132" height="65" rx="10" fill="#eaf2ff"/>
+    <text x="106" y="394.5" class="token" fill="#2255b4" text-anchor="middle">cat</text>
+    <rect x="207" y="370" width="185" height="29" rx="5" fill="#edf1f5"/>
+    <rect x="207" y="370" width="111" height="29" rx="5" fill="#2255b4"/>
+    <text x="415" y="393" class="label" fill="#2255b4" text-anchor="start">60%</text>
+    <text x="589" y="394" class="heading" fill="#17243a" text-anchor="middle">8</text>
+    <text x="778" y="394" class="heading" fill="#087363" text-anchor="middle">4.8</text>
+    <rect x="40" y="436" width="132" height="65" rx="10" fill="#eaf2ff"/>
+    <text x="106" y="478.5" class="token" fill="#2255b4" text-anchor="middle">sat</text>
+    <rect x="207" y="454" width="185" height="29" rx="5" fill="#edf1f5"/>
+    <rect x="207" y="454" width="55.5" height="29" rx="5" fill="#83a6dc"/>
+    <text x="415" y="477" class="label" fill="#17243a" text-anchor="start">30%</text>
+    <text x="589" y="478" class="heading" fill="#17243a" text-anchor="middle">4</text>
+    <text x="778" y="478" class="heading" fill="#087363" text-anchor="middle">1.2</text>
+  </g>
+  <!-- One component is enough to illustrate the calculation for a full vector. -->
+  <g id="weighted-sum">
+    <line x1="40" y1="528" x2="858" y2="528" stroke="#ccd6e3" stroke-width="2"/>
+    <circle cx="59" cy="580" r="19" fill="#087363"/>
+    <text x="59" y="588" class="label" fill="#ffffff" text-anchor="middle">2</text>
+    <text x="92" y="589" class="heading" fill="#17243a" text-anchor="start">Multiply each number by its weight, then add</text>
+    <rect x="40" y="615" width="818" height="99" rx="12" fill="#e2f6ee"/>
+    <text x="449" y="676" class="number" fill="#087363" text-anchor="middle">0.2   +   4.8   +   1.2   =   6.2</text>
+  </g>
+</svg>

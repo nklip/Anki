@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 900 750" role="img" aria-labelledby="title desc">
+  <title id="title">Each processed token adds 16 bytes</title>
+  <desc id="desc">The two layers each store two numbers for a key and two numbers for a value. At two bytes per number, that is eight bytes per layer and sixteen per token. The three prompt positions need 48 bytes. Processing “on” adds 16 and processing “the” adds another 16.</desc>
+  <!-- Shared type scale. All locations use the 900 by 750 drawing grid. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; }
+      .title { font-size: 37px; font-weight: 700; }
+      .heading { font-size: 27px; font-weight: 700; }
+      .token { font-size: 29px; font-weight: 700; }
+      .label { font-size: 23px; font-weight: 700; }
+      .copy { font-size: 23px; }
+      .note { font-size: 21px; }
+      .small { font-size: 20px; font-weight: 700; }
+      .number { font-size: 33px; font-weight: 700; }
+    </style>
+  </defs>
+  <!-- Reading order starts with the question or result above the diagram. -->
+  <g id="heading">
+    <rect width="900" height="750" fill="#ffffff"/>
+    <text x="36" y="56" class="title" fill="#17243a" text-anchor="start">Each processed token adds 16 bytes</text>
+    <text x="37" y="98" class="copy" fill="#465971" text-anchor="start">In this tiny model, each box at the top holds one two-byte number.</text>
+  </g>
+  <!-- Horizontal groups separate the two numbers in a key from the two in a value. -->
+  <g id="one-position">
+    <text x="308" y="159" class="heading" fill="#2255b4" text-anchor="middle">Key</text>
+    <text x="573" y="159" class="heading" fill="#087363" text-anchor="middle">Value</text>
+    <text x="791" y="159" class="label" fill="#465971" text-anchor="middle">Total</text>
+    <text x="40" y="224" class="label" fill="#17243a" text-anchor="start">Layer 1</text>
+    <rect x="185" y="181" width="117" height="69" rx="10" fill="#eaf2ff"/>
+    <text x="243.5" y="223.5" class="label" fill="#2255b4" text-anchor="middle">2 bytes</text>
+    <rect x="312" y="181" width="117" height="69" rx="10" fill="#eaf2ff"/>
+    <text x="370.5" y="223.5" class="label" fill="#2255b4" text-anchor="middle">2 bytes</text>
+    <rect x="450" y="181" width="117" height="69" rx="10" fill="#e2f6ee"/>
+    <text x="508.5" y="223.5" class="label" fill="#087363" text-anchor="middle">2 bytes</text>
+    <rect x="577" y="181" width="117" height="69" rx="10" fill="#e2f6ee"/>
+    <text x="635.5" y="223.5" class="label" fill="#087363" text-anchor="middle">2 bytes</text>
+    <text x="791" y="224" class="label" fill="#17243a" text-anchor="middle">8 bytes</text>
+    <text x="40" y="309" class="label" fill="#17243a" text-anchor="start">Layer 2</text>
+    <rect x="185" y="266" width="117" height="69" rx="10" fill="#eaf2ff"/>
+    <text x="243.5" y="308.5" class="label" fill="#2255b4" text-anchor="middle">2 bytes</text>
+    <rect x="312" y="266" width="117" height="69" rx="10" fill="#eaf2ff"/>
+    <text x="370.5" y="308.5" class="label" fill="#2255b4" text-anchor="middle">2 bytes</text>
+    <rect x="450" y="266" width="117" height="69" rx="10" fill="#e2f6ee"/>
+    <text x="508.5" y="308.5" class="label" fill="#087363" text-anchor="middle">2 bytes</text>
+    <rect x="577" y="266" width="117" height="69" rx="10" fill="#e2f6ee"/>
+    <text x="635.5" y="308.5" class="label" fill="#087363" text-anchor="middle">2 bytes</text>
+    <text x="791" y="309" class="label" fill="#17243a" text-anchor="middle">8 bytes</text>
+    <line x1="40" y1="357" x2="858" y2="357" stroke="#ccd6e3" stroke-width="2"/>
+    <text x="449" y="406" class="heading" fill="#17243a" text-anchor="middle">One token uses 8 + 8 = 16 bytes across both layers.</text>
+  </g>
+  <!-- Every word below represents the same sixteen bytes of key and value data. -->
+  <g id="running-totals">
+    <text x="40" y="482" class="label" fill="#465971" text-anchor="start">Processed tokens</text>
+    <text x="788" y="482" class="label" fill="#465971" text-anchor="middle">Cache size</text>
+    <rect x="40" y="507" width="117" height="60" rx="10" fill="#f0f4fa"/>
+    <text x="98.5" y="546" class="heading" fill="#17243a" text-anchor="middle">The</text>
+    <rect x="168" y="507" width="117" height="60" rx="10" fill="#f0f4fa"/>
+    <text x="226.5" y="546" class="heading" fill="#17243a" text-anchor="middle">cat</text>
+    <rect x="296" y="507" width="117" height="60" rx="10" fill="#f0f4fa"/>
+    <text x="354.5" y="546" class="heading" fill="#17243a" text-anchor="middle">sat</text>
+    <text x="788" y="546" class="heading" fill="#17243a" text-anchor="middle">48 bytes</text>
+    <rect x="40" y="580" width="117" height="60" rx="10" fill="#f0f4fa"/>
+    <text x="98.5" y="619" class="heading" fill="#17243a" text-anchor="middle">The</text>
+    <rect x="168" y="580" width="117" height="60" rx="10" fill="#f0f4fa"/>
+    <text x="226.5" y="619" class="heading" fill="#17243a" text-anchor="middle">cat</text>
+    <rect x="296" y="580" width="117" height="60" rx="10" fill="#f0f4fa"/>
+    <text x="354.5" y="619" class="heading" fill="#17243a" text-anchor="middle">sat</text>
+    <rect x="424" y="580" width="117" height="60" rx="10" fill="#f0f4fa"/>
+    <text x="482.5" y="619" class="heading" fill="#17243a" text-anchor="middle">on</text>
+    <text x="788" y="619" class="heading" fill="#17243a" text-anchor="middle">64 bytes</text>
+    <rect x="40" y="653" width="117" height="60" rx="10" fill="#f0f4fa"/>
+    <text x="98.5" y="692" class="heading" fill="#17243a" text-anchor="middle">The</text>
+    <rect x="168" y="653" width="117" height="60" rx="10" fill="#f0f4fa"/>
+    <text x="226.5" y="692" class="heading" fill="#17243a" text-anchor="middle">cat</text>
+    <rect x="296" y="653" width="117" height="60" rx="10" fill="#f0f4fa"/>
+    <text x="354.5" y="692" class="heading" fill="#17243a" text-anchor="middle">sat</text>
+    <rect x="424" y="653" width="117" height="60" rx="10" fill="#f0f4fa"/>
+    <text x="482.5" y="692" class="heading" fill="#17243a" text-anchor="middle">on</text>
+    <rect x="552" y="653" width="117" height="60" rx="10" fill="#f0f4fa"/>
+    <text x="610.5" y="692" class="heading" fill="#17243a" text-anchor="middle">the</text>
+    <text x="788" y="692" class="heading" fill="#17243a" text-anchor="middle">80 bytes</text>
+  </g>
+</svg>

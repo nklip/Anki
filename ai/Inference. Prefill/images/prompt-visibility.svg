@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 900 750" role="img" aria-labelledby="title desc">
+  <title id="title">Which words can each position use?</title>
+  <desc id="desc">In the causal attention grid the first word The can use itself. The word cat can use The and cat. Only sat can use all three. A later word cannot affect an earlier position.</desc>
+  <!-- Shared type scale. All locations use the 900 by 750 drawing grid. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; }
+      .title { font-size: 37px; font-weight: 700; }
+      .heading { font-size: 27px; font-weight: 700; }
+      .token { font-size: 29px; font-weight: 700; }
+      .label { font-size: 23px; font-weight: 700; }
+      .copy { font-size: 23px; }
+      .note { font-size: 21px; }
+      .small { font-size: 20px; font-weight: 700; }
+      .number { font-size: 33px; font-weight: 700; }
+    </style>
+  </defs>
+  <!-- Reading order starts with the question or result above the diagram. -->
+  <g id="heading">
+    <rect width="900" height="750" fill="#ffffff"/>
+    <text x="36" y="56" class="title" fill="#17243a" text-anchor="start">Which words can each position use?</text>
+    <text x="37" y="98" class="copy" fill="#465971" text-anchor="start">Read across a row to see which tokens are visible at that position.</text>
+  </g>
+  <!-- The reader sits on the left. Cells above the diagonal are unavailable. -->
+  <g id="mask">
+    <text x="551" y="163" class="heading" fill="#17243a" text-anchor="middle">Tokens in the prompt</text>
+    <text x="41" y="226" class="label" fill="#465971" text-anchor="start">Reader</text>
+    <text x="333" y="226" class="token" fill="#17243a" text-anchor="middle">The</text>
+    <text x="551" y="226" class="token" fill="#17243a" text-anchor="middle">cat</text>
+    <text x="769" y="226" class="token" fill="#17243a" text-anchor="middle">sat</text>
+    <line x1="40" y1="250" x2="858" y2="250" stroke="#ccd6e3" stroke-width="2"/>
+    <text x="42" y="325" class="token" fill="#17243a" text-anchor="start">The</text>
+    <rect x="232" y="270" width="202" height="89" rx="10" fill="#eaf2ff" stroke="#afcaf4" stroke-width="2"/>
+    <text x="333" y="323.5" class="heading" fill="#2255b4" text-anchor="middle">can read</text>
+    <rect x="450" y="270" width="202" height="89" rx="10" fill="#edf1f5" stroke="#ccd6e3" stroke-width="2" stroke-dasharray="7 5"/>
+    <text x="551" y="322.5" class="copy" fill="#465971" text-anchor="middle">blocked</text>
+    <rect x="668" y="270" width="202" height="89" rx="10" fill="#edf1f5" stroke="#ccd6e3" stroke-width="2" stroke-dasharray="7 5"/>
+    <text x="769" y="322.5" class="copy" fill="#465971" text-anchor="middle">blocked</text>
+    <text x="42" y="431" class="token" fill="#17243a" text-anchor="start">cat</text>
+    <rect x="232" y="376" width="202" height="89" rx="10" fill="#eaf2ff" stroke="#afcaf4" stroke-width="2"/>
+    <text x="333" y="429.5" class="heading" fill="#2255b4" text-anchor="middle">can read</text>
+    <rect x="450" y="376" width="202" height="89" rx="10" fill="#eaf2ff" stroke="#afcaf4" stroke-width="2"/>
+    <text x="551" y="429.5" class="heading" fill="#2255b4" text-anchor="middle">can read</text>
+    <rect x="668" y="376" width="202" height="89" rx="10" fill="#edf1f5" stroke="#ccd6e3" stroke-width="2" stroke-dasharray="7 5"/>
+    <text x="769" y="428.5" class="copy" fill="#465971" text-anchor="middle">blocked</text>
+    <text x="42" y="537" class="token" fill="#17243a" text-anchor="start">sat</text>
+    <rect x="232" y="482" width="202" height="89" rx="10" fill="#eaf2ff" stroke="#afcaf4" stroke-width="2"/>
+    <text x="333" y="535.5" class="heading" fill="#2255b4" text-anchor="middle">can read</text>
+    <rect x="450" y="482" width="202" height="89" rx="10" fill="#eaf2ff" stroke="#afcaf4" stroke-width="2"/>
+    <text x="551" y="535.5" class="heading" fill="#2255b4" text-anchor="middle">can read</text>
+    <rect x="668" y="482" width="202" height="89" rx="10" fill="#eaf2ff" stroke="#afcaf4" stroke-width="2"/>
+    <text x="769" y="535.5" class="heading" fill="#2255b4" text-anchor="middle">can read</text>
+  </g>
+  <!-- A concrete substitution tests why the same left part of the prompt is reusable. -->
+  <g id="parallel-work">
+    <rect x="38" y="607" width="824" height="111" rx="12" fill="#e2f6ee"/>
+    <text x="61" y="650" class="heading" fill="#087363" text-anchor="start">All three rows can run together in one layer.</text>
+    <text x="61" y="688" class="copy" fill="#17243a" text-anchor="start">Changing “sat” to “ran” leaves the first two rows unchanged.</text>
+  </g>
+</svg>

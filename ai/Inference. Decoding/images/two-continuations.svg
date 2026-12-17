@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 900 750" role="img" aria-labelledby="title desc">
+  <title id="title">A different choice changes the next input</title>
+  <desc id="desc">The first four tokens are “The cat sat on”. If the fifth token is “the”, the example scores favor “mat” over “lap”. If the fifth token is “my”, they favor “lap” over “mat”. The scores for position six depend on the choice at position five.</desc>
+  <!-- Shared type scale. All locations use the 900 by 750 drawing grid. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; }
+      .title { font-size: 36px; font-weight: 700; }
+      .heading { font-size: 27px; font-weight: 700; }
+      .token { font-size: 29px; font-weight: 700; }
+      .label { font-size: 23px; font-weight: 700; }
+      .copy { font-size: 23px; }
+      .note { font-size: 21px; }
+      .small { font-size: 20px; font-weight: 700; }
+      .number { font-size: 33px; font-weight: 700; }
+    </style>
+  </defs>
+  <!-- Start with the example above the first row. -->
+  <g id="heading">
+    <rect width="900" height="750" fill="#ffffff"/>
+    <text x="36" y="56" class="title" fill="#17243a" text-anchor="start">A different choice changes the next input</text>
+    <text x="37" y="98" class="copy" fill="#465971" text-anchor="start">Start with the same four tokens. Compare two possible fifth tokens.</text>
+  </g>
+  <!-- The single panel holds the common context before the alternatives diverge. -->
+  <g id="shared-phrase">
+    <rect x="39" y="138" width="822" height="86" rx="11" fill="#eaf2ff"/>
+    <text x="450" y="192" class="number" fill="#2255b4" text-anchor="middle">The cat sat on</text>
+  </g>
+  <!-- The two paths are alternatives. Each shaft ends three units inside its head. -->
+  <g id="alternatives">
+    <path data-connector="true" d="M 413 224 V 254 H 237 V 287" fill="none" stroke="#465971" stroke-width="3.5"/>
+    <polygon points="228,284 237,299 246,284" fill="#465971"/>
+    <path data-connector="true" d="M 487 224 V 254 H 663 V 287" fill="none" stroke="#465971" stroke-width="3.5"/>
+    <polygon points="654,284 663,299 672,284" fill="#465971"/>
+  </g>
+  <!-- The bar scale is 70 units per score point in both cases. -->
+  <g id="after-the">
+    <rect x="39" y="299" width="396" height="328" rx="12" fill="#f4f7fb"/>
+    <text x="237" y="345" class="heading" fill="#087363" text-anchor="middle">Process “the”</text>
+    <text x="237" y="388" class="note" fill="#465971" text-anchor="middle">Possible next tokens</text>
+    <text x="62" y="444" class="label" fill="#91500a" text-anchor="start">mat</text>
+    <rect x="138" y="416" width="204" height="38" rx="6" fill="#ffffff"/>
+    <rect x="138" y="416" width="182" height="38" rx="6" fill="#e9a735"/>
+    <text x="363" y="444" class="label" fill="#91500a" text-anchor="start">2.6</text>
+    <text x="62" y="503" class="label" fill="#17243a" text-anchor="start">lap</text>
+    <rect x="138" y="475" width="204" height="38" rx="6" fill="#ffffff"/>
+    <rect x="138" y="475" width="49" height="38" rx="6" fill="#afc7ea"/>
+    <text x="363" y="503" class="label" fill="#17243a" text-anchor="start">0.7</text>
+    <rect x="60" y="541" width="354" height="63" rx="9" fill="#fff2d5"/>
+    <text x="237" y="581" class="label" fill="#91500a" text-anchor="middle">Highest score for “mat”</text>
+  </g>
+  <!-- The bar scale is 70 units per score point in both cases. -->
+  <g id="after-my">
+    <rect x="465" y="299" width="396" height="328" rx="12" fill="#f4f7fb"/>
+    <text x="663" y="345" class="heading" fill="#087363" text-anchor="middle">Process “my”</text>
+    <text x="663" y="388" class="note" fill="#465971" text-anchor="middle">Possible next tokens</text>
+    <text x="488" y="444" class="label" fill="#17243a" text-anchor="start">mat</text>
+    <rect x="564" y="416" width="204" height="38" rx="6" fill="#ffffff"/>
+    <rect x="564" y="416" width="35" height="38" rx="6" fill="#afc7ea"/>
+    <text x="789" y="444" class="label" fill="#17243a" text-anchor="start">0.5</text>
+    <text x="488" y="503" class="label" fill="#91500a" text-anchor="start">lap</text>
+    <rect x="564" y="475" width="204" height="38" rx="6" fill="#ffffff"/>
+    <rect x="564" y="475" width="168" height="38" rx="6" fill="#e9a735"/>
+    <text x="789" y="503" class="label" fill="#91500a" text-anchor="start">2.4</text>
+    <rect x="486" y="541" width="354" height="63" rx="9" fill="#fff2d5"/>
+    <text x="663" y="581" class="label" fill="#91500a" text-anchor="middle">Highest score for “lap”</text>
+  </g>
+  <!-- Only the chosen continuation determines the scores used for generation. -->
+  <g id="dependency">
+    <text x="450" y="675" class="label" fill="#17243a" text-anchor="middle">The sixth token depends on the fifth.</text>
+    <text x="450" y="711" class="note" fill="#465971" text-anchor="middle">These example scores come from two different model runs.</text>
+  </g>
+</svg>

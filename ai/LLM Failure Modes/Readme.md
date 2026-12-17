@@ -22,7 +22,7 @@ The prerequisite section explains how a model produces an answer, using four inf
 
 ## Prerequisites: How a model produces an answer
 
-A model does not look up an answer and then print it. It produces text one **token** at a time, where a token is a word, part of a word, or a symbol. At each step it scores every possible next token, picks one, adds it to the text so far, and repeats. The details are in [Inference. From logits to text with decoding and sampling](../Inference.%20From%20logits%20to%20text%20with%20decoding%20and%20sampling/Readme.md).
+A model does not look up an answer and then print it. It produces text one **token** at a time, where a token is a word, part of a word, or a symbol. At each step it scores every possible next token, picks one, adds it to the text so far, and repeats. The details are in [Inference. Decoding strategies and sampling](../Inference.%20Decoding%20strategies%20and%20sampling/Readme.md).
 
 ```text
 learned weights + everything currently in the input

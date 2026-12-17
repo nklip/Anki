@@ -25,7 +25,7 @@ A **hard max** gives 100% to the single highest score and 0% to everything else.
 
 Smaller gaps between the scores (row A) make the shares flatter. Bigger gaps (row C) make softmax look almost like the hard max (row D). The order never changes: `cat` comes first in every row.
 
-Language models use this effect on purpose. **Temperature** divides every logit by one number before softmax to make the choice flatter or sharper. See [Inference. From logits to text with decoding and sampling](../Inference.%20From%20logits%20to%20text%20with%20decoding%20and%20sampling/Readme.md).
+Language models use this effect on purpose. **Temperature** divides every logit by one number before softmax to make the choice flatter or sharper. See [Inference. Decoding strategies and sampling](../Inference.%20Decoding%20strategies%20and%20sampling/Readme.md).
 
 The name is a little misleading. Softmax softens the question “which score is biggest?” (often called arg max), not the biggest value itself.
 

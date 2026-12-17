@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 900 750" role="img" aria-labelledby="title desc">
+  <title id="title">Which token comes first?</title>
+  <desc id="desc">The prompt is Birds fly south. At the last prompt position, in scores 1.6 and each scores 0.9. The request starts at zero milliseconds and two tokens arrive at 320 and 400 milliseconds. Find the first choice and the two waits.</desc>
+  <!-- Shared type scale. All locations use the 900 by 750 drawing grid. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; }
+      .title { font-size: 37px; font-weight: 700; }
+      .heading { font-size: 27px; font-weight: 700; }
+      .token { font-size: 29px; font-weight: 700; }
+      .label { font-size: 23px; font-weight: 700; }
+      .copy { font-size: 23px; }
+      .note { font-size: 21px; }
+      .small { font-size: 20px; font-weight: 700; }
+      .number { font-size: 33px; font-weight: 700; }
+    </style>
+  </defs>
+  <!-- Reading order starts with the question or result above the diagram. -->
+  <g id="heading">
+    <rect width="900" height="750" fill="#ffffff"/>
+    <text x="36" y="56" class="title" fill="#17243a" text-anchor="start">Which token comes first?</text>
+    <text x="37" y="98" class="copy" fill="#465971" text-anchor="start">Use the largest score. Each word counts as one token.</text>
+  </g>
+  <!-- Token positions correspond to the positions used in the review questions. -->
+  <g id="practice-prompt">
+    <text x="40" y="158" class="heading" fill="#17243a" text-anchor="start">Prompt</text>
+    <rect x="40" y="182" width="262" height="79" rx="10" fill="#eaf2ff"/>
+    <text x="171" y="231.5" class="token" fill="#2255b4" text-anchor="middle">Birds</text>
+    <rect x="317" y="182" width="262" height="79" rx="10" fill="#eaf2ff"/>
+    <text x="448" y="231.5" class="token" fill="#2255b4" text-anchor="middle">fly</text>
+    <rect x="594" y="182" width="262" height="79" rx="10" fill="#eaf2ff"/>
+    <text x="725" y="231.5" class="token" fill="#2255b4" text-anchor="middle">south</text>
+  </g>
+  <!-- Both candidates use the same scale. Neither is marked as the answer. -->
+  <g id="practice-choices">
+    <text x="40" y="328" class="heading" fill="#17243a" text-anchor="start">Two possible continuations</text>
+    <text x="43" y="389" class="token" fill="#17243a" text-anchor="start">in</text>
+    <rect x="163" y="355" width="540" height="46" rx="6" fill="#f4f7fb"/>
+    <rect x="163" y="355" width="480" height="46" rx="6" fill="#94b5e8"/>
+    <text x="737" y="388" class="token" fill="#17243a" text-anchor="start">1.6</text>
+    <text x="43" y="457" class="token" fill="#17243a" text-anchor="start">each</text>
+    <rect x="163" y="423" width="540" height="46" rx="6" fill="#f4f7fb"/>
+    <rect x="163" y="423" width="270" height="46" rx="6" fill="#94b5e8"/>
+    <text x="737" y="456" class="token" fill="#17243a" text-anchor="start">0.9</text>
+  </g>
+  <!-- One millisecond spans 1.75 drawing units. Both intervals are left for the reader. -->
+  <g id="practice-times">
+    <line x1="40" y1="499" x2="858" y2="499" stroke="#ccd6e3" stroke-width="2"/>
+    <text x="40" y="552" class="heading" fill="#17243a" text-anchor="start">Arrival times in milliseconds (ms)</text>
+    <line x1="89" y1="628" x2="789" y2="628" stroke="#465971" stroke-width="5"/>
+    <circle cx="89" cy="628" r="11" fill="#465971"/>
+    <text x="89" y="605" class="small" fill="#465971" text-anchor="middle">Sent</text>
+    <text x="89" y="683" class="label" fill="#17243a" text-anchor="middle">0 ms</text>
+    <circle cx="649" cy="628" r="11" fill="#087363"/>
+    <text x="649" y="605" class="small" fill="#465971" text-anchor="middle">Token 1</text>
+    <text x="649" y="683" class="label" fill="#17243a" text-anchor="middle">320 ms</text>
+    <circle cx="789" cy="628" r="11" fill="#087363"/>
+    <text x="789" y="605" class="small" fill="#465971" text-anchor="middle">Token 2</text>
+    <text x="789" y="683" class="label" fill="#17243a" text-anchor="middle">400 ms</text>
+  </g>
+</svg>

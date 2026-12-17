@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1250" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc">
+  <title id="title">Where prefill fits in a reply</title>
+  <desc id="desc">Prefill processes the prompt and produces scores for the first token. The key–value cache holds the results for “The cat sat” as the reply continues with “on”. If the server supports prefix caching, another request can reuse entries for an identical start.</desc>
+  <!-- Common typography for the request map and the three examples below it. -->
+  <defs><style>text { font-family: Arial, Helvetica, sans-serif; }</style></defs>
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <text x="30" y="44" font-size="30" font-weight="700" text-anchor="start" fill="#172033">Where prefill fits in a reply</text>
+  <text x="30" y="78" font-size="20" font-weight="400" text-anchor="start" fill="#52657e">Start at “Assemble context” and follow the arrows from the prompt to the reply.</text>
+  <!-- The entry and return paths reach different parts of model execution. -->
+  <g id="shared-flow">
+    <!-- Context assembly. -->
+    <g id="context-assembly">
+      <rect x="30" y="130" width="250" height="160" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+      <text x="50" y="166" font-size="23" font-weight="700" text-anchor="start" fill="#172033">Assemble context</text>
+      <text x="50" y="200" font-size="18" font-weight="400" text-anchor="start" fill="#172033">The app combines</text>
+      <text x="50" y="230" font-size="18" font-weight="400" text-anchor="start" fill="#172033">your text with any</text>
+      <text x="50" y="260" font-size="18" font-weight="400" text-anchor="start" fill="#172033">instructions.</text>
+    </g>
+    <!-- Prefix reuse. -->
+    <g id="prefix-reuse">
+      <rect x="320" y="130" width="250" height="160" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+      <text x="340" y="166" font-size="23" font-weight="700" text-anchor="start" fill="#172033">Prefix caching</text>
+      <text x="340" y="200" font-size="18" font-weight="400" text-anchor="start" fill="#172033">Optional reuse for</text>
+      <text x="340" y="230" font-size="18" font-weight="400" text-anchor="start" fill="#172033">an exact match at</text>
+      <text x="340" y="260" font-size="18" font-weight="400" text-anchor="start" fill="#172033">the start of the prompt.</text>
+    </g>
+    <!-- Model execution. -->
+    <g id="model-execution">
+      <!-- The tab touches the top of the stage covered by this article. -->
+      <rect x="624" y="100" width="142" height="30" rx="5" fill="#1e40af"/>
+      <text x="695" y="121" font-size="16" font-weight="700" text-anchor="middle" fill="#ffffff">THIS ARTICLE</text>
+      <rect x="610" y="130" width="300" height="350" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="3" data-focus="true"/>
+      <text x="630" y="166" font-size="23" font-weight="700" text-anchor="start" fill="#172033">Model execution</text>
+      <rect id="prefill-stage" x="630" y="190" width="260" height="90" rx="12" fill="#2255b4"/>
+      <text x="650" y="222" font-size="22" font-weight="700" text-anchor="start" fill="#ffffff">Prefill → scores</text>
+      <text x="650" y="256" font-size="19" font-weight="400" text-anchor="start" fill="#ffffff">Process uncached input.</text>
+      <rect x="630" y="315" width="260" height="90" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+      <text x="650" y="348" font-size="22" font-weight="700" text-anchor="start" fill="#172033">Decode → scores</text>
+      <text x="650" y="382" font-size="19" font-weight="400" text-anchor="start" fill="#172033">Read the chosen token.</text>
+      <text x="630" y="438" font-size="20" font-weight="700" text-anchor="start" fill="#172033">Key–value (KV) cache</text>
+      <text x="630" y="465" font-size="18" font-weight="400" text-anchor="start" fill="#172033">Stores results for reuse.</text>
+    </g>
+    <!-- Token selection. -->
+    <g id="token-selection">
+      <rect x="950" y="130" width="220" height="170" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+      <text x="970" y="166" font-size="23" font-weight="700" text-anchor="start" fill="#172033">Select a token</text>
+      <text x="970" y="200" font-size="18" font-weight="400" text-anchor="start" fill="#172033">Use the scores to</text>
+      <text x="970" y="230" font-size="18" font-weight="400" text-anchor="start" fill="#172033">choose the next</text>
+      <text x="970" y="260" font-size="18" font-weight="400" text-anchor="start" fill="#172033">piece of text.</text>
+    </g>
+    <!-- Reply. -->
+    <g id="reply">
+      <rect x="1020" y="405" width="150" height="75" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+      <text x="1095" y="437" font-size="22" font-weight="700" text-anchor="middle" fill="#172033">Reply ends</text>
+      <text x="1095" y="465" font-size="18" font-weight="400" text-anchor="middle" fill="#172033">No next pass</text>
+    </g>
+    <!-- Optional inputs feed the first two stages. The tips stop at the outer borders. -->
+    <g id="external-inputs">
+      <rect x="30" y="350" width="250" height="130" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+      <text x="50" y="386" font-size="23" font-weight="700" text-anchor="start" fill="#172033">Saved messages</text>
+      <text x="50" y="422" font-size="18" font-weight="400" text-anchor="start" fill="#172033">The app can add</text>
+      <text x="50" y="452" font-size="18" font-weight="400" text-anchor="start" fill="#172033">earlier chat turns.</text>
+      <rect x="320" y="350" width="250" height="130" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+      <text x="340" y="386" font-size="23" font-weight="700" text-anchor="start" fill="#172033">Earlier request</text>
+      <text x="340" y="422" font-size="18" font-weight="400" text-anchor="start" fill="#172033">Saved keys and values</text>
+      <text x="340" y="452" font-size="18" font-weight="400" text-anchor="start" fill="#172033">for the opening tokens.</text>
+      <path data-connector="true" d="M 155,350 L 155,301" fill="none" stroke="#52657e" stroke-width="2.5"/>
+      <polygon points="155,290.75 161,302 149,302" fill="#52657e"/>
+      <text x="170" y="328" font-size="18" font-weight="400" text-anchor="start" fill="#172033">read</text>
+      <path data-connector="true" d="M 445,350 L 445,301" fill="none" stroke="#52657e" stroke-width="2.5"/>
+      <polygon points="445,290.75 451,302 439,302" fill="#52657e"/>
+      <text x="460" y="328" font-size="18" font-weight="400" text-anchor="start" fill="#172033">look up</text>
+    </g>
+    <!-- The shafts end inside the heads. Tips meet the outer edge of each 1.5-unit border. -->
+    <g id="request-flow">
+      <path data-connector="true" d="M 280,220 L 309,220" fill="none" stroke="#52657e" stroke-width="2.5"/>
+      <polygon points="319.25,220 308,226 308,214" fill="#52657e"/>
+      <path data-connector="true" d="M 570,235 L 619,235" fill="none" stroke="#52657e" stroke-width="2.5"/>
+      <polygon points="630,235 618,241 618,229" fill="#52657e"/>
+      <path data-connector="true" d="M 890,220 L 939,220" fill="none" stroke="#52657e" stroke-width="2.5"/>
+      <polygon points="949.25,220 938,226 938,214" fill="#52657e"/>
+      <path data-connector="true" d="M 890,360 L 925,360 L 925,270 L 939,270" fill="none" stroke="#52657e" stroke-width="2.5"/>
+      <polygon points="949.25,270 938,276 938,264" fill="#52657e"/>
+      <path data-connector="true" d="M 980,300 L 980,540 L 590,540 L 590,360 L 619,360" fill="none" stroke="#2255b4" stroke-width="3"/>
+      <polygon points="629.25,360 618,366 618,354" fill="#2255b4"/>
+      <text x="605" y="524" font-size="18" font-weight="700" text-anchor="start" fill="#2255b4">Continue with the chosen token</text>
+      <path data-connector="true" d="M 1110,300 L 1110,394" fill="none" stroke="#52657e" stroke-width="2.5"/>
+      <polygon points="1110,404.25 1104,393 1116,393" fill="#52657e"/>
+      <text x="1125" y="361" font-size="18" font-weight="400" text-anchor="start" fill="#172033">Stop</text>
+    </g>
+  </g>
+  <!-- The note explains the highlighted part of the request above. -->
+  <g id="reading-guide">
+    <rect x="30" y="576" width="1140" height="101" rx="12" fill="#eff6ff"/>
+    <text x="53" y="616" font-size="26" font-weight="700" text-anchor="start" fill="#1e40af">Prefill scores possible first tokens. The KV cache stores keys and values.</text>
+    <text x="53" y="652" font-size="23" font-weight="400" text-anchor="start" fill="#172033">Prefix caching can save work on a later request that starts with the same tokens.</text>
+  </g>
+  <!-- The lower sequence uses one box per token in this example. -->
+  <g id="topic-worked-example">
+    <text x="30" y="731" font-size="29" font-weight="700" text-anchor="start" fill="#172033">How “The cat sat” leads to “on”</text>
+    <!-- Build the prompt. -->
+    <g id="example-input">
+      <rect x="30" y="759" width="340" height="207" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+      <text x="50" y="798" font-size="24" font-weight="700" text-anchor="start" fill="#172033">Build the prompt</text>
+      <text x="50" y="838" font-size="21" font-weight="400" text-anchor="start" fill="#465971">Three input tokens</text>
+      <rect x="50" y="857" width="94.67" height="51" rx="8" fill="#e5ebf3"/>
+      <text x="97.33" y="891" font-size="24" font-weight="700" text-anchor="middle" fill="#172033">The</text>
+      <rect x="152.67" y="857" width="94.67" height="51" rx="8" fill="#e5ebf3"/>
+      <text x="200" y="891" font-size="24" font-weight="700" text-anchor="middle" fill="#172033">cat</text>
+      <rect x="255.33" y="857" width="94.67" height="51" rx="8" fill="#e5ebf3"/>
+      <text x="302.66" y="891" font-size="24" font-weight="700" text-anchor="middle" fill="#172033">sat</text>
+      <text x="50" y="944" font-size="21" font-weight="400" text-anchor="start" fill="#172033">All three are known.</text>
+    </g>
+    <!-- Run prefill. -->
+    <g id="example-prefill">
+      <rect x="430" y="759" width="340" height="207" rx="12" fill="#eff6ff" stroke="#93bdf5" stroke-width="1.5"/>
+      <text x="450" y="798" font-size="24" font-weight="700" text-anchor="start" fill="#1e40af">Run prefill</text>
+      <text x="450" y="838" font-size="21" font-weight="400" text-anchor="start" fill="#465971">Positions in the KV cache</text>
+      <rect x="450" y="857" width="94.67" height="51" rx="8" fill="#dceaff"/>
+      <text x="497.33" y="891" font-size="24" font-weight="700" text-anchor="middle" fill="#1e4fa8">The</text>
+      <rect x="552.67" y="857" width="94.67" height="51" rx="8" fill="#dceaff"/>
+      <text x="600" y="891" font-size="24" font-weight="700" text-anchor="middle" fill="#1e4fa8">cat</text>
+      <rect x="655.33" y="857" width="94.67" height="51" rx="8" fill="#dceaff"/>
+      <text x="702.66" y="891" font-size="24" font-weight="700" text-anchor="middle" fill="#1e4fa8">sat</text>
+      <text x="450" y="944" font-size="21" font-weight="400" text-anchor="start" fill="#172033">Use the scores at “sat”.</text>
+    </g>
+    <!-- Select a token. -->
+    <g id="example-choice">
+      <rect x="830" y="759" width="340" height="207" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+      <text x="850" y="798" font-size="24" font-weight="700" text-anchor="start" fill="#172033">Select a token</text>
+      <text x="850" y="838" font-size="21" font-weight="400" text-anchor="start" fill="#465971">First output</text>
+      <rect x="850" y="857" width="300" height="51" rx="8" fill="#fff2d5"/>
+      <text x="1000" y="891" font-size="24" font-weight="700" text-anchor="middle" fill="#91500a">on</text>
+      <text x="850" y="944" font-size="21" font-weight="400" text-anchor="start" fill="#172033">The cache ends at “sat”.</text>
+    </g>
+    <!-- Each shaft ends inside its head. The tips meet the next panel at its left boundary. -->
+    <path data-connector="true" d="M 370,868 H 418" fill="none" stroke="#52657e" stroke-width="3"/>
+    <polygon points="429.25,868 415,876 415,860" fill="#52657e"/>
+    <path data-connector="true" d="M 770,868 H 818" fill="none" stroke="#52657e" stroke-width="3"/>
+    <polygon points="829.25,868 815,876 815,860" fill="#52657e"/>
+  </g>
+</svg>

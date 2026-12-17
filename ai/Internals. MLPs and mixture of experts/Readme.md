@@ -81,7 +81,7 @@ In a **dense** transformer MLP, every token position goes through the full netwo
 
 Take the two positions in “The cat.” The first row reuses section 2’s calculation for `The`, giving the update `[5, 3]`. For `cat`, start with `[1, 0]` and apply exactly the same rules: `toy_mlp(1, 0)`. Expansion gives `[1, −1, 1]`, ReLU gives `[1, 0, 1]`, and the final projection gives `[2, 1]`. The updates differ only because the inputs differ.
 
-Each row uses only its own input numbers, so the rows do not wait for each other. A GPU stacks all positions into one matrix and runs the MLP for all of them in a single matrix multiplication. That is a large part of why reading a long prompt is fast compared with writing the answer one token at a time, as [Inference. Prefill and KV cache](../Inference.%20Prefill%20and%20KV%20cache/Readme.md) explains.
+Each row uses only its own input numbers, so the rows do not wait for each other. A GPU stacks all positions into one matrix and runs the MLP for all of them in a single matrix multiplication. That is a large part of why reading a long prompt is fast compared with writing the answer one token at a time, as [Inference. Prefill](../Inference.%20Prefill/Readme.md#3-how-can-the-model-read-the-prompt-in-parallel) explains.
 
 ## 4. Why put a nonlinear rule in the middle?
 
