@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000"
+     role="img" aria-labelledby="title desc">
+  <title id="title">A forward proxy can allow or block a site</title>
+  <desc id="desc">Two browsers ask the company proxy to open a tunnel. It connects the first employee to shop.example on port 443. It refuses the second employee’s request for games.example before contacting the games site. In the allowed tunnel the proxy can see the destination but the order path stays encrypted between browser and shop.</desc>
+
+  <!-- Shared text and arrow geometry. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; text-anchor: middle; fill: #162c45; }
+      .title { font-size: 48px; font-weight: 700; }
+      .intro { font-size: 31px; fill: #40566e; }
+      .decision { font-size: 36px; font-weight: 700; text-anchor: start; }
+      .command { font-family: Menlo, Consolas, monospace; font-size: 34px; text-anchor: start; }
+      .node { font-size: 33px; font-weight: 700; }
+      .role { font-size: 37px; font-weight: 700; fill: #ffffff; }
+      .action { font-size: 30px; fill: #ffffff; }
+      .denied { font-size: 29px; font-weight: 700; fill: #a22738; }
+      .code { font-family: Menlo, Consolas, monospace; font-size: 36px; }
+      .request-arrow { stroke: #285b8f; stroke-width: 5; fill: none; marker-end: url(#request-tip); }
+      .denial-arrow { stroke: #b22f3c; stroke-width: 5; fill: none; marker-end: url(#denial-tip); }
+    </style>
+    <!-- Each nose extends 8 px past its shaft. The tip meets the outside edge of the target. -->
+    <marker id="request-tip" markerWidth="24" markerHeight="22" markerUnits="userSpaceOnUse"
+            viewBox="0 0 24 22" refX="16" refY="11" orient="auto">
+      <path d="M0 0 L24 11 L0 22 Z" fill="#285b8f"/>
+    </marker>
+    <marker id="denial-tip" markerWidth="24" markerHeight="22" markerUnits="userSpaceOnUse"
+            viewBox="0 0 24 22" refX="16" refY="11" orient="auto">
+      <path d="M0 0 L24 11 L0 22 Z" fill="#b22f3c"/>
+    </marker>
+
+    <!-- Device and service symbols match the shop overview. -->
+    <symbol id="employee" viewBox="0 0 94 60">
+      <rect x="9.5" y="2.5" width="75" height="48" rx="6" fill="#ffffff" stroke="#19364f" stroke-width="5"/>
+      <circle cx="47" cy="18" r="9" fill="#205d9b"/>
+      <path d="M30 43 Q30 30 47 30 Q64 30 64 43 Z" fill="#205d9b"/>
+      <path d="M8 49 H86 L94 55 Q94 59 88 59 H6 Q0 59 0 55 Z" fill="#19364f"/>
+      <path d="M39 53 H55" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="store" viewBox="0 0 140 110">
+      <rect x="15" y="33" width="110" height="72" rx="3" fill="#ffffff" stroke="#19364f" stroke-width="6"/>
+      <rect x="30" y="59" width="38" height="30" rx="3" fill="#9ddbcf" stroke="#19364f" stroke-width="5"/>
+      <path d="M82 104 V59 H109 V104" fill="#c6e7f5" stroke="#19364f" stroke-width="5"/>
+      <path d="M3 33 L17 4 H123 L137 33 V37 Q125 58 110 39 Q97 58 84 39 Q70 58 56 39 Q42 58 30 39 Q15 58 3 37 Z"
+            fill="#139582" stroke="#19364f" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M40 7 H59 L53 37 Q43 50 33 37 Z M81 7 H100 L107 37 Q97 50 87 37 Z" fill="#ffffff"/>
+    </symbol>
+  </defs>
+
+  <!-- Read the subject and comparison rule first. -->
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <text x="600" y="68" class="title">A forward proxy checks the destination</text>
+  <text x="600" y="119" class="intro">Each browser asks the company proxy to open a tunnel.</text>
+
+  <!-- A permitted host and port lead to a connection through the proxy. -->
+  <g id="allowed-tunnel">
+    <rect x="32" y="153" width="1136" height="297" rx="24" fill="#edf5ff"/>
+    <text x="70" y="214" class="decision" style="fill:#066e63">Allowed</text>
+    <text x="356" y="215" class="command">CONNECT shop.example:443</text>
+    <use href="#employee" x="113" y="268" width="141" height="90"/>
+    <text x="183" y="411" class="node">Employee 1</text>
+    <rect x="405" y="257" width="390" height="134" rx="18" fill="#205d9b"/>
+    <text x="600" y="313" class="role">Forward proxy</text>
+    <text x="600" y="360" class="action">Opens the tunnel</text>
+    <use href="#store" x="946" y="250" width="140" height="110"/>
+    <text x="1016" y="411" class="node">Shop</text>
+    <path class="request-arrow" d="M243.5 323 H397"/>
+    <path class="request-arrow" d="M795 323 H950"/>
+  </g>
+
+  <!-- The rejected request ends at the proxy. No connection reaches the games site. -->
+  <g id="blocked-destination">
+    <rect x="32" y="474" width="1136" height="297" rx="24" fill="#fff2f2"/>
+    <text x="70" y="535" class="decision" style="fill:#a22738">Blocked</text>
+    <text x="356" y="536" class="command">CONNECT games.example:443</text>
+    <use href="#employee" x="113" y="589" width="141" height="90"/>
+    <text x="183" y="732" class="node">Employee 2</text>
+    <rect x="405" y="578" width="390" height="134" rx="18" fill="#205d9b"/>
+    <text x="600" y="634" class="role">Forward proxy</text>
+    <text x="600" y="681" class="action">Refuses the tunnel</text>
+    <path class="request-arrow" d="M243.5 612 H397"/>
+    <path class="denial-arrow" d="M405 651 H251.5"/>
+    <text x="324" y="697" class="denied">Denied</text>
+
+    <!-- An isolated destination makes the missing outbound connection explicit. -->
+    <g id="unreached-site">
+      <rect x="937" y="577" width="158" height="100" rx="12" fill="#ffffff" stroke="#7a879b" stroke-width="5"/>
+      <path d="M938 601 H1094" stroke="#7a879b" stroke-width="4"/>
+      <circle cx="953" cy="589" r="4" fill="#7a879b"/><circle cx="966" cy="589" r="4" fill="#7a879b"/>
+      <circle cx="1016" cy="638" r="25" fill="#b22f3c"/>
+      <path d="M1006 628 L1026 648 M1026 628 L1006 648" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+      <text x="1016" y="732" class="node">No connection</text>
+    </g>
+  </g>
+
+  <!-- The destination is in CONNECT. The order path travels later inside the encrypted tunnel. -->
+  <g id="tunnel-visibility">
+    <rect x="32" y="796" width="1136" height="176" rx="22" fill="#f3f6fa"/>
+    <path d="M600 820 V948" stroke="#b4c6d8" stroke-width="3"/>
+    <text x="316" y="861" class="node">Visible to the proxy</text>
+    <text x="316" y="926" class="code">shop.example:443</text>
+    <text x="884" y="861" class="node">Encrypted in the tunnel</text>
+    <text x="884" y="926" class="code">/orders/42</text>
+  </g>
+</svg>

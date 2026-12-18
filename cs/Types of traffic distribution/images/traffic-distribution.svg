@@ -1,0 +1,229 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1250" viewBox="0 0 1500 1250"
+     role="img" aria-labelledby="title desc">
+  <title id="title">Four roles in web traffic at an online shop</title>
+  <desc id="desc">Three employees share a forward proxy to reach the shop. A browser and a mobile app reach the shop’s Orders service through its reverse proxy. A load balancer sends requests 1 and 3 to Orders A and request 2 to Orders B, two copies of the same service. An application programming interface (API) gateway routes separate requests to the Orders, Catalog and Cart microservices by path. It returns 429 Too Many Requests to the app if it exceeds its limit.</desc>
+
+  <!-- Shared labels, request and response markers, and endpoint symbols. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; text-anchor: middle; fill: #162c45; }
+      .title { font-size: 54px; font-weight: 700; }
+      .intro { font-size: 34px; fill: #40566e; }
+      .network { font-size: 31px; font-weight: 700; }
+      .role { font-size: 44px; font-weight: 700; fill: #ffffff; }
+      .task { font-size: 33px; fill: #ffffff; }
+      .node { font-size: 34px; font-weight: 700; }
+      .client { font-size: 32px; font-weight: 700; text-anchor: start; }
+      .service { font-size: 31px; font-weight: 700; text-anchor: start; }
+      .route { font-size: 31px; font-weight: 700; fill: #255885; }
+      .path { font-family: Menlo, Consolas, monospace; font-size: 30px; fill: #255885; }
+      .reply { font-size: 31px; font-weight: 700; fill: #af2d35; }
+      .number { font-size: 34px; font-weight: 700; fill: #ffffff; }
+      .key { font-size: 30px; fill: #40566e; }
+      .request-arrow { fill: none; stroke: #285b8f; stroke-width: 6; marker-end: url(#request-head); }
+      .reply-arrow { fill: none; stroke: #ba343c; stroke-width: 6; marker-end: url(#reply-head); }
+    </style>
+
+    <!-- All final tangents are horizontal. The tip projects 10 px beyond the shaft end. -->
+    <marker id="request-head" markerUnits="userSpaceOnUse" markerWidth="28" markerHeight="26"
+            viewBox="0 0 28 26" refX="18" refY="13" orient="auto">
+      <path d="M0 0 L28 13 L0 26 Z" fill="#285b8f"/>
+    </marker>
+    <marker id="reply-head" markerUnits="userSpaceOnUse" markerWidth="28" markerHeight="26"
+            viewBox="0 0 28 26" refX="18" refY="13" orient="auto">
+      <path d="M0 0 L28 13 L0 26 Z" fill="#ba343c"/>
+    </marker>
+
+    <!-- Client devices share an outline and a blue browser or app window. -->
+    <symbol id="employee" viewBox="0 0 94 60">
+      <rect x="9.5" y="2.5" width="75" height="48" rx="6" fill="#ffffff" stroke="#19364f" stroke-width="5"/>
+      <circle cx="47" cy="18" r="9" fill="#205d9b"/>
+      <path d="M30 43 Q30 30 47 30 Q64 30 64 43 Z" fill="#205d9b"/>
+      <path d="M8 49 H86 L94 55 Q94 59 88 59 H6 Q0 59 0 55 Z" fill="#19364f"/>
+      <path d="M39 53 H55" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="browser" viewBox="0 0 160 102">
+      <rect x="17" y="3" width="126" height="83" rx="8" fill="#fff" stroke="#19364f" stroke-width="6"/>
+      <path d="M20 23 H140" stroke="#19364f" stroke-width="4"/>
+      <g fill="#24639b">
+        <circle cx="30" cy="14" r="3.5"/><circle cx="42" cy="14" r="3.5"/><circle cx="54" cy="14" r="3.5"/>
+      </g>
+      <rect x="30" y="34" width="33" height="39" rx="4" fill="#70b2ec"/>
+      <path d="M75 40 H130 M75 55 H130 M75 69 H113" fill="none" stroke="#40709c" stroke-width="6"/>
+      <path d="M14 84 H146 L159 95 Q159 101 149 101 H11 Q1 101 1 95 Z" fill="#19364f"/>
+      <path d="M66 90 H94" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="phone" viewBox="0 0 90 146">
+      <rect x="3" y="3" width="84" height="140" rx="15" fill="#ffffff" stroke="#19364f" stroke-width="6"/>
+      <path d="M34 14 H56 M36 132 H54" stroke="#19364f" stroke-width="6" stroke-linecap="round"/>
+      <rect x="12" y="26" width="66" height="94" rx="5" fill="#e0efff"/>
+      <path d="M24 47 H66 M24 60 H59 M24 73 H53" stroke="#356896" stroke-width="6"/>
+      <rect x="24" y="88" width="42" height="16" rx="4" fill="#2873bb"/>
+    </symbol>
+
+    <!-- The public storefront and the internal service have different silhouettes. -->
+    <symbol id="store" viewBox="0 0 140 110">
+      <rect x="15" y="33" width="110" height="72" rx="3" fill="#ffffff" stroke="#19364f" stroke-width="6"/>
+      <rect x="30" y="59" width="38" height="30" rx="3" fill="#9ddbcf" stroke="#19364f" stroke-width="5"/>
+      <path d="M82 104 V59 H109 V104" fill="#c6e7f5" stroke="#19364f" stroke-width="5"/>
+      <path d="M3 33 L17 4 H123 L137 33 V37 Q125 58 110 39 Q97 58 84 39 Q70 58 56 39 Q42 58 30 39 Q15 58 3 37 Z"
+            fill="#139582" stroke="#19364f" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M40 7 H59 L53 37 Q43 50 33 37 Z M81 7 H100 L107 37 Q97 50 87 37 Z" fill="#ffffff"/>
+    </symbol>
+    <symbol id="orders" viewBox="0 0 136 110">
+      <g fill="#f7fffd" stroke="#19364f" stroke-width="6">
+        <rect x="3" y="3" width="130" height="44" rx="9"/>
+        <rect x="3" y="63" width="130" height="44" rx="9"/>
+      </g>
+      <path d="M20 25 H73 M20 85 H73" stroke="#35647b" stroke-width="8" stroke-linecap="round"/>
+      <g fill="#07806f">
+        <circle cx="108" cy="25" r="9"/><circle cx="108" cy="85" r="9"/>
+      </g>
+    </symbol>
+
+    <!-- Service icons distinguish business functions from the two Orders copies above them. -->
+    <symbol id="order-list" viewBox="0 0 46 46">
+      <rect x="7" y="3" width="32" height="40" rx="4" fill="#eee8f8" stroke="#66428c" stroke-width="4"/>
+      <path d="M15 14 H31 M15 23 H31 M15 32 H25" stroke="#66428c" stroke-width="4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="product-grid" viewBox="0 0 46 46">
+      <g fill="#66428c">
+        <rect x="4" y="4" width="16" height="16" rx="3"/><rect x="26" y="4" width="16" height="16" rx="3"/>
+        <rect x="4" y="26" width="16" height="16" rx="3"/><rect x="26" y="26" width="16" height="16" rx="3"/>
+      </g>
+    </symbol>
+    <symbol id="shopping-cart" viewBox="0 0 46 46">
+      <path d="M3 6 H9 L15 30 H37 L43 13 H11" fill="none" stroke="#66428c" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="18" cy="39" r="4" fill="#66428c"/><circle cx="34" cy="39" r="4" fill="#66428c"/>
+    </symbol>
+  </defs>
+
+  <!-- Each row is independent. The two network boundaries deliberately switch sides. -->
+  <rect width="1500" height="1250" fill="#ffffff"/>
+  <text x="750" y="69" class="title">How web requests reach a shop</text>
+  <text x="750" y="119" class="intro">Read each row separately. One server can play several roles.</text>
+
+  <!-- All three employees share the company's outbound proxy. -->
+  <g id="forward-proxy">
+    <rect x="40" y="153" width="968" height="238" rx="26" fill="#edf5ff" stroke="#91b7de" stroke-width="3"/>
+    <text x="750" y="196" class="network" style="fill:#225681">Company network</text>
+    <g id="employees">
+      <text x="68" y="213" class="client">Employee 1</text>
+      <text x="68" y="286" class="client">Employee 2</text>
+      <text x="68" y="359" class="client">Employee 3</text>
+      <use href="#employee" x="263" y="176" width="94" height="60"/>
+      <use href="#employee" x="263" y="249" width="94" height="60"/>
+      <use href="#employee" x="263" y="322" width="94" height="60"/>
+    </g>
+    <rect x="530" y="216" width="440" height="144" rx="20" fill="#205d9b"/>
+    <text x="750" y="279" class="role">Forward proxy</text>
+    <text x="750" y="328" class="task">Acts for the clients</text>
+    <use href="#store" x="1240" y="213" width="140" height="110"/>
+    <text x="1310" y="363" class="node">shop.example</text>
+
+    <!-- Separate landing points keep each employee's arrow visible at the shared proxy. -->
+    <path class="request-arrow" d="M350 202 C418 202 452 243 520 243"/>
+    <path class="request-arrow" d="M350 275 C418 275 452 288 520 288"/>
+    <path class="request-arrow" d="M350 348 C418 348 452 333 520 333"/>
+    <path class="request-arrow" d="M970 288 H1242"/>
+    <text x="1111" y="262" class="route">Internet</text>
+  </g>
+
+  <!-- Two kinds of client use the shop's public address. -->
+  <g id="reverse-proxy">
+    <rect x="492" y="416" width="968" height="238" rx="26" fill="#e9f8f4" stroke="#7cbfb4" stroke-width="3"/>
+    <text x="750" y="459" class="network" style="fill:#096b60">Shop network</text>
+    <text x="68" y="492" class="client">Browser</text>
+    <use href="#browser" x="211" y="450" width="120" height="76.5"/>
+    <text x="68" y="609" class="client">Shop app</text>
+    <use href="#phone" x="244" y="555" width="54" height="87.6"/>
+    <rect x="530" y="479" width="440" height="144" rx="20" fill="#066e63"/>
+    <text x="750" y="542" class="role">Reverse proxy</text>
+    <text x="750" y="591" class="task">Acts for the shop</text>
+    <use href="#orders" x="1242" y="472" width="136" height="110"/>
+    <text x="1310" y="626" class="node">Orders service</text>
+
+    <!-- Both clients cross the network boundary before reaching the reverse proxy. -->
+    <path class="request-arrow" d="M320.5 481 C398 481 441 513 520 513"/>
+    <path class="request-arrow" d="M298 598 C379 598 445 589 520 589"/>
+    <path class="request-arrow" d="M970 551 H1232"/>
+    <text x="405" y="558" class="route">Internet</text>
+    <text x="1106" y="525" class="route">Order lookup</text>
+  </g>
+
+  <!-- Numbers identify requests across both sides of one possible weighted split. -->
+  <g id="load-balancer">
+    <rect x="40" y="680" width="1420" height="236" rx="26" fill="#f5f7fb"/>
+    <g fill="#3f4c91">
+      <circle cx="114" cy="775" r="32"/><circle cx="190" cy="775" r="32"/><circle cx="266" cy="775" r="32"/>
+    </g>
+    <text x="114" y="787" class="number">1</text>
+    <text x="190" y="787" class="number">2</text>
+    <text x="266" y="787" class="number">3</text>
+    <text x="190" y="860" class="node">3 requests</text>
+    <rect x="530" y="726" width="440" height="144" rx="20" fill="#3f4c91"/>
+    <text x="750" y="789" class="role">Load balancer</text>
+    <text x="750" y="838" class="task">One server per request</text>
+
+    <!-- A and B are copies of the same service. The numbered groups are disjoint. -->
+    <g id="orders-copies">
+      <rect x="1115" y="699" width="322" height="88" rx="16" fill="#ffffff" stroke="#a4adce" stroke-width="4"/>
+      <rect x="1115" y="809" width="322" height="88" rx="16" fill="#ffffff" stroke="#a4adce" stroke-width="4"/>
+      <text x="1210" y="755" class="node">Orders A</text>
+      <text x="1210" y="865" class="node">Orders B</text>
+      <g fill="#3f4c91">
+        <circle cx="1324" cy="743" r="32"/><circle cx="1396" cy="743" r="32"/><circle cx="1324" cy="853" r="32"/>
+      </g>
+      <text x="1324" y="755" class="number">1</text>
+      <text x="1396" y="755" class="number">3</text>
+      <text x="1324" y="865" class="number">2</text>
+    </g>
+
+    <!-- Each branch ends horizontally at the outside of its copy's 4 px border. -->
+    <path class="request-arrow" d="M325 798 H520"/>
+    <path class="request-arrow" d="M970 775 C1035 775 1035 743 1103 743"/>
+    <path class="request-arrow" d="M970 821 C1035 821 1035 853 1103 853"/>
+  </g>
+
+  <!-- Each allowed request takes one route. A rate-limited call returns to the app. -->
+  <g id="api-gateway">
+    <rect x="40" y="942" width="1420" height="275" rx="26" fill="#f7f5fc"/>
+    <use href="#phone" x="145" y="965" width="90" height="146"/>
+    <text x="190" y="1151" class="node">Shop app</text>
+    <rect x="530" y="960" width="440" height="200" rx="20" fill="#66428c"/>
+    <text x="750" y="1024" class="role">API gateway</text>
+    <text x="750" y="1076" class="task">Checks the call rate</text>
+    <text x="750" y="1122" class="task">Routes allowed calls</text>
+
+    <!-- Path labels sit above their arrows. The three destinations are distinct microservices. -->
+    <g id="microservices">
+      <text x="1326" y="971" class="network" style="fill:#593578;font-size:27px">Microservices</text>
+      <g fill="#ffffff" stroke="#baa7cf" stroke-width="3">
+        <rect x="1218" y="981" width="218" height="54" rx="13"/>
+        <rect x="1218" y="1046" width="218" height="54" rx="13"/>
+        <rect x="1218" y="1111" width="218" height="54" rx="13"/>
+      </g>
+      <use href="#order-list" x="1233" y="988" width="40" height="40"/>
+      <use href="#product-grid" x="1233" y="1053" width="40" height="40"/>
+      <use href="#shopping-cart" x="1233" y="1118" width="40" height="40"/>
+      <text x="1287" y="1019" class="service">Orders</text>
+      <text x="1287" y="1084" class="service">Catalog</text>
+      <text x="1287" y="1149" class="service">Cart</text>
+      <path class="request-arrow" d="M970 1008 H1206.5"/>
+      <path class="request-arrow" d="M970 1073 H1206.5"/>
+      <path class="request-arrow" d="M970 1138 H1206.5"/>
+      <text x="1093" y="986" class="path">/orders/42</text>
+      <text x="1093" y="1051" class="path">/products/7</text>
+      <text x="1093" y="1116" class="path">/cart</text>
+    </g>
+
+    <!-- The red response points left and touches the phone at x=235. -->
+    <path class="request-arrow" d="M235 1018 H520"/>
+    <path class="reply-arrow" d="M530 1091 H245"/>
+    <text x="382" y="992" class="route">Requests</text>
+    <text x="382" y="1070" class="reply">Over limit · 429</text>
+
+    <!-- Spell out both labels inside the example that uses them. -->
+    <text x="750" y="1199" class="key">API = application programming interface · 429 = Too Many Requests</text>
+  </g>
+</svg>

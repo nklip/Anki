@@ -62,6 +62,7 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
  * [Star Schema](./Star%20Schema/Readme.md) - fact and dimension tables, row grain, analytical queries, and the snowflake alternative
  * [Time Complexity](./Time%20Complexity/Readme.md) - how growth rates compare and what each one costs at scale
  * [Transaction isolation levels](./Transaction%20isolation%20levels/Readme.md) - lost updates, dirty and non-repeatable reads, phantoms, the four SQL isolation levels, and Oracle read-only transactions
+ * [Types of traffic distribution](./Types%20of%20traffic%20distribution/Readme.md) - how an online shop handles requests through forward and reverse proxies, weighted load balancing, and an API gateway that combines replies from microservices
  * [URI vs URL](./URI%20vs%20URL/Readme.md) - identification versus location, the URL subset, and concrete URL and URN examples
  * [Usability](./Usability/Readme.md) - how easy a product is to use, measured by Nielsen's five components: Learnability, Efficiency, Memorability, Errors, and Satisfaction, shown on a banking app's Send money screen, with trade-offs and usability testing
  * [Write combining](./Write%20combining/Readme.md) - how the CPU merges small writes to one 64-byte cache line into a single burst, why too many write streams lose the benefit, and a Java split-loop example

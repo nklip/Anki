@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000"
+     role="img" aria-labelledby="title desc">
+  <title id="title">A reverse proxy can change the path</title>
+  <desc id="desc">A browser asks shop.example for /orders/42. The reverse proxy replaces /orders/ with / and requests /42 from orders.internal. The Orders service reports that the order shipped. The proxy passes that answer to the browser at the original public address.</desc>
+
+  <!-- Shared text and arrow geometry. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; text-anchor: middle; fill: #162c45; }
+      .title { font-size: 48px; font-weight: 700; }
+      .intro { font-size: 31px; fill: #40566e; }
+      .node { font-size: 36px; font-weight: 700; }
+      .host { font-family: Menlo, Consolas, monospace; font-size: 29px; }
+      .step { font-size: 28px; font-weight: 700; fill: #ffffff; }
+      .path { font-family: Menlo, Consolas, monospace; font-size: 35px; font-weight: 700; fill: #205d9b; }
+      .response { font-size: 32px; font-weight: 700; fill: #066e63; }
+      .note { font-size: 30px; fill: #40566e; }
+      .address { font-family: Menlo, Consolas, monospace; font-size: 33px; }
+      .request-arrow { stroke: #285b8f; stroke-width: 5; fill: none; marker-end: url(#request-tip); }
+      .return-arrow { stroke: #067363; stroke-width: 5; fill: none; marker-end: url(#return-tip); }
+    </style>
+    <!-- Each nose extends 8 px past its shaft. The tip meets the outside edge of the target. -->
+    <marker id="request-tip" markerWidth="24" markerHeight="22" markerUnits="userSpaceOnUse"
+            viewBox="0 0 24 22" refX="16" refY="11" orient="auto">
+      <path d="M0 0 L24 11 L0 22 Z" fill="#285b8f"/>
+    </marker>
+    <marker id="return-tip" markerWidth="24" markerHeight="22" markerUnits="userSpaceOnUse"
+            viewBox="0 0 24 22" refX="16" refY="11" orient="auto">
+      <path d="M0 0 L24 11 L0 22 Z" fill="#067363"/>
+    </marker>
+
+    <!-- Device and service symbols match the shop overview. -->
+    <symbol id="browser" viewBox="0 0 160 102">
+      <rect x="17" y="3" width="126" height="83" rx="8" fill="#fff" stroke="#19364f" stroke-width="6"/>
+      <path d="M20 23 H140" stroke="#19364f" stroke-width="4"/>
+      <g fill="#24639b">
+        <circle cx="30" cy="14" r="3.5"/><circle cx="42" cy="14" r="3.5"/><circle cx="54" cy="14" r="3.5"/>
+      </g>
+      <rect x="30" y="34" width="33" height="39" rx="4" fill="#70b2ec"/>
+      <path d="M75 40 H130 M75 55 H130 M75 69 H113" fill="none" stroke="#40709c" stroke-width="6"/>
+      <path d="M14 84 H146 L159 95 Q159 101 149 101 H11 Q1 101 1 95 Z" fill="#19364f"/>
+      <path d="M66 90 H94" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+
+  <!-- Read the subject and comparison rule first. -->
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <text x="600" y="68" class="title">A reverse proxy can change the path</text>
+  <text x="600" y="119" class="intro">Read downward. The reply travels back through the proxy.</text>
+
+  <!-- The browser addresses the proxy. Only the proxy uses the internal server name. -->
+  <g id="participants">
+    <rect x="32" y="155" width="312" height="145" rx="20" fill="#edf5ff"/>
+    <use href="#browser" x="132" y="169" width="112" height="71.4"/>
+    <text x="188" y="281" class="node">Browser</text>
+    <rect x="420" y="155" width="360" height="145" rx="20" fill="#066e63"/>
+    <text x="600" y="217" class="node" style="fill:#ffffff">Reverse proxy</text>
+    <text x="600" y="265" class="host" style="fill:#ffffff">shop.example</text>
+    <rect x="844" y="155" width="336" height="145" rx="20" fill="#e4f5f0"/>
+    <text x="1012" y="217" class="node">Orders service</text>
+    <text x="1012" y="265" class="host">orders.internal</text>
+  </g>
+
+  <!-- Each vertical line tracks one participant through both request and reply. -->
+  <g id="lifelines" fill="#bdcede">
+    <rect x="184" y="300" width="8" height="478" rx="4"/>
+    <rect x="596" y="300" width="8" height="478" rx="4"/>
+    <rect x="1008" y="300" width="8" height="478" rx="4"/>
+  </g>
+
+  <!-- The proxy matches /orders/ and sends only the remaining order identifier under the root. -->
+  <g id="lookup">
+    <circle cx="253" cy="359" r="24" fill="#285b8f"/>
+    <text x="253" y="369" class="step">1</text>
+    <text x="418" y="371" class="path">/orders/42</text>
+    <path class="request-arrow" d="M192 404 H588"/>
+    <circle cx="665" cy="462" r="24" fill="#285b8f"/>
+    <text x="665" y="472" class="step">2</text>
+    <text x="827" y="474" class="path">/42</text>
+    <path class="request-arrow" d="M604 507 H1000"/>
+    <text x="394" y="482" class="note">The proxy removes</text>
+    <text x="394" y="522" class="note">the /orders prefix.</text>
+  </g>
+
+  <!-- Responses return to the two callers in reverse order. -->
+  <g id="order-status">
+    <circle cx="665" cy="586" r="24" fill="#067363"/>
+    <text x="665" y="596" class="step">3</text>
+    <text x="841" y="597" class="response">Order 42 shipped</text>
+    <path class="return-arrow" d="M1008 631 H612"/>
+    <circle cx="253" cy="689" r="24" fill="#067363"/>
+    <text x="253" y="699" class="step">4</text>
+    <text x="429" y="700" class="response">Order 42 shipped</text>
+    <path class="return-arrow" d="M596 734 H200"/>
+  </g>
+
+  <!-- Keep the two complete addresses side by side for comparison. -->
+  <g id="public-and-internal">
+    <rect x="32" y="800" width="1136" height="170" rx="22" fill="#f3f6fa"/>
+    <path d="M600 820 V948" stroke="#b4c6d8" stroke-width="3"/>
+    <text x="316" y="866" class="node">Public address</text>
+    <text x="316" y="927" class="address">shop.example/orders/42</text>
+    <text x="884" y="866" class="node">Internal address</text>
+    <text x="884" y="927" class="address">orders.internal/42</text>
+  </g>
+</svg>

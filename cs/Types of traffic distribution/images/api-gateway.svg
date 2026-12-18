@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000"
+     role="img" aria-labelledby="title desc">
+  <title id="title">One app request, two service calls</title>
+  <desc id="desc">The shop app requests /summary. The application programming interface (API) gateway asks Orders for the latest order and Cart for the item count. It combines the replies, so one response tells the app that order 42 shipped and there are two items in the cart.</desc>
+
+  <!-- Shared text and arrow geometry. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; text-anchor: middle; fill: #162c45; }
+      .title { font-size: 48px; font-weight: 700; }
+      .intro { font-size: 31px; fill: #40566e; }
+      .app { font-size: 37px; font-weight: 700; }
+      .summary { font-size: 32px; }
+      .call { font-family: Menlo, Consolas, monospace; font-size: 33px; font-weight: 700; fill: #205d9b; }
+      .role { font-size: 44px; font-weight: 700; fill: #ffffff; }
+      .job { font-size: 34px; fill: #ffffff; }
+      .request { font-size: 31px; font-weight: 700; fill: #205d9b; }
+      .reply { font-size: 31px; font-weight: 700; fill: #066e63; }
+      .service { font-size: 39px; font-weight: 700; }
+      .key { font-size: 28px; fill: #40566e; }
+      .request-arrow { stroke: #285b8f; stroke-width: 5; fill: none; marker-end: url(#request-tip); }
+      .return-arrow { stroke: #067363; stroke-width: 5; fill: none; marker-end: url(#return-tip); }
+    </style>
+    <!-- Each nose extends 8 px past its shaft. The tip meets the outside edge of the target. -->
+    <marker id="request-tip" markerWidth="24" markerHeight="22" markerUnits="userSpaceOnUse"
+            viewBox="0 0 24 22" refX="16" refY="11" orient="auto">
+      <path d="M0 0 L24 11 L0 22 Z" fill="#285b8f"/>
+    </marker>
+    <marker id="return-tip" markerWidth="24" markerHeight="22" markerUnits="userSpaceOnUse"
+            viewBox="0 0 24 22" refX="16" refY="11" orient="auto">
+      <path d="M0 0 L24 11 L0 22 Z" fill="#067363"/>
+    </marker>
+
+    <!-- Device and service symbols match the shop overview. -->
+    <symbol id="phone" viewBox="0 0 90 146">
+      <rect x="3" y="3" width="84" height="140" rx="15" fill="#ffffff" stroke="#19364f" stroke-width="6"/>
+      <path d="M34 14 H56 M36 132 H54" stroke="#19364f" stroke-width="6" stroke-linecap="round"/>
+      <rect x="12" y="26" width="66" height="94" rx="5" fill="#e0efff"/>
+      <path d="M24 47 H66 M24 60 H59 M24 73 H53" stroke="#356896" stroke-width="6"/>
+      <rect x="24" y="88" width="42" height="16" rx="4" fill="#2873bb"/>
+    </symbol>
+    <symbol id="order-list" viewBox="0 0 46 46">
+      <rect x="7" y="3" width="32" height="40" rx="4" fill="#eee8f8" stroke="#66428c" stroke-width="4"/>
+      <path d="M15 14 H31 M15 23 H31 M15 32 H25" stroke="#66428c" stroke-width="4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="shopping-cart" viewBox="0 0 46 46">
+      <path d="M3 6 H9 L15 30 H37 L43 13 H11" fill="none" stroke="#66428c" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="18" cy="39" r="4" fill="#66428c"/><circle cx="34" cy="39" r="4" fill="#66428c"/>
+    </symbol>
+  </defs>
+
+  <!-- Read the subject and comparison rule first. -->
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <text x="600" y="68" class="title">One app request, two service calls</text>
+  <text x="600" y="119" class="intro">Follow the blue requests down and the green replies back up.</text>
+
+  <!-- The app asks for and displays a single account summary. -->
+  <g id="shop-app">
+    <rect x="40" y="156" width="1120" height="150" rx="22" fill="#edf5ff"/>
+    <use href="#phone" x="93" y="179.9" width="63" height="102.2"/>
+    <text x="286" y="244" class="app">Shop app</text>
+    <path d="M430 181 V281" stroke="#97b4d0" stroke-width="3"/>
+    <text x="795" y="217" class="app">Account summary</text>
+    <text x="795" y="269" class="summary">Order 42 shipped · 2 items in cart</text>
+  </g>
+
+  <!-- Only the summary call and the combined reply cross the app boundary. -->
+  <g id="summary-exchange">
+    <path class="request-arrow" d="M310 306 V456"/>
+    <text x="434" y="396" class="call">/summary</text>
+    <path class="return-arrow" d="M890 464 V314"/>
+    <text x="770" y="396" class="reply">One reply</text>
+  </g>
+
+  <!-- The two service replies supply different fields in the combined result. -->
+  <g id="aggregation">
+    <rect x="40" y="464" width="1120" height="157" rx="22" fill="#66428c"/>
+    <text x="600" y="532" class="role">API gateway</text>
+    <text x="600" y="585" class="job">Combines the order status and the cart count</text>
+  </g>
+
+  <!-- Left pair of arrows belongs only to Orders. -->
+  <g id="orders-lookup">
+    <path class="request-arrow" d="M105 621 V796"/>
+    <text x="211" y="702" class="request"><tspan x="211">Latest</tspan><tspan x="211" dy="39">order</tspan></text>
+    <path class="return-arrow" d="M515 804 V629"/>
+    <text x="393" y="702" class="reply"><tspan x="393">Order 42</tspan><tspan x="393" dy="39">shipped</tspan></text>
+    <rect x="40" y="804" width="540" height="121" rx="20" fill="#f1ebf8"/>
+    <use href="#order-list" x="173" y="829.5" width="70" height="70"/>
+    <text x="353" y="878" class="service">Orders</text>
+  </g>
+
+  <!-- Right pair of arrows belongs only to Cart. -->
+  <g id="cart-lookup">
+    <path class="request-arrow" d="M685 621 V796"/>
+    <text x="790" y="702" class="request"><tspan x="790">Item</tspan><tspan x="790" dy="39">count</tspan></text>
+    <path class="return-arrow" d="M1095 804 V629"/>
+    <text x="982" y="722" class="reply">2 items</text>
+    <rect x="620" y="804" width="540" height="121" rx="20" fill="#f1ebf8"/>
+    <use href="#shopping-cart" x="783" y="829.5" width="70" height="70"/>
+    <text x="941" y="878" class="service">Cart</text>
+  </g>
+
+  <!-- Expand the abbreviation for readers seeing the diagram on its own. -->
+  <text x="600" y="974" class="key">API = application programming interface</text>
+</svg>
