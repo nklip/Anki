@@ -49,7 +49,7 @@ Here is one tool call in the shape the Claude API uses, written as Python dictio
  "content": "Meeting starts at 10:00."}
 ```
 
-The ID matters when the model asks for several tools at once: each result must be matched to its request. Real IDs are longer, such as `toolu_01A09q90qw90lq917835lq9`. Later diagrams shorten them to labels like `T1`. [Agents. Tool calls](../Agents.%20Tool%20calls/Readme.md) covers tool definitions and the checks before a tool runs. [Agents. A complete agent request, explained at every level](../Agents.%20A%20complete%20agent%20request%2C%20explained%20at%20every%20level/Readme.md#which-machine-runs-each-step) shows which machine runs each part: with Claude Code, the runtime and file tools run on your computer, and the model runs in Anthropic’s data center.
+The ID matters when the model asks for several tools at once: each result must be matched to its request. Real IDs are longer, such as `toolu_01A09q90qw90lq917835lq9`. Later diagrams shorten them to labels like `T1`. [Agents. Tool calls](../Agents.%20Tool%20calls/Readme.md) covers tool definitions and the checks before a tool runs. [Agents. A complete agent request, explained at every level](../Agents.%20A%20complete%20agent%20request%2C%20explained%20at%20every%20level/Readme.md#2-which-machine-runs-each-step) shows which machine runs each part: with Claude Code, the runtime and file tools run on your computer, and the model runs in Anthropic’s data center.
 
 ## 1. How does an agent loop work?
 

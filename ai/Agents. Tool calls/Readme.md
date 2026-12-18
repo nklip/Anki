@@ -34,7 +34,7 @@ A **tool** is a function that the runtime makes available to the model. Our tool
 
 **How to read this map.** Start at “Prepare context” and follow the arrows. The box marked “THIS ARTICLE”, “Validate and execute”, is runtime code, not the model. The lower panel follows call `R8` for `secrets.txt`. The input is well formed, but the user may not read that file, so the runtime leaves it closed and sends the model “Access denied” with the same call ID.
 
-Your own tools are **client tools**: they run in your application. Claude Code’s `Read`, `Edit`, and `Bash` run on your computer, while the model runs in Anthropic’s data center. A few **server tools**, such as web search, run on Anthropic’s side. [Agents. A complete agent request, explained at every level](../Agents.%20A%20complete%20agent%20request%2C%20explained%20at%20every%20level/Readme.md#which-machine-runs-each-step) draws this split.
+Your own tools are **client tools**: they run in your application. Claude Code’s `Read`, `Edit`, and `Bash` run on your computer, while the model runs in Anthropic’s data center. A few **server tools**, such as web search, run on Anthropic’s side. [Agents. A complete agent request, explained at every level](../Agents.%20A%20complete%20agent%20request%2C%20explained%20at%20every%20level/Readme.md#2-which-machine-runs-each-step) draws this split.
 
 ## 2. How a file lookup becomes an answer
 

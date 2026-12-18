@@ -16,18 +16,19 @@ The job: you ask, “Fix `total_items` in `marbles.py` to count marbles in equal
 
 [**Prerequisites:** The bug, the tests, and what pytest prints](#prerequisites-the-bug-the-tests-and-what-pytest-prints)
 
-**The ten questions:**
+**The eleven questions**
 
 1. [Who does what during the repair?](#1-who-does-what-during-the-repair)
-2. [What did the model learn before the run?](#2-what-did-the-model-learn-before-the-run)
-3. [What goes into the first model call?](#3-what-goes-into-the-first-model-call)
-4. [How do the words become numbers?](#4-how-do-the-words-become-numbers)
-5. [How does the model use earlier tokens?](#5-how-does-the-model-use-earlier-tokens)
-6. [How is the next token chosen?](#6-how-is-the-next-token-chosen)
-7. [What can the model reuse as it writes?](#7-what-can-the-model-reuse-as-it-writes)
-8. [Who runs the tests and returns the failures?](#8-who-runs-the-tests-and-returns-the-failures)
-9. [How does the agent fix and retest the file?](#9-how-does-the-agent-fix-and-retest-the-file)
-10. [What can the agent report to the user?](#10-what-can-the-agent-report-to-the-user)
+2. [Which machine runs each step?](#2-which-machine-runs-each-step)
+3. [What did the model learn before the run?](#3-what-did-the-model-learn-before-the-run)
+4. [What goes into the first model call?](#4-what-goes-into-the-first-model-call)
+5. [How do the words become numbers?](#5-how-do-the-words-become-numbers)
+6. [How does the model use earlier tokens?](#6-how-does-the-model-use-earlier-tokens)
+7. [How is the next token chosen?](#7-how-is-the-next-token-chosen)
+8. [What can the model reuse as it writes?](#8-what-can-the-model-reuse-as-it-writes)
+9. [Who runs the tests and returns the failures?](#9-who-runs-the-tests-and-returns-the-failures)
+10. [How does the agent fix and retest the file?](#10-how-does-the-agent-fix-and-retest-the-file)
+11. [What can the agent report to the user?](#11-what-can-the-agent-report-to-the-user)
 
 [**Advanced:** Which setting changes which level](#advanced-which-setting-changes-which-level)
 
@@ -66,7 +67,7 @@ FAILED test_marbles.py::test_zero_bags - assert 4 == 0
 2 failed in 0.02s
 ```
 
-Read `assert 7 == 12` as “the function returned 7, but the test expected 12.” pytest shows the left side of `==` first, and these tests put the function call on the left. This short report is the kind of text a test tool hands back to the agent in [§8](#8-who-runs-the-tests-and-returns-the-failures). After the fix, the same command prints `2 passed`.
+Read `assert 7 == 12` as “the function returned 7, but the test expected 12.” pytest shows the left side of `==` first, and these tests put the function call on the left. This short report is the kind of text a test tool hands back to the agent in [§9](#9-who-runs-the-tests-and-returns-the-failures). After the fix, the same command prints `2 passed`.
 
 ## 1. Who does what during the repair?
 
@@ -98,27 +99,40 @@ for step in range(MAX_STEPS):
 
 If you think in Java, picture a `for` loop around a dispatcher: the model returns something like a command object, and the runtime decides whether to execute it. The list `messages` is the agent’s working memory for this run. Everything the model knows about the job must be in it.
 
-### Which machine runs each step
+The example beneath the map shows what it takes to go from “Check the outcome” to “Report the result.” The file must be saved with the repair, and the tests must run on that saved version. If a limit such as `MAX_STEPS` ends the run earlier, the agent can still report how far it got.
 
-So far “model,” “runtime,” and “tool” are roles. With a coding agent such as Claude Code, they also live on different machines, and that answers practical questions: where is your prompt processed, and who actually talks to the web?
+## 2. Which machine runs each step?
 
 ![which-machine-runs-what.svg](images/which-machine-runs-what.svg)
 
-Read the two dashed panels as two machines, joined by the arrows in the middle.
+In this example, Claude Code runs on your computer and calls Anthropic’s Messages API to talk to the model. Follow the two arrows in the middle first. Together they show **one model call** with streaming enabled.
 
-1. **Your computer runs the runtime.** Claude Code keeps your prompt as plain text. Nothing is split into tokens here. On each step it packs the instructions, tool descriptions, earlier messages, and new tool results into one request and sends it to the Claude API over HTTPS. Your computer also runs the local tools: reading and editing `marbles.py` touches your disk, and pytest runs on your CPU.
-2. **Anthropic’s data center runs the model.** The servers turn the incoming text into tokens ([§4](#4-how-do-the-words-become-numbers)), run the transformer blocks on GPUs ([§5](#5-how-does-the-model-use-earlier-tokens)), choose tokens one at a time ([§6](#6-how-is-the-next-token-chosen)), and send back either text or a tool request. They cannot see your disk. They know only what the request contains.
+1. **Claude Code sends an HTTPS POST.** The body of `POST /v1/messages` contains the instructions, tool descriptions, conversation, and any earlier tool results. Claude Code sets `"stream": true` to ask for the reply in pieces.
+2. **Anthropic streams the reply.** In the data center, the servers turn the text into tokens ([§5](#5-how-do-the-words-become-numbers)), run the transformer ([§6](#6-how-does-the-model-use-earlier-tokens)), and choose tokens one at a time ([§7](#7-how-is-the-next-token-chosen)). **Server-Sent Events (SSE)** carry the reply in a single HTTPS response. It can include both text and a tool request (`tool_use`). No WebSocket is needed.
+3. **The test output goes in the next POST.** The model has no direct access to `marbles.py` on your disk. When it asks to run pytest, Claude Code checks permission, runs the tests locally if allowed, and includes the failures as a `tool_result` in the [next request](#9-who-runs-the-tests-and-returns-the-failures).
 
-How does the model look at the web, then? It never does so directly. It writes a request, and whichever machine runs that tool sends the HTTP traffic.
+### Where MCP fits
+
+The **Model Context Protocol (MCP)** connects the runtime to a server that offers tools. Picture a separate arrow from Claude Code in the left panel to that server. A local server can communicate through standard input and output (`stdio`). A remote server can use HTTPS and even stream replies with SSE.
+
+For example, Claude Code can run pytest directly through its built-in `Bash` tool. If an MCP server offers `run_tests`, Claude Code can ask that server to run the tests with a [`tools/call` message](../Agents.%20Tool%20calls/Readme.md#5-where-the-model-context-protocol-fits). **Both paths use `tool_use` and `tool_result` in the conversation with Claude.** Only the second involves MCP.
+
+### How OpenAI and Codex compare
+
+OpenAI’s **Responses API** can stream the reply to `POST /v1/responses` over HTTPS using SSE. It also offers **WebSocket** mode. A WebSocket stays open so the runtime can send a tool result and receive the next reply without a new POST.
+
+With its built-in OpenAI provider, **Codex CLI tries WebSocket first** and can fall back to HTTPS with SSE. Either way, Codex can use MCP to reach external tools.
+
+### Which machine contacts the web?
+
+Follow the two arrows at the bottom. Whichever machine runs the tool sends the web request.
 
 1. **WebFetch in Claude Code is a local tool.** Claude Code first sends only the hostname to Anthropic for a safety check, then downloads the page itself, so the website sees a request from your network. The page text then travels to the data center inside the next model request, where a model reads it.
 2. **Web search is a server tool.** Claude Code’s WebSearch runs on Anthropic’s search backend in the data center and returns titles and URLs. Your computer only receives the results.
 
 If you build your own agent on the Claude API, you choose the split yourself: a tool you write runs wherever your code runs, while the API’s built-in `web_search` and `web_fetch` server tools run at Anthropic. In a Claude Code cloud session, “your computer” is a virtual machine that Anthropic manages, but the split between runtime and model stays the same.
 
-The example beneath the map shows what it takes to go from “Check the outcome” to “Report the result.” The file must be saved with the repair, and the tests must run on that saved version. If a limit such as `MAX_STEPS` ends the run earlier, the agent can still report how far it got.
-
-## 2. What did the model learn before the run?
+## 3. What did the model learn before the run?
 
 ![training-inference-tools.svg](images/training-inference-tools.svg)
 
@@ -132,7 +146,7 @@ In Java terms, the weights are like a `static final` table loaded once, and the 
 
 Why does this matter? It explains a common surprise. When the model “learns” from a failing test during the run, nothing in the model changes. Only its input changed. Start a new session tomorrow and the model has no memory of the bug, unless the runtime saves notes, such as a `CLAUDE.md` file, and puts them back into the input.
 
-## 3. What goes into the first model call?
+## 4. What goes into the first model call?
 
 ![assemble-the-input.svg](images/assemble-the-input.svg)
 
@@ -161,7 +175,7 @@ The description works like Javadoc for the model. It is the only way the model k
 
 With the goal, the code, and the tests in front of it, the model can already *predict* that the tests will fail: `3 + 4` is not 12. A prediction is not evidence, though. An observed failure comes later, when the test tool actually runs.
 
-## 4. How do the words become numbers?
+## 5. How do the words become numbers?
 
 ![chat-tokens-embeddings.svg](images/chat-tokens-embeddings.svg)
 
@@ -173,7 +187,7 @@ The model computes with numbers, not letters. Follow “Fix marbles.py” from l
 
 The vector from row 41 is the same wherever `Fix` occurs. The surrounding words only start to matter in the next step. [Internals. Tokens and tokenization](../Internals.%20Tokens%20and%20tokenization/Readme.md) and [Internals. Embeddings and position information](../Internals.%20Embeddings%20and%20position%20information/Readme.md) cover these two steps in detail.
 
-## 5. How does the model use earlier tokens?
+## 6. How does the model use earlier tokens?
 
 ![inside-the-model-call.svg](images/inside-the-model-call.svg)
 
@@ -182,11 +196,11 @@ This example uses a Llama-style **transformer**, a model built from repeated gro
 1. **Causal attention** lets each position mix in information from itself and earlier positions. With positions numbered from zero, position 2 can use positions 0, 1, and 2, but never position 3. Position information also lets the model distinguish “bags hold marbles” from “marbles hold bags.”
 2. **Per-position calculations** then transform the vector at each position on its own.
 
-Why only earlier positions? The model writes left to right, so when it computes position 2, position 3 does not exist yet. A useful side effect is that a later token can never change what an earlier position computed. That is what makes the reuse in [§7](#7-what-can-the-model-reuse-as-it-writes) possible.
+Why only earlier positions? The model writes left to right, so when it computes position 2, position 3 does not exist yet. A useful side effect is that a later token can never change what an earlier position computed. That is what makes the reuse in [§8](#8-what-can-the-model-reuse-as-it-writes) possible.
 
 Across the 32 blocks, the vector at the last position can come to reflect the goal, the buggy line, and the available tools together. At the end, the model turns a vector into **logits**, one raw score for every token in its vocabulary. It can do this at every position, but **generation uses only the scores at the last position**, because those are its guess for what comes next. [Internals. The transformer forward pass](../Internals.%20The%20transformer%20forward%20pass/Readme.md) and [Internals. Attention](../Internals.%20Attention/Readme.md) walk through these calculations with numbers.
 
-## 6. How is the next token chosen?
+## 7. How is the next token chosen?
 
 ![scores-and-selection.svg](images/scores-and-selection.svg)
 
@@ -201,13 +215,13 @@ Then a **decoding** rule chooses. In this sense, decoding means choosing the nex
 
 Why does this matter for an agent? Sampling is why the same request can lead to a different first action on a second try. And the 66.5% describes only the chance of drawing A on this step. It is not a 66.5% chance that the code is right. To find out whether a repair works, the agent needs evidence from the file and the tests. [Inference. Decoding strategies and sampling](../Inference.%20Decoding%20strategies%20and%20sampling/Readme.md) shows how settings such as temperature change these odds.
 
-## 7. What can the model reuse as it writes?
+## 8. What can the model reuse as it writes?
 
 ![kv-cache-timing.svg](images/kv-cache-timing.svg)
 
 A tool request is many tokens long, and each new token needs a full pass through all 32 blocks. Without help, every pass would also recompute everything for all the earlier tokens. The **key-value (KV) cache** avoids that.
 
-When computing attention, each block produces **keys** (numbers used to decide how strongly to attend to a position) and **values** (the information mixed in from that position). Because earlier positions never change ([§5](#5-how-does-the-model-use-earlier-tokens)), these numbers can be saved and reused. The KV cache keeps them for every position already processed. Follow the letters across this separate timing example.
+When computing attention, each block produces **keys** (numbers used to decide how strongly to attend to a position) and **values** (the information mixed in from that position). Because earlier positions never change ([§6](#6-how-does-the-model-use-earlier-tokens)), these numbers can be saved and reused. The KV cache keeps them for every position already processed. Follow the letters across this separate timing example.
 
 1. **Process P and Q.** These two tokens stand for the input. Processing the whole input at once is called **prefill**. Their keys and values enter the cache, and the model now has scores for the next token.
 2. **Select R.** R is now part of the generated sequence. The cache still holds entries for P and Q only.
@@ -217,7 +231,7 @@ The cache costs memory. Llama 3 8B stores 128 KiB of keys and values per token a
 
 Repeating select-and-process produces a complete tool request with the name `run_tests` and the path `marbles.py`. So far the model has only written a request. The test tool still has to run.
 
-## 8. Who runs the tests and returns the failures?
+## 9. Who runs the tests and returns the failures?
 
 ![execute-and-observe.svg](images/execute-and-observe.svg)
 
@@ -245,7 +259,7 @@ How does the model know which request this result answers? Every tool request ca
 
 The ID matters when the model asks for several tools in one step: each result must be matched to the right request. If the runtime refuses a request or the tool crashes, it still sends a `tool_result` for that ID, marked with `"is_error": True`, so the model learns that the request failed rather than waiting for an answer.
 
-## 9. How does the agent fix and retest the file?
+## 10. How does the agent fix and retest the file?
 
 ![revise-and-retest.svg](images/revise-and-retest.svg)
 
@@ -260,7 +274,7 @@ The lower row starts **after the save**. With that confirmation in its input, th
 
 Why run the tests again when the fix looks obviously right? The earlier failures describe the *old* file. Only a fresh run says anything about the edited one. Edits can fail silently, land in the wrong place, or break another test. The research benchmark SWE-bench, built from 2,294 real GitHub issues in 12 Python projects, uses the same rule: it applies the agent’s patch and counts an issue as resolved only if the patch applies and the related tests pass, including at least one test that failed before the fix.
 
-## 10. What can the agent report to the user?
+## 11. What can the agent report to the user?
 
 ![checked-final-answer.svg](images/checked-final-answer.svg)
 
@@ -290,7 +304,7 @@ Two rows are worth a closer look, because people often confuse them.
 1. **Reasoning effort** changes behavior. In the Claude API, the `effort` setting takes values such as `low`, `medium`, `high`, `xhigh`, and `max`. It is a signal, not a strict token budget. Higher effort lets the model spend more tokens reasoning about the test failures before it proposes an edit. Lower effort tends to produce fewer, combined tool calls and shorter messages. [Agents. Thinking levels](../Agents.%20Thinking%20levels/Readme.md) covers it in depth.
 2. **Prompt caching** does not change behavior. Each loop step resends the tools, the instructions, and all earlier messages, and then adds something new at the end. Prompt caching reuses the work for that identical beginning across requests. In the Claude API, a cached prefix lives for 5 minutes by default, and reading it typically costs a tenth of the normal input price or less. The reply is identical to the one you would get without caching. The model still processes the new test results. [Inference. Prefix cache](../Inference.%20Prefix%20cache/Readme.md) explains how the match works.
 
-Note the difference from the KV cache in [§7](#7-what-can-the-model-reuse-as-it-writes). The KV cache saves work *within* one call, token by token. Prompt caching saves work *between* calls that start the same way.
+Note the difference from the KV cache in [§8](#8-what-can-the-model-reuse-as-it-writes). The KV cache saves work *within* one call, token by token. Prompt caching saves work *between* calls that start the same way.
 
 ## Check your understanding
 
@@ -425,6 +439,14 @@ Note the difference from the KV cache in [§7](#7-what-can-the-model-reuse-as-it
 - [Claude Code documentation, how Claude Code works: the agentic loop, tools, and permissions](https://code.claude.com/docs/en/how-claude-code-works)
 - [Claude Code documentation, data usage: what runs locally and what is sent to the API](https://code.claude.com/docs/en/data-usage)
 - [Claude Code documentation, tools reference: WebFetch and WebSearch behavior](https://code.claude.com/docs/en/tools-reference)
+- [Anthropic, streaming text and tool requests with Server-Sent Events](https://platform.claude.com/docs/en/build-with-claude/streaming)
+- [Claude Code, connecting to tools through MCP](https://code.claude.com/docs/en/mcp)
+- [Model Context Protocol, tool discovery, calls, and transports](https://modelcontextprotocol.io/docs/learn/architecture)
+- [OpenAI Responses API, streaming over HTTP](https://developers.openai.com/api/docs/guides/streaming-responses)
+- [OpenAI Responses API, WebSocket mode and tool results](https://developers.openai.com/api/docs/guides/websocket-mode)
+- [Codex CLI 0.179.0, built-in OpenAI provider settings](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/model-provider-info/src/lib.rs#L546-L593)
+- [Codex CLI 0.179.0, WebSocket selection and HTTP fallback](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/core/src/client.rs#L2969-L3009)
+- [Codex, connecting to MCP servers](https://learn.chatgpt.com/docs/extend/mcp)
 - [Meta, Llama 3 model card: training tokens, vocabulary, and context length](https://github.com/meta-llama/llama-models/blob/main/models/llama3/MODEL_CARD.md)
 - [Ouyang et al., training language models to follow instructions](https://arxiv.org/abs/2203.02155)
 - [pytest documentation, getting started](https://docs.pytest.org/en/stable/getting-started.html)
