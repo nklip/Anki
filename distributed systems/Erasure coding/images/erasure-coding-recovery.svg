@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1100" height="640" viewBox="0 0 1100 640" role="img" aria-labelledby="title desc">
-<title id="title">3 · Recover d3 and d4 from the four surviving fragments</title>
-<desc id="desc">The original 4+2 stripe loses d3 and d4. The valid fragments d1, d2, p1 and p2 feed a decoder. Reconstructed d3 and d4 are written as replacements to restore redundancy.</desc>
+<title id="title">3 · Recover d3 and d4 while rack B is offline</title>
+<desc id="desc">Rack B loses power, making d3 and d4 unavailable. The decoder uses data fragments d1 and d2 and parity fragments p1 and p2 to rebuild the missing parts of the video. Storing replacements restores protection against two more losses.</desc>
 <!-- Shared styles match the source SVGs from system design/24. S3-like Object Storage/images/. -->
 <!-- Adapted from erasure-coding.svg: source data/parity cells are reused with new placements and non-overlapping connectors. -->
 <defs>
@@ -8,8 +8,8 @@
 </defs>
 <rect width="1100" height="640" fill="#fff"/>
 <!-- The visible title states the rule and establishes the reading direction. -->
-<text x="32" y="43" font-family="Arial,Helvetica,sans-serif" font-size="28" text-anchor="start" font-weight="700" fill="#000">3 · Recover d3 and d4 from the four surviving fragments</text>
-<text x="32" y="80" font-family="Arial,Helvetica,sans-serif" font-size="20" text-anchor="start" font-weight="400" fill="#000">Reading can reconstruct missing data; repair stores replacement fragments.</text>
+<text x="32" y="43" font-family="Arial,Helvetica,sans-serif" font-size="32" text-anchor="start" font-weight="700" fill="#000">3 · Recover d3 and d4 while rack B is offline</text>
+<text x="32" y="80" font-family="Arial,Helvetica,sans-serif" font-size="23" text-anchor="start" font-weight="400" fill="#000">The red crosses mark missing data. The two pink parity fragments help rebuild it.</text>
 <!-- Surviving and missing source cells are extracted from the original crash stage. -->
 <g xmlns="http://www.w3.org/2000/svg" id="crash-d1" transform="translate(-770 -99)" class="source-fragment"><rect class="chunk" x="866" y="229" width="62" height="62.5" /><text x="897" y="272">d1</text></g>
 
@@ -46,5 +46,5 @@
 <text x="925" y="386" font-family="Arial,Helvetica,sans-serif" font-size="22" text-anchor="middle" font-weight="400" fill="#000">Write replacements</text>
 <text x="925" y="422" font-family="Arial,Helvetica,sans-serif" font-size="21" text-anchor="middle" font-weight="400" fill="#000">to restore redundancy</text>
 <path id="decode-output-shaft" data-connector="true" d="M670 331 L773.000 331.000" fill="none" stroke="#000" stroke-width="2"/><polygon id="decode-output-head" points="782,331 769.000,337.000 769.000,325.000" fill="#000"/>
-<text x="32" y="604" font-family="Arial,Helvetica,sans-serif" font-size="20" text-anchor="start" font-weight="400" fill="#000">Dashed cells and red crosses are missing fragments. Four valid survivors recover the stripe.</text>
+<text x="32" y="604" font-family="Arial,Helvetica,sans-serif" font-size="23" text-anchor="start" font-weight="400" fill="#000">A read can return the video as soon as it is rebuilt. Repair stores the replacements.</text>
 </svg>

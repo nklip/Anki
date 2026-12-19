@@ -1,368 +1,103 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1120" viewBox="0 0 1200 1120" role="img" aria-labelledby="title desc">
-<title id="title">2 · Spread one 8 + 4 stripe across twelve failure domains</title>
-<desc id="desc">Twelve failure-domain grids each contain one fragment from the highlighted stripe: eight data diamonds and four pink parity circles. Other squares belong to other stripes. If at most four domains are unavailable, at least eight fragments survive.</desc>
-<!-- Reused and reflowed from system design/24. S3-like Object Storage/images/erasure-coding-across-failure-domains.svg. -->
-<!-- Shared glyphs preserve the original shapes; parity is pink in every article diagram. -->
-<defs><style>.frame,.block{fill:#fff;stroke:#000;stroke-width:2.5}.data-chunk{fill:#fff;stroke:#000;stroke-width:2.5}.parity-chunk{fill:#f7c5fd;stroke:#000;stroke-width:2.5}.domain-label{font-family:Arial,Helvetica,sans-serif;font-size:26px;text-anchor:middle;fill:#000}</style></defs>
-<rect width="1200" height="1120" fill="#fff"/>
-<!-- The legend names each shape so the graphic does not rely on color alone. -->
-<text x="32" y="43" font-family="Arial,Helvetica,sans-serif" font-size="28" text-anchor="start" font-weight="700" fill="#000">2 · Spread one 8 + 4 stripe across twelve failure domains</text>
-<text x="32" y="80" font-family="Arial,Helvetica,sans-serif" font-size="22" text-anchor="start" font-weight="400" fill="#000">One fragment of this stripe per domain; a domain can be a host or a rack.</text>
-<path d="M45 106 L55 116 L45 126 L35 116Z" fill="#fff" stroke="#000" stroke-width="2.5"/>
-<text x="70" y="124" font-family="Arial,Helvetica,sans-serif" font-size="22" text-anchor="start" font-weight="400" fill="#000">Data d1–d8</text>
-<circle cx="290" cy="116" r="10" fill="#f7c5fd" stroke="#000" stroke-width="2.5"/>
-<text x="315" y="124" font-family="Arial,Helvetica,sans-serif" font-size="22" text-anchor="start" font-weight="400" fill="#000">Parity p1–p4</text>
-<rect x="516" y="106" width="20" height="20" fill="#fff" stroke="#000" stroke-width="2.5"/>
-<text x="552" y="124" font-family="Arial,Helvetica,sans-serif" font-size="22" text-anchor="start" font-weight="400" fill="#000">Other stripes</text>
-<!-- Twelve original failure-domain grids, translated without changing their internal storage layout. --><g xmlns="http://www.w3.org/2000/svg" id="domain-0-0" transform="translate(-112 -279)">
-      <rect class="frame" x="152" y="444" width="239" height="279" />
-      <path class="data-chunk" d="M199 467.5 208.5 477 199 486.5 189.5 477Z" />
-      <rect class="block" x="226" y="467.5" width="19" height="19" />
-      <rect class="block" x="262.5" y="467.5" width="19" height="19" />
-      <rect class="block" x="299" y="467.5" width="19" height="19" />
-      <rect class="block" x="335.5" y="467.5" width="19" height="19" />
-      <rect class="block" x="189.5" y="513.5" width="19" height="19" />
-      <rect class="block" x="226" y="513.5" width="19" height="19" />
-      <rect class="block" x="262.5" y="513.5" width="19" height="19" />
-      <rect class="block" x="299" y="513.5" width="19" height="19" />
-      <rect class="block" x="335.5" y="513.5" width="19" height="19" />
-      <rect class="block" x="189.5" y="559.5" width="19" height="19" />
-      <rect class="block" x="226" y="559.5" width="19" height="19" />
-      <rect class="block" x="262.5" y="559.5" width="19" height="19" />
-      <rect class="block" x="299" y="559.5" width="19" height="19" />
-      <rect class="block" x="335.5" y="559.5" width="19" height="19" />
-      <rect class="block" x="189.5" y="605.5" width="19" height="19" />
-      <rect class="block" x="226" y="605.5" width="19" height="19" />
-      <rect class="block" x="262.5" y="605.5" width="19" height="19" />
-      <rect class="block" x="299" y="605.5" width="19" height="19" />
-      <rect class="block" x="335.5" y="605.5" width="19" height="19" />
-      <rect class="block" x="189.5" y="651.5" width="19" height="19" />
-      <rect class="block" x="226" y="651.5" width="19" height="19" />
-      <rect class="block" x="262.5" y="651.5" width="19" height="19" />
-      <rect class="block" x="299" y="651.5" width="19" height="19" />
-      <rect class="block" x="335.5" y="651.5" width="19" height="19" />
-      <text class="domain-label" x="271.5" y="711">Domain 1 · d1</text>
-    </g>
-    <g xmlns="http://www.w3.org/2000/svg" id="domain-0-1" transform="translate(-115.5 -279)">
-      <rect class="frame" x="435.5" y="444" width="238.5" height="279" />
-      <rect class="block" x="473" y="467.5" width="19" height="19" />
-      <rect class="block" x="509.5" y="467.5" width="19" height="19" />
-      <path class="data-chunk" d="M555.5 467.5 565 477 555.5 486.5 546 477Z" />
-      <rect class="block" x="582.5" y="467.5" width="19" height="19" />
-      <rect class="block" x="619" y="467.5" width="19" height="19" />
-      <rect class="block" x="473" y="513.5" width="19" height="19" />
-      <rect class="block" x="509.5" y="513.5" width="19" height="19" />
-      <rect class="block" x="546" y="513.5" width="19" height="19" />
-      <rect class="block" x="582.5" y="513.5" width="19" height="19" />
-      <rect class="block" x="619" y="513.5" width="19" height="19" />
-      <rect class="block" x="473" y="559.5" width="19" height="19" />
-      <rect class="block" x="509.5" y="559.5" width="19" height="19" />
-      <rect class="block" x="546" y="559.5" width="19" height="19" />
-      <rect class="block" x="582.5" y="559.5" width="19" height="19" />
-      <rect class="block" x="619" y="559.5" width="19" height="19" />
-      <rect class="block" x="473" y="605.5" width="19" height="19" />
-      <rect class="block" x="509.5" y="605.5" width="19" height="19" />
-      <rect class="block" x="546" y="605.5" width="19" height="19" />
-      <rect class="block" x="582.5" y="605.5" width="19" height="19" />
-      <rect class="block" x="619" y="605.5" width="19" height="19" />
-      <rect class="block" x="473" y="651.5" width="19" height="19" />
-      <rect class="block" x="509.5" y="651.5" width="19" height="19" />
-      <rect class="block" x="546" y="651.5" width="19" height="19" />
-      <rect class="block" x="582.5" y="651.5" width="19" height="19" />
-      <rect class="block" x="619" y="651.5" width="19" height="19" />
-      <text class="domain-label" x="554.75" y="711">Domain 2 · d2</text>
-    </g>
-    <g xmlns="http://www.w3.org/2000/svg" id="domain-0-2" transform="translate(-119 -279)">
-      <rect class="frame" x="719" y="444" width="238.5" height="279" />
-      <rect class="block" x="756.5" y="467.5" width="19" height="19" />
-      <rect class="block" x="793" y="467.5" width="19" height="19" />
-      <rect class="block" x="829.5" y="467.5" width="19" height="19" />
-      <rect class="block" x="866" y="467.5" width="19" height="19" />
-      <rect class="block" x="902.5" y="467.5" width="19" height="19" />
-      <rect class="block" x="756.5" y="513.5" width="19" height="19" />
-      <rect class="block" x="793" y="513.5" width="19" height="19" />
-      <path class="data-chunk" d="M839 513.5 848.5 523 839 532.5 829.5 523Z" />
-      <rect class="block" x="866" y="513.5" width="19" height="19" />
-      <rect class="block" x="902.5" y="513.5" width="19" height="19" />
-      <rect class="block" x="756.5" y="559.5" width="19" height="19" />
-      <rect class="block" x="793" y="559.5" width="19" height="19" />
-      <rect class="block" x="829.5" y="559.5" width="19" height="19" />
-      <rect class="block" x="866" y="559.5" width="19" height="19" />
-      <rect class="block" x="902.5" y="559.5" width="19" height="19" />
-      <rect class="block" x="756.5" y="605.5" width="19" height="19" />
-      <rect class="block" x="793" y="605.5" width="19" height="19" />
-      <rect class="block" x="829.5" y="605.5" width="19" height="19" />
-      <rect class="block" x="866" y="605.5" width="19" height="19" />
-      <rect class="block" x="902.5" y="605.5" width="19" height="19" />
-      <rect class="block" x="756.5" y="651.5" width="19" height="19" />
-      <rect class="block" x="793" y="651.5" width="19" height="19" />
-      <rect class="block" x="829.5" y="651.5" width="19" height="19" />
-      <rect class="block" x="866" y="651.5" width="19" height="19" />
-      <rect class="block" x="902.5" y="651.5" width="19" height="19" />
-      <text class="domain-label" x="838.25" y="711">Domain 3 · d3</text>
-    </g>
-    <g xmlns="http://www.w3.org/2000/svg" id="domain-0-3" transform="translate(-122 -279)">
-      <rect class="frame" x="1002" y="444" width="239" height="279" />
-      <rect class="block" x="1039.5" y="467.5" width="19" height="19" />
-      <rect class="block" x="1076" y="467.5" width="19" height="19" />
-      <rect class="block" x="1112.5" y="467.5" width="19" height="19" />
-      <path class="data-chunk" d="M1158.5 467.5 1168 477 1158.5 486.5 1149 477Z" />
-      <rect class="block" x="1185.5" y="467.5" width="19" height="19" />
-      <rect class="block" x="1039.5" y="513.5" width="19" height="19" />
-      <rect class="block" x="1076" y="513.5" width="19" height="19" />
-      <rect class="block" x="1112.5" y="513.5" width="19" height="19" />
-      <rect class="block" x="1149" y="513.5" width="19" height="19" />
-      <rect class="block" x="1185.5" y="513.5" width="19" height="19" />
-      <rect class="block" x="1039.5" y="559.5" width="19" height="19" />
-      <rect class="block" x="1076" y="559.5" width="19" height="19" />
-      <rect class="block" x="1112.5" y="559.5" width="19" height="19" />
-      <rect class="block" x="1149" y="559.5" width="19" height="19" />
-      <rect class="block" x="1185.5" y="559.5" width="19" height="19" />
-      <rect class="block" x="1039.5" y="605.5" width="19" height="19" />
-      <rect class="block" x="1076" y="605.5" width="19" height="19" />
-      <rect class="block" x="1112.5" y="605.5" width="19" height="19" />
-      <rect class="block" x="1149" y="605.5" width="19" height="19" />
-      <rect class="block" x="1185.5" y="605.5" width="19" height="19" />
-      <rect class="block" x="1039.5" y="651.5" width="19" height="19" />
-      <rect class="block" x="1076" y="651.5" width="19" height="19" />
-      <rect class="block" x="1112.5" y="651.5" width="19" height="19" />
-      <rect class="block" x="1149" y="651.5" width="19" height="19" />
-      <rect class="block" x="1185.5" y="651.5" width="19" height="19" />
-      <text class="domain-label" x="1121.5" y="711">Domain 4 · d4</text>
-    </g>
-    <g xmlns="http://www.w3.org/2000/svg" id="domain-1-0" transform="translate(-112 -295)">
-      <rect class="frame" x="152" y="764" width="239" height="279" />
-      <rect class="block" x="189.5" y="787.5" width="19" height="19" />
-      <rect class="block" x="226" y="787.5" width="19" height="19" />
-      <rect class="block" x="262.5" y="787.5" width="19" height="19" />
-      <rect class="block" x="299" y="787.5" width="19" height="19" />
-      <rect class="block" x="335.5" y="787.5" width="19" height="19" />
-      <rect class="block" x="189.5" y="833.5" width="19" height="19" />
-      <path class="data-chunk" d="M235.5 833.5 245 843 235.5 852.5 226 843Z" />
-      <rect class="block" x="262.5" y="833.5" width="19" height="19" />
-      <rect class="block" x="299" y="833.5" width="19" height="19" />
-      <rect class="block" x="335.5" y="833.5" width="19" height="19" />
-      <rect class="block" x="189.5" y="879.5" width="19" height="19" />
-      <rect class="block" x="226" y="879.5" width="19" height="19" />
-      <rect class="block" x="262.5" y="879.5" width="19" height="19" />
-      <rect class="block" x="299" y="879.5" width="19" height="19" />
-      <rect class="block" x="335.5" y="879.5" width="19" height="19" />
-      <rect class="block" x="189.5" y="925.5" width="19" height="19" />
-      <rect class="block" x="226" y="925.5" width="19" height="19" />
-      <rect class="block" x="262.5" y="925.5" width="19" height="19" />
-      <rect class="block" x="299" y="925.5" width="19" height="19" />
-      <rect class="block" x="335.5" y="925.5" width="19" height="19" />
-      <rect class="block" x="189.5" y="971.5" width="19" height="19" />
-      <rect class="block" x="226" y="971.5" width="19" height="19" />
-      <rect class="block" x="262.5" y="971.5" width="19" height="19" />
-      <rect class="block" x="299" y="971.5" width="19" height="19" />
-      <rect class="block" x="335.5" y="971.5" width="19" height="19" />
-      <text class="domain-label" x="271.5" y="1031">Domain 5 · d5</text>
-    </g>
-    <g xmlns="http://www.w3.org/2000/svg" id="domain-1-1" transform="translate(-115.5 -295)">
-      <rect class="frame" x="435.5" y="764" width="238.5" height="279" />
-      <rect class="block" x="473" y="787.5" width="19" height="19" />
-      <rect class="block" x="509.5" y="787.5" width="19" height="19" />
-      <rect class="block" x="546" y="787.5" width="19" height="19" />
-      <rect class="block" x="582.5" y="787.5" width="19" height="19" />
-      <rect class="block" x="619" y="787.5" width="19" height="19" />
-      <rect class="block" x="473" y="833.5" width="19" height="19" />
-      <rect class="block" x="509.5" y="833.5" width="19" height="19" />
-      <rect class="block" x="546" y="833.5" width="19" height="19" />
-      <rect class="block" x="582.5" y="833.5" width="19" height="19" />
-      <circle class="parity-chunk" cx="628.5" cy="843" r="9.75" />
-      <rect class="block" x="473" y="879.5" width="19" height="19" />
-      <rect class="block" x="509.5" y="879.5" width="19" height="19" />
-      <rect class="block" x="546" y="879.5" width="19" height="19" />
-      <rect class="block" x="582.5" y="879.5" width="19" height="19" />
-      <rect class="block" x="619" y="879.5" width="19" height="19" />
-      <rect class="block" x="473" y="925.5" width="19" height="19" />
-      <rect class="block" x="509.5" y="925.5" width="19" height="19" />
-      <rect class="block" x="546" y="925.5" width="19" height="19" />
-      <rect class="block" x="582.5" y="925.5" width="19" height="19" />
-      <rect class="block" x="619" y="925.5" width="19" height="19" />
-      <rect class="block" x="473" y="971.5" width="19" height="19" />
-      <rect class="block" x="509.5" y="971.5" width="19" height="19" />
-      <rect class="block" x="546" y="971.5" width="19" height="19" />
-      <rect class="block" x="582.5" y="971.5" width="19" height="19" />
-      <rect class="block" x="619" y="971.5" width="19" height="19" />
-      <text class="domain-label" x="554.75" y="1031">Domain 6 · p1</text>
-    </g>
-    <g xmlns="http://www.w3.org/2000/svg" id="domain-1-2" transform="translate(-119 -295)">
-      <rect class="frame" x="719" y="764" width="238.5" height="279" />
-      <rect class="block" x="756.5" y="787.5" width="19" height="19" />
-      <rect class="block" x="793" y="787.5" width="19" height="19" />
-      <rect class="block" x="829.5" y="787.5" width="19" height="19" />
-      <rect class="block" x="866" y="787.5" width="19" height="19" />
-      <rect class="block" x="902.5" y="787.5" width="19" height="19" />
-      <rect class="block" x="756.5" y="833.5" width="19" height="19" />
-      <rect class="block" x="793" y="833.5" width="19" height="19" />
-      <rect class="block" x="829.5" y="833.5" width="19" height="19" />
-      <rect class="block" x="866" y="833.5" width="19" height="19" />
-      <rect class="block" x="902.5" y="833.5" width="19" height="19" />
-      <rect class="block" x="756.5" y="879.5" width="19" height="19" />
-      <circle class="parity-chunk" cx="802.5" cy="889" r="9.75" />
-      <rect class="block" x="829.5" y="879.5" width="19" height="19" />
-      <rect class="block" x="866" y="879.5" width="19" height="19" />
-      <rect class="block" x="902.5" y="879.5" width="19" height="19" />
-      <rect class="block" x="756.5" y="925.5" width="19" height="19" />
-      <rect class="block" x="793" y="925.5" width="19" height="19" />
-      <rect class="block" x="829.5" y="925.5" width="19" height="19" />
-      <rect class="block" x="866" y="925.5" width="19" height="19" />
-      <rect class="block" x="902.5" y="925.5" width="19" height="19" />
-      <rect class="block" x="756.5" y="971.5" width="19" height="19" />
-      <rect class="block" x="793" y="971.5" width="19" height="19" />
-      <rect class="block" x="829.5" y="971.5" width="19" height="19" />
-      <rect class="block" x="866" y="971.5" width="19" height="19" />
-      <rect class="block" x="902.5" y="971.5" width="19" height="19" />
-      <text class="domain-label" x="838.25" y="1031">Domain 7 · p2</text>
-    </g>
-    <g xmlns="http://www.w3.org/2000/svg" id="domain-1-3" transform="translate(-122 -295)">
-      <rect class="frame" x="1002" y="764" width="239" height="279" />
-      <rect class="block" x="1039.5" y="787.5" width="19" height="19" />
-      <rect class="block" x="1076" y="787.5" width="19" height="19" />
-      <rect class="block" x="1112.5" y="787.5" width="19" height="19" />
-      <rect class="block" x="1149" y="787.5" width="19" height="19" />
-      <rect class="block" x="1185.5" y="787.5" width="19" height="19" />
-      <rect class="block" x="1039.5" y="833.5" width="19" height="19" />
-      <rect class="block" x="1076" y="833.5" width="19" height="19" />
-      <rect class="block" x="1112.5" y="833.5" width="19" height="19" />
-      <rect class="block" x="1149" y="833.5" width="19" height="19" />
-      <rect class="block" x="1185.5" y="833.5" width="19" height="19" />
-      <rect class="block" x="1039.5" y="879.5" width="19" height="19" />
-      <rect class="block" x="1076" y="879.5" width="19" height="19" />
-      <rect class="block" x="1112.5" y="879.5" width="19" height="19" />
-      <rect class="block" x="1149" y="879.5" width="19" height="19" />
-      <circle class="parity-chunk" cx="1195" cy="889" r="9.75" />
-      <rect class="block" x="1039.5" y="925.5" width="19" height="19" />
-      <rect class="block" x="1076" y="925.5" width="19" height="19" />
-      <rect class="block" x="1112.5" y="925.5" width="19" height="19" />
-      <rect class="block" x="1149" y="925.5" width="19" height="19" />
-      <rect class="block" x="1185.5" y="925.5" width="19" height="19" />
-      <rect class="block" x="1039.5" y="971.5" width="19" height="19" />
-      <rect class="block" x="1076" y="971.5" width="19" height="19" />
-      <rect class="block" x="1112.5" y="971.5" width="19" height="19" />
-      <rect class="block" x="1149" y="971.5" width="19" height="19" />
-      <rect class="block" x="1185.5" y="971.5" width="19" height="19" />
-      <text class="domain-label" x="1121.5" y="1031">Domain 8 · p3</text>
-    </g>
-    <g xmlns="http://www.w3.org/2000/svg" id="domain-2-0" transform="translate(-112 -311)">
-      <rect class="frame" x="152" y="1084" width="239" height="279" />
-      <rect class="block" x="189.5" y="1107.5" width="19" height="19" />
-      <rect class="block" x="226" y="1107.5" width="19" height="19" />
-      <rect class="block" x="262.5" y="1107.5" width="19" height="19" />
-      <rect class="block" x="299" y="1107.5" width="19" height="19" />
-      <rect class="block" x="335.5" y="1107.5" width="19" height="19" />
-      <rect class="block" x="189.5" y="1153.5" width="19" height="19" />
-      <rect class="block" x="226" y="1153.5" width="19" height="19" />
-      <rect class="block" x="262.5" y="1153.5" width="19" height="19" />
-      <rect class="block" x="299" y="1153.5" width="19" height="19" />
-      <rect class="block" x="335.5" y="1153.5" width="19" height="19" />
-      <rect class="block" x="189.5" y="1199.5" width="19" height="19" />
-      <rect class="block" x="226" y="1199.5" width="19" height="19" />
-      <rect class="block" x="262.5" y="1199.5" width="19" height="19" />
-      <rect class="block" x="299" y="1199.5" width="19" height="19" />
-      <rect class="block" x="335.5" y="1199.5" width="19" height="19" />
-      <circle class="parity-chunk" cx="199" cy="1255" r="9.75" />
-      <rect class="block" x="226" y="1245.5" width="19" height="19" />
-      <rect class="block" x="262.5" y="1245.5" width="19" height="19" />
-      <rect class="block" x="299" y="1245.5" width="19" height="19" />
-      <rect class="block" x="335.5" y="1245.5" width="19" height="19" />
-      <rect class="block" x="189.5" y="1291.5" width="19" height="19" />
-      <rect class="block" x="226" y="1291.5" width="19" height="19" />
-      <rect class="block" x="262.5" y="1291.5" width="19" height="19" />
-      <rect class="block" x="299" y="1291.5" width="19" height="19" />
-      <rect class="block" x="335.5" y="1291.5" width="19" height="19" />
-      <text class="domain-label" x="271.5" y="1351">Domain 9 · p4</text>
-    </g>
-    <g xmlns="http://www.w3.org/2000/svg" id="domain-2-1" transform="translate(-115.5 -311)">
-      <rect class="frame" x="435.5" y="1084" width="238.5" height="279" />
-      <rect class="block" x="473" y="1107.5" width="19" height="19" />
-      <rect class="block" x="509.5" y="1107.5" width="19" height="19" />
-      <rect class="block" x="546" y="1107.5" width="19" height="19" />
-      <rect class="block" x="582.5" y="1107.5" width="19" height="19" />
-      <rect class="block" x="619" y="1107.5" width="19" height="19" />
-      <rect class="block" x="473" y="1153.5" width="19" height="19" />
-      <rect class="block" x="509.5" y="1153.5" width="19" height="19" />
-      <rect class="block" x="546" y="1153.5" width="19" height="19" />
-      <rect class="block" x="582.5" y="1153.5" width="19" height="19" />
-      <rect class="block" x="619" y="1153.5" width="19" height="19" />
-      <rect class="block" x="473" y="1199.5" width="19" height="19" />
-      <rect class="block" x="509.5" y="1199.5" width="19" height="19" />
-      <rect class="block" x="546" y="1199.5" width="19" height="19" />
-      <rect class="block" x="582.5" y="1199.5" width="19" height="19" />
-      <rect class="block" x="619" y="1199.5" width="19" height="19" />
-      <rect class="block" x="473" y="1245.5" width="19" height="19" />
-      <rect class="block" x="509.5" y="1245.5" width="19" height="19" />
-      <rect class="block" x="546" y="1245.5" width="19" height="19" />
-      <path class="data-chunk" d="M592 1245.5 601.5 1255 592 1264.5 582.5 1255Z" />
-      <rect class="block" x="619" y="1245.5" width="19" height="19" />
-      <rect class="block" x="473" y="1291.5" width="19" height="19" />
-      <rect class="block" x="509.5" y="1291.5" width="19" height="19" />
-      <rect class="block" x="546" y="1291.5" width="19" height="19" />
-      <rect class="block" x="582.5" y="1291.5" width="19" height="19" />
-      <rect class="block" x="619" y="1291.5" width="19" height="19" />
-      <text class="domain-label" x="554.75" y="1351">Domain 10 · d6</text>
-    </g>
-    <g xmlns="http://www.w3.org/2000/svg" id="domain-2-2" transform="translate(-119 -311)">
-      <rect class="frame" x="719" y="1084" width="238.5" height="279" />
-      <rect class="block" x="756.5" y="1107.5" width="19" height="19" />
-      <rect class="block" x="793" y="1107.5" width="19" height="19" />
-      <rect class="block" x="829.5" y="1107.5" width="19" height="19" />
-      <rect class="block" x="866" y="1107.5" width="19" height="19" />
-      <rect class="block" x="902.5" y="1107.5" width="19" height="19" />
-      <rect class="block" x="756.5" y="1153.5" width="19" height="19" />
-      <rect class="block" x="793" y="1153.5" width="19" height="19" />
-      <rect class="block" x="829.5" y="1153.5" width="19" height="19" />
-      <rect class="block" x="866" y="1153.5" width="19" height="19" />
-      <rect class="block" x="902.5" y="1153.5" width="19" height="19" />
-      <rect class="block" x="756.5" y="1199.5" width="19" height="19" />
-      <rect class="block" x="793" y="1199.5" width="19" height="19" />
-      <rect class="block" x="829.5" y="1199.5" width="19" height="19" />
-      <rect class="block" x="866" y="1199.5" width="19" height="19" />
-      <rect class="block" x="902.5" y="1199.5" width="19" height="19" />
-      <rect class="block" x="756.5" y="1245.5" width="19" height="19" />
-      <rect class="block" x="793" y="1245.5" width="19" height="19" />
-      <rect class="block" x="829.5" y="1245.5" width="19" height="19" />
-      <rect class="block" x="866" y="1245.5" width="19" height="19" />
-      <rect class="block" x="902.5" y="1245.5" width="19" height="19" />
-      <rect class="block" x="756.5" y="1291.5" width="19" height="19" />
-      <rect class="block" x="793" y="1291.5" width="19" height="19" />
-      <path class="data-chunk" d="M839 1291.5 848.5 1301 839 1310.5 829.5 1301Z" />
-      <rect class="block" x="866" y="1291.5" width="19" height="19" />
-      <rect class="block" x="902.5" y="1291.5" width="19" height="19" />
-      <text class="domain-label" x="838.25" y="1351">Domain 11 · d7</text>
-    </g>
-    <g xmlns="http://www.w3.org/2000/svg" id="domain-2-3" transform="translate(-122 -311)">
-      <rect class="frame" x="1002" y="1084" width="239" height="279" />
-      <rect class="block" x="1039.5" y="1107.5" width="19" height="19" />
-      <rect class="block" x="1076" y="1107.5" width="19" height="19" />
-      <rect class="block" x="1112.5" y="1107.5" width="19" height="19" />
-      <rect class="block" x="1149" y="1107.5" width="19" height="19" />
-      <rect class="block" x="1185.5" y="1107.5" width="19" height="19" />
-      <rect class="block" x="1039.5" y="1153.5" width="19" height="19" />
-      <rect class="block" x="1076" y="1153.5" width="19" height="19" />
-      <rect class="block" x="1112.5" y="1153.5" width="19" height="19" />
-      <rect class="block" x="1149" y="1153.5" width="19" height="19" />
-      <rect class="block" x="1185.5" y="1153.5" width="19" height="19" />
-      <rect class="block" x="1039.5" y="1199.5" width="19" height="19" />
-      <rect class="block" x="1076" y="1199.5" width="19" height="19" />
-      <rect class="block" x="1112.5" y="1199.5" width="19" height="19" />
-      <rect class="block" x="1149" y="1199.5" width="19" height="19" />
-      <rect class="block" x="1185.5" y="1199.5" width="19" height="19" />
-      <rect class="block" x="1039.5" y="1245.5" width="19" height="19" />
-      <rect class="block" x="1076" y="1245.5" width="19" height="19" />
-      <rect class="block" x="1112.5" y="1245.5" width="19" height="19" />
-      <rect class="block" x="1149" y="1245.5" width="19" height="19" />
-      <rect class="block" x="1185.5" y="1245.5" width="19" height="19" />
-      <rect class="block" x="1039.5" y="1291.5" width="19" height="19" />
-      <rect class="block" x="1076" y="1291.5" width="19" height="19" />
-      <rect class="block" x="1112.5" y="1291.5" width="19" height="19" />
-      <path class="data-chunk" d="M1158.5 1291.5 1168 1301 1158.5 1310.5 1149 1301Z" />
-      <rect class="block" x="1185.5" y="1291.5" width="19" height="19" />
-      <text class="domain-label" x="1121.5" y="1351">Domain 12 · d8</text>
-    </g>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000"
+     role="img" aria-labelledby="title desc">
+  <title id="title">2 · Can the video survive a rack outage?</title>
+  <desc id="desc">A 4 + 2 Reed–Solomon code needs four fragments. With two fragments in each rack, losing rack B takes d3 and d4 offline. The other racks still hold d1, d2, p1 and p2. If p1 is also in rack B, the same outage leaves only three fragments and the video cannot be rebuilt from them.</desc>
 
-<!-- Capacity and failure-budget conclusion is separate from the storage grids. -->
-<text x="40" y="1086" font-family="Arial,Helvetica,sans-serif" font-size="23" text-anchor="start" font-weight="400" fill="#000">Lose at most four domains → at least eight fragments remain → the stripe is recoverable.</text>
+  <!-- The fragment shapes and pink parity fill match the encoding and recovery diagrams. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #141416; font-size: 30px; }
+      .title { font-size: 42px; font-weight: 700; }
+      .heading { font-size: 34px; font-weight: 700; }
+      .legend { font-size: 27px; }
+      .rack { fill: #f6f7f9; stroke: #454951; stroke-width: 2.5; }
+      .offline { fill: #fff5f1; stroke: #b33216; stroke-width: 3; stroke-dasharray: 12 8; }
+      .rack-name { text-anchor: middle; font-size: 29px; font-weight: 700; }
+      .data, .parity { stroke: #141416; stroke-width: 2.5; }
+      .data { fill: #fff; }
+      .parity { fill: #f7c5fd; }
+      .label { text-anchor: middle; font-size: 36px; }
+      .count { font-weight: 700; font-size: 32px; }
+      .enough { fill: #0c694c; }
+      .short { fill: #a72f13; }
+    </style>
+  </defs>
+  <rect width="1200" height="1000" fill="#fff"/>
+
+  <!-- The same outage applies to both rows. Color is paired with labels and a dashed outline. -->
+  <g id="rule">
+    <text class="title" x="44" y="61">2 · Can the video survive a rack outage?</text>
+    <text x="44" y="111">Any four of the six fragments can rebuild the video. Rack B loses power.</text>
+  </g>
+  <g id="legend">
+    <rect class="data" x="46" y="148" width="32" height="32"/>
+    <text class="legend" x="94" y="174">Data (d1–d4)</text>
+    <rect class="parity" x="363" y="148" width="32" height="32"/>
+    <text class="legend" x="411" y="174">Parity (p1, p2)</text>
+    <rect class="offline" x="708" y="148" width="52" height="32"/>
+    <text class="legend" x="777" y="174">Offline rack</text>
+  </g>
+
+  <!-- Keep the three rack centers aligned at x = 220, 600 and 980 in both layouts. -->
+  <g id="two-per-rack">
+    <text class="heading" x="44" y="246">Two fragments in each rack</text>
+    <g id="balanced-a">
+      <rect class="rack" x="44" y="274" width="352" height="198" rx="12"/>
+      <text class="rack-name" x="220" y="323">Rack A</text>
+      <rect class="data" x="122" y="351" width="84" height="84"/>
+      <rect class="data" x="234" y="351" width="84" height="84"/>
+      <text class="label" x="164" y="405">d1</text>
+      <text class="label" x="276" y="405">d2</text>
+    </g>
+    <g id="balanced-b">
+      <rect class="offline" x="424" y="274" width="352" height="198" rx="12"/>
+      <text class="rack-name short" x="600" y="323">Rack B · offline</text>
+      <rect class="data" x="502" y="351" width="84" height="84"/>
+      <rect class="data" x="614" y="351" width="84" height="84"/>
+      <text class="label" x="544" y="405">d3</text>
+      <text class="label" x="656" y="405">d4</text>
+    </g>
+    <g id="balanced-c">
+      <rect class="rack" x="804" y="274" width="352" height="198" rx="12"/>
+      <text class="rack-name" x="980" y="323">Rack C</text>
+      <rect class="parity" x="882" y="351" width="84" height="84"/>
+      <rect class="parity" x="994" y="351" width="84" height="84"/>
+      <text class="label" x="924" y="405">p1</text>
+      <text class="label" x="1036" y="405">p2</text>
+    </g>
+    <text class="count enough" x="44" y="528">4 remain</text>
+    <text x="242" y="528">The decoder can use d1, d2, p1 and p2 to recover d3 and d4.</text>
+  </g>
+
+  <!-- Moving p1 into the middle rack changes the number of surviving fragments by one. -->
+  <path d="M44 577 H1156" stroke="#b7bbc3" stroke-width="2"/>
+  <g id="three-in-b">
+    <text class="heading" x="44" y="646">What if we move p1 from rack C to rack B?</text>
+    <g id="uneven-a">
+      <rect class="rack" x="44" y="674" width="352" height="198" rx="12"/>
+      <text class="rack-name" x="220" y="723">Rack A</text>
+      <rect class="data" x="122" y="751" width="84" height="84"/>
+      <rect class="data" x="234" y="751" width="84" height="84"/>
+      <text class="label" x="164" y="805">d1</text>
+      <text class="label" x="276" y="805">d2</text>
+    </g>
+    <g id="uneven-b">
+      <rect class="offline" x="424" y="674" width="352" height="198" rx="12"/>
+      <text class="rack-name short" x="600" y="723">Rack B · offline</text>
+      <rect class="data" x="450" y="751" width="84" height="84"/>
+      <rect class="data" x="558" y="751" width="84" height="84"/>
+      <rect class="parity" x="666" y="751" width="84" height="84"/>
+      <text class="label" x="492" y="805">d3</text>
+      <text class="label" x="600" y="805">d4</text>
+      <text class="label" x="708" y="805">p1</text>
+    </g>
+    <g id="uneven-c">
+      <rect class="rack" x="804" y="674" width="352" height="198" rx="12"/>
+      <text class="rack-name" x="980" y="723">Rack C</text>
+      <rect class="parity" x="938" y="751" width="84" height="84"/>
+      <text class="label" x="980" y="805">p2</text>
+    </g>
+    <text class="count short" x="44" y="928">3 remain</text>
+    <text x="242" y="928">With only d1, d2 and p2, the decoder needs one more fragment.</text>
+  </g>
 </svg>
