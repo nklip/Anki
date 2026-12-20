@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1462" height="1600" viewBox="0 0 1462 1600" role="img" aria-labelledby="title desc">
 <title id="title">How Change Data Capture Works</title>
-<desc id="desc">Native SVG recreation of ByteByteGo's PNG, from How Pinterest Transfers Hundreds of Terabytes of Data With CDC, 21 October 2025. Read the numbered flow from user and database to source connector, broker, sink connectors, and destination stores. The connector-to-log arrow represents reading the log. Original artwork remains credited to ByteByteGo.</desc>
+<desc id="desc">A user changes a row in the database. The Debezium source connector reads the transaction log and sends the change to a broker. Sink connectors read from the broker and update Redis, a data warehouse and Elasticsearch.</desc>
+<!-- Illustration © ByteByteGo. The arrow at 2 points to the transaction log that Debezium reads. -->
 <!-- Common typography and shadow treatment; all artwork is native SVG. -->
 <defs><style>text{font-family:Arial,Helvetica,sans-serif;fill:#000}</style>
 <filter id="soft-shadow" x="-25%" y="-25%" width="160%" height="160%"><feDropShadow dx="3" dy="4" stdDeviation="3" flood-opacity="0.35"/></filter>

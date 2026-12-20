@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1285" viewBox="0 0 1600 1285" role="img" aria-labelledby="title desc">
 <title id="title">Architecture of Pinterest's CDC Solution</title>
-<desc id="desc">Pinterest's database shards feed connectors in Kafka Connect workers in the data plane, which publishes changes to Kafka for consumers. A control plane receives ZooKeeper information and manages connectors through the Kafka Connect API. The arrow from consumers to Kafka represents access, as in the source diagram. Native SVG recreation of ByteByteGo's October 21, 2025 article, How Pinterest Transfers Hundreds of Terabytes of Data With CDC, https://blog.bytebytego.com/p/how-pinterest-transfers-hundreds.</desc>
-<!-- Source-native recreation of the user-selected ByteByteGo PNG. Preserve original labels, including Shard 3 and Connector N, and the consumer-access arrow direction. -->
+<desc id="desc">On the left, each database shard has a connector. In the center, Kafka Connect workers run those connectors and send changes to Kafka, where consumers read them. This is the data plane. On the right, the control plane uses shard information from ZooKeeper to tell Kafka Connect which connectors to run.</desc>
+<!-- Illustration © ByteByteGo. Preserve the shard and connector labels and the consumer-access arrow direction. -->
 <!-- Shared typography, colors, and native database and consumer icons. -->
 <defs>
 <style>

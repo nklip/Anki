@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1128" height="689" viewBox="0 0 1128 689" role="img" aria-labelledby="title desc">
-  <title id="title">At-least-once source delivery may replay a change after a crash</title>
-  <desc id="desc">A database update changes product 7 from price 100 to 120 once. Debezium publishes it to Kafka at offset 41, crashes before its source checkpoint is saved, restarts at the earlier saved position, and publishes the same source change at offset 42. Consumers must handle repeat delivery safely.</desc>
+  <title id="title">One price change can reach Kafka twice</title>
+  <desc id="desc">Product 7 changes from 100 to 120 once. Kafka stores the update at offset 41. The worker crashes before saving its progress, reads the same change again and sends a second record at offset 42. Setting the price to 120 twice leaves it at 120. Adding 20 twice would give 140.</desc>
   <!-- Source-native symbols reused unchanged from system design/10. Notification System/images/improved-design.svg. -->
   <defs>
     <symbol id="green-server" viewBox="0 0 30 60">
@@ -36,8 +36,8 @@
   </defs>
   <!-- White canvas and reading-order header. -->
   <rect width="1128" height="689" fill="#fff"/>
-  <text class="title" x="24" y="41">A restart can publish the same source change again</text>
-  <text class="subtitle" x="24" y="73">Ordinary at-least-once source delivery: publication and checkpoint saving are separate steps.</text>
+  <text class="title" x="24" y="41">One price change can reach Kafka twice</text>
+  <text class="subtitle" x="24" y="73">Here the worker publishes a record first and saves its place in the database log later.</text>
 
   <!-- The database commits once; duplication appears in delivery, not as another database update. -->
   <g id="one-source-change">
@@ -45,8 +45,8 @@
     <use href="#db-cylinder" x="47" y="111" width="43" height="62"/>
     <text class="heading" x="112" y="132">One database update</text>
     <text class="label" x="112" y="163">product 7: price 100 → 120</text>
-    <text class="small" x="594" y="132">The row is now 120.</text>
-    <text class="small" x="594" y="161">The same log change can be read again after a failure.</text>
+    <text class="small" x="594" y="132">PostgreSQL saves the new price once.</text>
+    <text class="small" x="594" y="161">A restart can cause Debezium to read that change again.</text>
   </g>
 
   <!-- Three steps read left to right; connectors stay in the clear gaps between panels. -->
@@ -60,7 +60,7 @@
     <text class="event" x="143" y="378">Kafka appends</text>
     <text class="event" x="143" y="402">at offset 41.</text>
     <rect x="44" y="425" width="296" height="101" rx="8" fill="#fff7ed" stroke="#dba46b" stroke-width="1.3"/>
-    <text class="small" x="59" y="450" font-weight="700">Crash before checkpoint save</text>
+    <text class="small" x="59" y="450" font-weight="700">The worker crashes</text>
     <text class="small" x="59" y="480">The saved source position is</text>
     <text class="small" x="59" y="506">still behind this change.</text>
   </g>
@@ -93,13 +93,13 @@
     <rect x="788" y="405" width="296" height="75" rx="8" fill="#eef7fd" stroke="#1677b8" stroke-width="1.3"/>
     <text class="event" x="803" y="433" font-weight="700">offset 42 · key 7 · op u</text>
     <text class="event" x="803" y="460">after.price: 120</text>
-    <text class="small" x="788" y="514">Different offsets; same source change.</text>
+    <text class="small" x="788" y="514">Both records describe one edit.</text>
   </g>
 
   <!-- Outcome explains why application handling matters without promising universal exactly-once delivery. -->
   <g id="consumer-lesson">
     <rect x="24" y="571" width="1080" height="94" rx="12" fill="#f6faf3" stroke="#b4d797" stroke-width="1.5"/>
-    <text class="heading" x="44" y="604">Make repeat delivery safe for the consumer.</text>
-    <text class="label" x="44" y="637">For example, setting product 7’s price to 120 twice is safe; charging a customer twice is not.</text>
+    <text class="heading" x="44" y="604">What happens if search applies both records?</text>
+    <text class="label" x="44" y="637">Setting the price to 120 twice leaves it at 120. Starting at 100 and adding 20 twice would give 140.</text>
   </g>
 </svg>

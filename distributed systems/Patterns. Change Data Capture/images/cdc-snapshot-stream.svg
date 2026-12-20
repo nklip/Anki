@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="601" viewBox="0 0 1080 601" role="img" aria-labelledby="title desc">
-  <title id="title">A CDC snapshot supplies a baseline before log streaming</title>
-  <desc id="desc">Two phases compare product 7 at a consistent snapshot boundary P, with price 100 and read event r, against a subsequent committed update to price 120 and update event u. Snapshot and log reading must be coordinated; a snapshot does not reconstruct earlier changes.</desc>
+  <title id="title">How a new search index catches up</title>
+  <desc id="desc">The snapshot reads product 7 at price 100 and records log position P. The price changes to 120 while other rows are still being copied. Reading the log from P picks up that update, so the index can show 120.</desc>
   <!-- Source-native symbols reused unchanged from system design/10. Notification System/images/improved-design.svg. -->
   <defs>
     <symbol id="green-server" viewBox="0 0 30 60">
@@ -36,21 +36,21 @@
   </defs>
   <!-- White canvas and reading-order header. -->
   <rect width="1080" height="601" fill="#fff"/>
-  <text class="title" x="24" y="41">Start with a baseline, then follow changes</text>
-  <text class="subtitle" x="24" y="73">A coordinated initial snapshot establishes state; log streaming keeps it up to date.</text>
+  <text class="title" x="24" y="41">How a new search index catches up</text>
+  <text class="subtitle" x="24" y="73">The snapshot supplies existing products. The log supplies changes, even those made during the copy.</text>
 
   <!-- Phase 1: the consistent snapshot reads an existing row at the coordinated boundary P. -->
   <g id="snapshot-phase">
     <rect class="panel" x="24" y="105" width="504" height="321" rx="12"/>
     <text class="heading" x="48" y="141">1. Initial snapshot</text>
-    <text class="small" x="48" y="170">Read a consistent baseline at source position P.</text>
+    <text class="small" x="48" y="170">Copy the rows as they were at log position P.</text>
     <use href="#db-cylinder" x="64" y="192" width="54" height="76"/>
     <text class="label" x="145" y="211">Existing database row</text>
     <text class="label" x="145" y="241">product 7 · price = 100</text>
     <!-- Manual arrow ends beneath its separate head; the head stays outside the event card. -->
     <path id="snapshot-read-arrow" class="flow" d="M100 278 V303"/>
     <path d="M93 302 L100 313 L107 302 Z" fill="#1677b8"/>
-    <text class="small" x="126" y="300">Emit the row as a read event</text>
+    <text class="small" x="126" y="300">Send a read event for the existing row</text>
     <rect x="48" y="324" width="456" height="79" rx="8" fill="#eef7fd" stroke="#1677b8" stroke-width="1.5"/>
     <use href="#channel-queue" x="64" y="347" width="72" height="28"/>
     <text class="event" x="152" y="353">key: 7 · op: r (read)</text>
@@ -61,14 +61,14 @@
   <g id="streaming-phase">
     <rect class="panel" x="552" y="105" width="504" height="321" rx="12"/>
     <text class="heading" x="576" y="141">2. Stream later changes</text>
-    <text class="small" x="576" y="170">Read retained log changes after the boundary.</text>
+    <text class="small" x="576" y="170">Read the log from position P.</text>
     <use href="#db-cylinder" x="592" y="192" width="54" height="76"/>
     <text class="label" x="673" y="211">Update committed after P</text>
     <text class="label" x="673" y="241">product 7 · price = 120</text>
     <!-- Matching arrow geometry makes the two phases directly comparable. -->
     <path id="streaming-update-arrow" class="flow" d="M628 278 V303"/>
     <path d="M621 302 L628 313 L635 302 Z" fill="#1677b8"/>
-    <text class="small" x="654" y="300">Emit the change as an update event</text>
+    <text class="small" x="654" y="300">Send an update event for the new price</text>
     <rect x="576" y="324" width="456" height="79" rx="8" fill="#eef7fd" stroke="#1677b8" stroke-width="1.5"/>
     <use href="#channel-queue" x="592" y="347" width="72" height="28"/>
     <text class="event" x="680" y="353">key: 7 · op: u (update)</text>
@@ -79,8 +79,8 @@
   <g id="snapshot-boundary-lesson">
     <rect x="24" y="449" width="1032" height="128" rx="12" fill="#f6faf3" stroke="#b4d797" stroke-width="1.5"/>
     <use href="#green-server" x="52" y="468" width="40" height="80"/>
-    <text class="label" x="119" y="480" font-weight="700">P = source-log position coordinated with the snapshot.</text>
-    <text class="label" x="119" y="514">The baseline and later log changes join without a blind interval.</text>
-    <text class="small" x="119" y="546">A snapshot describes existing rows. It does not recover their earlier changes.</text>
+    <text class="label" x="119" y="480" font-weight="700">What if the price changes while the snapshot is still copying other products?</text>
+    <text class="label" x="119" y="514">The update comes after P, so the log still delivers it. Search can replace 100 with 120.</text>
+    <text class="small" x="119" y="546">Starting at the end of the copy would skip this change and leave the old price in search.</text>
   </g>
 </svg>
