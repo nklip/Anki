@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1250" viewBox="0 0 1500 1250" role="img" aria-labelledby="title desc">
+  <title id="title">Where the operator runs in Kubernetes</title>
+  <desc id="desc">You use kubectl to request three PostgreSQL instances for shop-db. The Kubernetes API server checks that object against the Cluster definition. In this example, the CloudNativePG controller runs in an operator Pod on worker node 1. It watches shop-db, requests Pods and reports status through the API server. The scheduler assigns each Pod to a node. The kubelet and container runtime on each node run its containers. A primary Pod shares node 1 with the operator. Two separate replica Pods run on node 2.</desc>
+
+  <!-- Shared cluster components and connector styles from k8s/Cluster components/images/cluster-overview.svg.
+       The dashed boundary and the controller's separate API route follow the Pods and Karpenter cluster views. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #18324b; }
+      .title { font-size: 51px; font-weight: 700; }
+      .section { font-size: 35px; font-weight: 700; }
+      .heading { font-size: 30px; font-weight: 700; }
+      .body { font-size: 28px; }
+      .small { font-size: 26px; fill: #52677b; }
+      .light { fill: #ffffff; }
+      .api-connector { fill: none; stroke: #6554a4; stroke-width: 3.5; stroke-linejoin: round; }
+      .runtime-connector { fill: none; stroke: #386a7d; stroke-width: 3.5; stroke-linejoin: round; }
+      .mono { font-family: Menlo, Consolas, monospace; font-size: 28px; }
+      .operator { fill: #125d46; font-weight: 700; }
+      .operator-connector { fill: none; stroke: #137558; stroke-width: 6; stroke-linejoin: round; }
+      .key { font-size: 27px; }
+    </style>
+  </defs>
+  <rect id="canvas" width="1500" height="1250" fill="#ffffff"/>
+
+  <!-- The command is outside the cluster. Its single arrow reaches the API server. -->
+  <g id="client" text-anchor="start">
+    <text x="42" y="64" class="title">Where the operator runs in Kubernetes</text>
+    <rect id="api-clients" x="42" y="98" width="1416" height="111" rx="14" fill="#f1f5f9" stroke="#b6c3d2" stroke-width="1.5"/>
+    <text x="78" y="143" class="heading">On your computer</text>
+    <text x="78" y="185" class="mono">kubectl apply -f shop-db.yaml</text>
+    <path d="M744 117 V190" stroke="#b6c3d2" stroke-width="2"/>
+    <text x="792" y="143" class="heading">Your request for shop-db</text>
+    <text x="792" y="185" class="mono">kind: Cluster</text>
+    <text x="1092" y="185" class="mono">spec.instances: 3</text>
+  </g>
+
+  <!-- These are logical boundaries. Only an example placement and the relevant components are shown. -->
+  <rect id="cluster-boundary" x="22" y="242" width="1456" height="865" rx="16" fill="#f8fafc" stroke="#52677b" stroke-width="2" stroke-dasharray="10 7"/>
+  <text x="55" y="287" class="section" text-anchor="start">Kubernetes cluster</text>
+  <text x="1442" y="285" class="small" text-anchor="end">One possible Pod placement</text>
+  <rect id="control-plane" x="105" y="308" width="1290" height="312" rx="14" fill="#f3f0ff" stroke="#ad9cce" stroke-width="2"/>
+  <rect id="worker-node-1" x="94" y="680" width="650" height="402" rx="14" fill="#eef6ff" stroke="#8faeca" stroke-width="2"/>
+  <rect id="worker-node-2" x="774" y="680" width="664" height="402" rx="14" fill="#eef6ff" stroke="#8faeca" stroke-width="2"/>
+
+  <!-- The operator uses the same API as the built-in controllers. Only its path is green. -->
+  <g id="control-plane-components" text-anchor="middle">
+    <text x="151" y="353" class="section" text-anchor="start">Control plane</text>
+    <rect id="api-server" x="490" y="330" width="520" height="106" rx="12" fill="#6554a4"/>
+    <text x="750" y="373" class="section light">API server</text>
+    <text x="750" y="413" class="body light">Checks shop-db against the CRD</text>
+    <rect id="controller-manager" x="168" y="492" width="390" height="107" rx="10" fill="#e5ddfa" stroke="#ad9cce" stroke-width="2"/>
+    <text x="363" y="535" class="heading">Controller manager</text>
+    <text x="363" y="574" class="small">Runs built-in controllers</text>
+    <rect id="scheduler" x="581" y="492" width="338" height="107" rx="10" fill="#e5ddfa" stroke="#ad9cce" stroke-width="2"/>
+    <text x="750" y="535" class="heading">Scheduler</text>
+    <text x="750" y="574" class="small">Picks a node per Pod</text>
+    <rect id="etcd" x="942" y="492" width="390" height="107" rx="10" fill="#e5ddfa" stroke="#ad9cce" stroke-width="2"/>
+    <text x="1137" y="535" class="heading">etcd</text>
+    <text x="1137" y="574" class="small">Stores the shop-db object</text>
+  </g>
+
+  <!-- The shafts stop inside the triangular bases. Paired heads show two-way communication. -->
+  <g id="api-communication" fill="#6554a4">
+    <path id="client-api-shaft" class="api-connector" d="M750 209 V317"/>
+    <polygon points="750,330 741,314 759,314"/>
+    <path id="controller-api-shaft" class="api-connector" d="M363 479 V465 H552 V449"/>
+    <polygon points="363,492 354,476 372,476"/>
+    <polygon points="552,436 543,452 561,452"/>
+    <path id="scheduler-api-shaft" class="api-connector" d="M750 479 V449"/>
+    <polygon points="750,492 741,476 759,476"/>
+    <polygon points="750,436 741,452 759,452"/>
+    <path id="etcd-api-shaft" class="api-connector" d="M1137 479 V465 H948 V449"/>
+    <polygon points="1137,492 1128,476 1146,476"/>
+    <polygon points="948,436 939,452 957,452"/>
+    <!-- The outer channels keep kubelet status updates clear of both worker labels and the scheduler. -->
+    <path id="worker-1-api-shaft" class="api-connector" d="M477 417 H136 V648 H192 V737"/>
+    <polygon points="490,417 474,408 474,426"/>
+    <polygon points="192,750 183,734 201,734"/>
+    <path id="worker-2-api-shaft" class="api-connector" d="M1023 417 H1364 V648 H1318 V737"/>
+    <polygon points="1010,417 1026,408 1026,426"/>
+    <polygon points="1318,750 1309,734 1327,734"/>
+  </g>
+
+  <!-- Worker 1 uses the cluster overview's kubelet and runtime. The fork leads to two separate Pods. -->
+  <g id="worker-1-components" text-anchor="middle">
+    <text x="419" y="725" class="section">Worker node 1</text>
+    <rect id="worker-1-kubelet" x="118" y="750" width="257" height="94" rx="10" fill="#dbeafe" stroke="#8faeca" stroke-width="2"/>
+    <text x="246.5" y="789" class="heading">kubelet</text>
+    <text x="246.5" y="825" class="small">Manages Pods</text>
+    <rect id="worker-1-runtime" x="420" y="750" width="300" height="94" rx="10" fill="#cce5ed" stroke="#84adbc" stroke-width="2"/>
+    <text x="570" y="789" class="heading">Container runtime</text>
+    <text x="570" y="825" class="small">Runs containers</text>
+    <path id="worker-1-runtime-shaft" class="runtime-connector" d="M375 797 H407"/>
+    <polygon points="420,797 404,788 404,806" fill="#386a7d"/>
+    <path id="worker-1-pod-1-shaft" class="runtime-connector" d="M587 844 V874 H272 V893"/>
+    <polygon points="272,906 263,890 281,890" fill="#386a7d"/>
+    <path id="worker-1-pod-2-shaft" class="runtime-connector" d="M587 874 V893"/>
+    <polygon points="587,906 578,890 596,890" fill="#386a7d"/>
+  </g>
+
+  <!-- Worker 2 uses the cluster overview's kubelet and runtime. The fork leads to two separate Pods. -->
+  <g id="worker-2-components" text-anchor="middle">
+    <text x="1106" y="725" class="section">Worker node 2</text>
+    <rect id="worker-2-kubelet" x="1157" y="750" width="257" height="94" rx="10" fill="#dbeafe" stroke="#8faeca" stroke-width="2"/>
+    <text x="1285.5" y="789" class="heading">kubelet</text>
+    <text x="1285.5" y="825" class="small">Manages Pods</text>
+    <rect id="worker-2-runtime" x="798" y="750" width="314" height="94" rx="10" fill="#cce5ed" stroke="#84adbc" stroke-width="2"/>
+    <text x="955" y="789" class="heading">Container runtime</text>
+    <text x="955" y="825" class="small">Runs containers</text>
+    <path id="worker-2-runtime-shaft" class="runtime-connector" d="M1157 797 H1125"/>
+    <polygon points="1112,797 1128,788 1128,806" fill="#386a7d"/>
+    <path id="worker-2-pod-1-shaft" class="runtime-connector" d="M945 844 V893"/>
+    <polygon points="945,906 936,890 954,890" fill="#386a7d"/>
+    <path id="worker-2-pod-2-shaft" class="runtime-connector" d="M945 874 H1267 V893"/>
+    <polygon points="1267,906 1258,890 1276,890" fill="#386a7d"/>
+  </g>
+
+  <!-- One separately deployed controller Pod. Its container watches all three database Pods via the API. -->
+  <g id="operator" text-anchor="middle">
+    <rect id="operator-pod" x="118" y="906" width="308" height="154" rx="10" fill="#ecfaf4" stroke="#137558" stroke-width="4"/>
+    <text x="272" y="951" class="heading operator">Operator Pod</text>
+    <rect id="operator-container" x="133" y="969" width="278" height="74" rx="6" fill="#c8efdb" stroke="#73b99e" stroke-width="2"/>
+    <text x="272" y="998" class="body operator">CloudNativePG<tspan x="272" dy="33">controller</tspan></text>
+  </g>
+
+  <!-- Each PostgreSQL instance occupies a separate Pod, following the Pods card's two-node example. -->
+  <g id="shop-db-pods" text-anchor="middle">
+    <rect id="worker-1-pod-2" x="454" y="906" width="266" height="154" rx="10" fill="#fff5e7" stroke="#d8b991" stroke-width="1.8"/>
+    <text x="587" y="951" class="heading">PostgreSQL Pod</text>
+    <rect id="worker-1-pod-2-container" x="469" y="969" width="236" height="74" rx="6" fill="#f3d1a0" stroke="#d8b991" stroke-width="1.8"/>
+    <text x="587" y="1016" class="body">Primary</text>
+    <rect id="worker-2-pod-1" x="798" y="906" width="294" height="154" rx="10" fill="#fff5e7" stroke="#d8b991" stroke-width="1.8"/>
+    <text x="945" y="951" class="heading">PostgreSQL Pod</text>
+    <rect id="worker-2-pod-1-container" x="813" y="969" width="264" height="74" rx="6" fill="#f3d1a0" stroke="#d8b991" stroke-width="1.8"/>
+    <text x="945" y="1016" class="body">First replica</text>
+    <rect id="worker-2-pod-2" x="1120" y="906" width="294" height="154" rx="10" fill="#fff5e7" stroke="#d8b991" stroke-width="1.8"/>
+    <text x="1267" y="951" class="heading">PostgreSQL Pod</text>
+    <rect id="worker-2-pod-2-container" x="1135" y="969" width="264" height="74" rx="6" fill="#f3d1a0" stroke="#d8b991" stroke-width="1.8"/>
+    <text x="1267" y="1016" class="body">Second replica</text>
+  </g>
+
+  <!-- The green path crosses only cluster-group borders, reaching the Pod independently of its kubelet. -->
+  <g id="operator-api" fill="#137558">
+    <path id="operator-api-shaft" class="operator-connector" d="M473 383 H57 V988 H101"/>
+    <polygon points="490,383 469,371 469,395"/>
+    <polygon points="118,988 97,976 97,1000"/>
+  </g>
+
+  <!-- Key for communication paths and the two abbreviations. -->
+  <g id="reading-key" text-anchor="start">
+    <path class="operator-connector" data-connector="true" d="M71 1141 H134"/>
+    <polygon points="54,1141 75,1129 75,1153" fill="#137558"/>
+    <polygon points="151,1141 130,1129 130,1153" fill="#137558"/>
+    <text x="180" y="1151" class="body operator">The operator watches shop-db, requests Pods and reports status through the API.</text>
+    <path class="api-connector" data-connector="true" d="M67 1185 H138"/>
+    <polygon points="54,1185 70,1176 70,1194" fill="#6554a4"/>
+    <polygon points="151,1185 135,1176 135,1194" fill="#6554a4"/>
+    <text x="180" y="1195" class="key">Other Kubernetes API calls</text>
+    <path class="runtime-connector" data-connector="true" d="M748 1185 H832"/>
+    <polygon points="845,1185 829,1176 829,1194" fill="#386a7d"/>
+    <text x="873" y="1195" class="key">Starting containers on a worker node</text>
+    <text x="54" y="1233" class="small">API = application programming interface</text>
+    <text x="748" y="1233" class="small">CRD = CustomResourceDefinition for the Cluster type</text>
+  </g>
+</svg>

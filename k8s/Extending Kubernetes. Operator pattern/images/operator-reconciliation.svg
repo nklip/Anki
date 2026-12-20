@@ -1,73 +1,120 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="558" viewBox="0 0 960 558" role="img" aria-labelledby="title desc">
-  <title id="title">Operator pattern: declare, reconcile, observe</title>
-  <desc id="desc">Using CloudNativePG as an example, a CustomResourceDefinition registers the Cluster type. A custom resource named shop-db requests three instances. The operator controller reads this desired state and requests changes through the Kubernetes API. PostgreSQL Pods and their storage are managed resources. Their observed state feeds back into the controller for further reconciliation. The CRD defines data, while controller code supplies application behavior.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc">
+  <title id="title">How CloudNativePG adds one replica</title>
+  <desc id="desc">The shop-db database has a primary server and one replica. You set spec.instances to 3. The CloudNativePG controller requests a second replica. While it starts, status.readyInstances still reads 2. The controller sees the new server and waits. Once all three are ready, it reports 3 and continues watching for changes.</desc>
 
-  <!-- Shared palette and typography match the neighboring Kubernetes teaching diagrams. -->
+  <!-- Each symbol occupies the same space so a server keeps its column across checks. -->
   <defs>
     <style>
       text { font-family: Arial, Helvetica, sans-serif; fill: #18324b; }
-      .title { font-size: 28px; font-weight: 700; }
-      .subtitle { font-size: 18px; fill: #52677b; }
-      .heading { font-size: 21px; font-weight: 700; }
-      .body { font-size: 18px; }
-      .small { font-size: 16px; fill: #52677b; }
-      .connector { fill: none; stroke: #52677b; stroke-width: 2.5; stroke-linejoin: round; }
-      .feedback { fill: none; stroke: #397c5a; stroke-width: 2.5; stroke-linejoin: round; }
+      .title { font-size: 48px; font-weight: 700; }
+      .subtitle { font-size: 32px; fill: #425c74; }
+      .target { font-size: 33px; font-weight: 700; fill: #174b8d; }
+      .field { font-family: Menlo, Consolas, monospace; font-size: 32px; font-weight: 700; fill: #174b8d; }
+      .heading { font-size: 28px; font-weight: 700; fill: #425c74; }
+      .step { font-size: 32px; font-weight: 700; fill: #ffffff; }
+      .action { font-size: 34px; font-weight: 700; }
+      .status { font-family: Menlo, Consolas, monospace; font-size: 27px; fill: #364e65; }
+      .ready { font-size: 28px; font-weight: 700; fill: #176348; }
+      .starting { font-size: 28px; font-weight: 700; fill: #92500a; }
+      .absent { font-size: 28px; font-weight: 700; fill: #52677b; }
+      .rule { stroke: #d6e0ea; stroke-width: 2; }
+      .connector { stroke: #667e97; stroke-width: 4; fill: none; }
+      .note { font-size: 30px; fill: #18324b; }
     </style>
+
+    <!-- Solid and dashed outlines distinguish a running server from an unfilled position. -->
+    <symbol id="ready-server" viewBox="0 0 92 86">
+      <g stroke="#21785b" stroke-width="3.5">
+        <path d="M7 16 V68 A39 13 0 0 0 85 68 V16 Z" fill="#d6f3e6"/>
+        <path d="M7 33 A39 13 0 0 0 85 33 M7 50 A39 13 0 0 0 85 50" fill="none"/>
+        <ellipse cx="46" cy="16" rx="39" ry="13" fill="#effcf6"/>
+      </g>
+    </symbol>
+    <symbol id="starting-server" viewBox="0 0 92 86">
+      <g stroke="#ab610e" stroke-width="3.5">
+        <path d="M7 16 V68 A39 13 0 0 0 85 68 V16 Z" fill="#ffedc4"/>
+        <path d="M7 33 A39 13 0 0 0 85 33 M7 50 A39 13 0 0 0 85 50" fill="none" stroke-dasharray="8 5"/>
+        <ellipse cx="46" cy="16" rx="39" ry="13" fill="#fffaeb"/>
+      </g>
+    </symbol>
+    <symbol id="absent-server" viewBox="0 0 92 86">
+      <path d="M7 16 A39 13 0 0 1 85 16 V68 A39 13 0 0 1 7 68 Z M7 16 A39 13 0 0 0 85 16"
+            stroke="#8193a5" stroke-width="3.5" stroke-dasharray="8 6" fill="none"/>
+    </symbol>
   </defs>
 
-  <!-- Begin with the type and an object of that type; examples are from CloudNativePG. -->
-  <rect width="960" height="558" fill="#ffffff"/>
-  <text x="32" y="43" class="title" text-anchor="start">Operator pattern: declare, reconcile, observe</text>
-  <text x="32" y="75" class="subtitle" text-anchor="start">Example: CloudNativePG manages PostgreSQL through a custom Cluster resource.</text>
+  <!-- One request stays in force during all three observations. -->
+  <rect width="1200" height="1000" fill="#ffffff"/>
+  <g id="request" text-anchor="start">
+    <text x="46" y="66" class="title">How CloudNativePG adds one replica</text>
+    <text x="48" y="118" class="subtitle">You raise the target for shop-db from 2 to 3 PostgreSQL servers.</text>
+    <rect x="46" y="154" width="1108" height="100" rx="18" fill="#eff6ff" stroke="#a6c6ed" stroke-width="2"/>
+    <text x="76" y="215" class="target">Your request</text>
+    <text x="341" y="215" class="field">spec.instances: 3</text>
+    <path d="M718 177 V231" stroke="#a6c6ed" stroke-width="2"/>
+    <text x="760" y="215" class="target">1 primary + 2 replicas</text>
+  </g>
 
-  <rect id="resource-definition" x="32" y="112" width="240" height="116" rx="12" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.5"/>
-  <text x="152" y="144" class="heading" text-anchor="middle">CRD: resource type</text>
-  <text x="152" y="176" class="body" text-anchor="middle">Cluster</text>
-  <text x="152" y="204" class="small" text-anchor="middle">Defines the object schema</text>
-  <rect id="custom-resource" x="366" y="112" width="250" height="116" rx="12" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.5"/>
-  <text x="491" y="144" class="heading" text-anchor="middle">CR: desired object</text>
-  <text x="491" y="176" class="body" text-anchor="middle">Cluster named shop-db</text>
-  <text x="491" y="204" class="body" text-anchor="middle">spec.instances: 3</text>
+  <!-- The three right columns keep the primary and both replicas in fixed positions. -->
+  <g id="column-labels" text-anchor="middle">
+    <text x="46" y="321" class="heading" text-anchor="start">What the controller does</text>
+    <text x="650" y="321" class="heading">Primary</text>
+    <text x="850" y="321" class="heading">First replica</text>
+    <text x="1050" y="321" class="heading">Second replica</text>
+    <path class="rule" d="M46 346 H1154 M146 534 H1154 M146 722 H1154 M46 910 H1154"/>
+  </g>
 
-  <!-- Manual arrow shafts stop within their heads; tips meet node boundaries. -->
-  <text x="319" y="148" class="small" text-anchor="middle">defines</text>
-  <path id="definition-shaft" class="connector" data-connector="true" d="M272 176 H358"/>
-  <polygon id="definition-head" points="366,176 356,181 356,171" fill="#52677b"/>
+  <!-- Shafts stop inside their triangular heads. Tips meet the next numbered circle. -->
+  <g id="successive-checks" fill="#667e97">
+    <path class="connector" data-connector="true" d="M82 474 V577"/>
+    <polygon points="82,594 71,574 93,574"/>
+    <path class="connector" data-connector="true" d="M82 662 V765"/>
+    <polygon points="82,782 71,762 93,762"/>
+  </g>
 
-  <!-- The type adds a data API; application behavior lives in the separate controller. -->
-  <text x="660" y="144" class="heading" text-anchor="start">Data + behavior</text>
-  <text x="660" y="176" class="body" text-anchor="start">CRD = new type and schema</text>
-  <text x="660" y="204" class="body" text-anchor="start">Controller = running code</text>
+  <!-- Only two servers exist when the desired count first changes. -->
+  <g id="two-servers" text-anchor="middle">
+    <circle cx="82" cy="440" r="34" fill="#345b8b"/>
+    <text x="82" y="451" class="step">1</text>
+    <text x="146" y="427" class="action" text-anchor="start">Requests a new replica</text>
+    <text x="146" y="479" class="status" text-anchor="start">status.readyInstances: 2</text>
+    <use xlink:href="#ready-server" x="604" y="378" width="92" height="86"/>
+    <use xlink:href="#ready-server" x="804" y="378" width="92" height="86"/>
+    <use xlink:href="#absent-server" x="1004" y="378" width="92" height="86"/>
+    <text x="650" y="503" class="ready">Ready</text>
+    <text x="850" y="503" class="ready">Ready</text>
+    <text x="1050" y="503" class="absent">No server yet</text>
+  </g>
 
-  <!-- Desired state flows down to the controller, with its label clear of the shaft. -->
-  <text x="516" y="276" class="small" text-anchor="start">desired state</text>
-  <path id="desired-state-shaft" class="connector" data-connector="true" d="M491 228 V318"/>
-  <polygon id="desired-state-head" points="491,326 486,316 496,316" fill="#52677b"/>
-  <rect id="operator-controller" x="366" y="326" width="250" height="128" rx="12" fill="#f5f3ff" stroke="#b7a4de" stroke-width="1.5"/>
-  <text x="491" y="360" class="heading" text-anchor="middle">Operator controller</text>
-  <text x="491" y="394" class="body" text-anchor="middle">Knows PostgreSQL</text>
-  <text x="491" y="426" class="body" text-anchor="middle">Compares and acts</text>
+  <!-- The second replica exists before the ready count changes. -->
+  <g id="replica-starting" text-anchor="middle">
+    <circle cx="82" cy="628" r="34" fill="#345b8b"/>
+    <text x="82" y="639" class="step">2</text>
+    <text x="146" y="615" class="action" text-anchor="start">Waits for it to be ready</text>
+    <text x="146" y="667" class="status" text-anchor="start">status.readyInstances: 2</text>
+    <use xlink:href="#ready-server" x="604" y="566" width="92" height="86"/>
+    <use xlink:href="#ready-server" x="804" y="566" width="92" height="86"/>
+    <use xlink:href="#starting-server" x="1004" y="566" width="92" height="86"/>
+    <text x="650" y="691" class="ready">Ready</text>
+    <text x="850" y="691" class="ready">Ready</text>
+    <text x="1050" y="691" class="starting">Starting</text>
+  </g>
 
-  <!-- Resources are created through the API; the controller does not execute Pods itself. -->
-  <rect id="managed-resources" x="700" y="326" width="228" height="128" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.5"/>
-  <text x="814" y="360" class="heading" text-anchor="middle">Managed resources</text>
-  <text x="814" y="394" class="body" text-anchor="middle">PostgreSQL Pods</text>
-  <text x="814" y="426" class="body" text-anchor="middle">Services and storage</text>
-  <text x="658" y="368" class="small" text-anchor="middle">via API</text>
-  <path id="change-request-shaft" class="connector" data-connector="true" d="M616 389 H692"/>
-  <polygon id="change-request-head" points="700,389 690,394 690,384" fill="#52677b"/>
+  <!-- The controller continues watching even after the counts match. -->
+  <g id="three-ready" text-anchor="middle">
+    <circle cx="82" cy="816" r="34" fill="#345b8b"/>
+    <text x="82" y="827" class="step">3</text>
+    <text x="146" y="803" class="action" text-anchor="start">Keeps watching</text>
+    <text x="146" y="855" class="status" text-anchor="start">status.readyInstances: 3</text>
+    <use xlink:href="#ready-server" x="604" y="754" width="92" height="86"/>
+    <use xlink:href="#ready-server" x="804" y="754" width="92" height="86"/>
+    <use xlink:href="#ready-server" x="1004" y="754" width="92" height="86"/>
+    <text x="650" y="879" class="ready">Ready</text>
+    <text x="850" y="879" class="ready">Ready</text>
+    <text x="1050" y="879" class="ready">Ready</text>
+  </g>
 
-  <!-- Feedback returns below the nodes, then enters the controller from its bottom edge. -->
-  <path id="observed-state-shaft" class="feedback" data-connector="true" d="M814 454 V498 H491 V462"/>
-  <polygon id="observed-state-head" points="491,454 486,464 496,464" fill="#397c5a"/>
-  <text x="653" y="532" class="body" text-anchor="middle">Observed state feeds the next comparison</text>
-
-  <!-- Plain-language reading guide expands CRD and CR without crowding the nodes. -->
-  <text x="32" y="307" class="small" text-anchor="start">CRD = CustomResourceDefinition</text>
-  <text x="32" y="333" class="small" text-anchor="start">CR = custom resource</text>
-  <text x="32" y="359" class="small" text-anchor="start">API = application programming interface</text>
-  <text x="32" y="408" class="heading" text-anchor="start">Reconciliation</text>
-  <text x="32" y="440" class="body" text-anchor="start">Observe, compare, act.</text>
-  <text x="32" y="470" class="body" text-anchor="start">Report status and repeat.</text>
+  <!-- General rule behind the example. -->
+  <text x="600" y="968" class="note" text-anchor="middle">Reconciliation means checking what's running and adjusting it as needed.</text>
 </svg>

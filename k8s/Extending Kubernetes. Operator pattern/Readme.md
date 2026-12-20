@@ -2,43 +2,17 @@
 
 <sub>[Back to Kubernetes](../Readme.md#content)</sub>
 
-**An operator combines custom resources with a controller that automates application-specific operations, without changing Kubernetes itself.** It turns operational knowledge—such as how to configure database replication, take backups, or perform upgrades—into software.
+**Think of an operator as a plugin that teaches Kubernetes how to manage a particular application.** Kubernetes can start a PostgreSQL container. A PostgreSQL operator also knows how to set up a second server and keep its copy of the data up to date.
 
-## What is a CRD?
+The operator runs as a separate program. It uses the Kubernetes application programming interface (API) to check what's running and request changes.
 
-A **CustomResourceDefinition (CRD)** is an object in the Kubernetes **application programming interface (API)** that registers a new resource type. It defines the type's name, API group, versions, scope (namespaced or cluster-scoped), and validation schema: the allowed structure of its objects.
+An online shop's database, `shop-db`, has two **instances** (PostgreSQL servers). The **primary** records new orders. A **replica** copies those changes and handles order history lookups. As more customers check their orders, the shop wants a second replica.
 
-For example, CloudNativePG's CRD defines the PostgreSQL `Cluster` type; `shop-db` is one **custom resource (CR)** of that type. Kubernetes can store and validate that object, but a separate controller supplies its application-specific behavior.
+## What do you change?
 
-## Three parts to distinguish
+The shop uses [CloudNativePG](../CloudNativePG/Readme.md), a PostgreSQL operator. Here, `kind: Cluster` describes a group of PostgreSQL servers inside the existing Kubernetes cluster.
 
-The operator pattern connects the type definition, its instances, and the code that manages them:
-
-| Part | Responsibility | CloudNativePG example |
-| --- | --- | --- |
-| **CRD** | Registers a resource type and its schema: the allowed structure of its objects. | Defines the PostgreSQL `Cluster` type. |
-| **Custom resource (CR)** | One object of that type, describing what you want. | A `Cluster` named `shop-db`. |
-| **Controller** | Running code that observes the system and acts to satisfy the request. | The CloudNativePG operator. |
-
-A resource's **`spec`** describes desired state; its **`status`** reports observed state. You manage custom resources through the Kubernetes API, including with `kubectl`.
-
-## Reconciliation is a continuing loop
-
-**Reconciliation** means bringing actual state closer to desired state:
-
-1. Read the custom resource and observe the resources it manages.
-2. Compare desired and actual state, then make the necessary changes. For example, request new Pods or Services through the API server.
-3. Report observed status and repeat as changes occur.
-
-Follow the diagram from the type definition to the desired object, then into the controller. The return arrow carries observations back so the controller can decide what still needs work.
-
-![operator-reconciliation.svg](images/operator-reconciliation.svg)
-
-The controller requests changes; Kubernetes components such as the scheduler and kubelet place and run the resulting Pods.
-
-## Example: CloudNativePG
-
-With CloudNativePG (CNPG) installed and a working default storage class, this minimal learning example creates a **custom resource**:
+In `shop-db.yaml`, change `instances` from `2` to `3`. This example assumes a default storage class can provide disk space.
 
 ```yaml
 apiVersion: postgresql.cnpg.io/v1
@@ -51,17 +25,55 @@ spec:
     size: 1Gi
 ```
 
-CNPG interprets this as one PostgreSQL primary plus two replicas, with persistent storage. Its controller handles database-specific work such as replication and failover. See the [CNPG card](../CloudNativePG/Readme.md) for that database model.
+The `spec` section describes the **desired state**. `instances: 3` means **one primary and two replicas**. `size: 1Gi` requests one gibibyte of disk space per instance.
 
-### Important distinction
+Submit the file with `kubectl`, the Kubernetes command-line tool.
 
-**A CRD alone does not run an application.** It lets Kubernetes validate and store a new kind of object. A matching controller must implement the behavior. Available operations depend on that controller; defining a field called `backup` does not automatically implement backups.
+```bash
+kubectl apply -f shop-db.yaml
+```
+
+## How does Kubernetes understand this request?
+
+CloudNativePG installs a **CustomResourceDefinition (CRD)** that registers `Cluster` as a new kind of object in the Kubernetes API. The CRD sets rules the API server checks. For example, `instances` must be a positive whole number.
+
+The `Cluster` named `shop-db` is one **custom resource (CR)** of that kind. You could create another called `test-db` with its own settings.
+
+**A CRD alone can't start a database.** The **operator pattern** pairs custom resources with a **controller**, a program that watches those objects and manages the application they describe.
+
+## Where does the operator run?
+
+A **Pod** groups one or more containers that run together on a machine called a **worker node**. Here, the CloudNativePG controller runs in its own green Pod on node 1. The green line shows how it watches `shop-db` through the API server in the **control plane**, which manages the cluster.
+
+Why four Pods for three instances? Only the three orange Pods run PostgreSQL.
+
+![operator-in-cluster.svg](images/operator-in-cluster.svg)
+
+## How does the third server become ready?
+
+The controller sees two instances and a target of three. It requests storage and a new Pod through the API. The scheduler picks a node for the Pod. CloudNativePG sets up the replica to copy the primary's data and keep receiving changes.
+
+The controller compares what it observes with `spec`, acts if needed, and checks again. This loop is called **reconciliation**. The controller reports what it sees in `status`.
+
+Compare the first two rows below. Both show `status.readyInstances: 2`, meaning two servers are ready. In the second row, the third server already exists, so the controller waits for it to finish starting.
+
+![operator-reconciliation.svg](images/operator-reconciliation.svg)
+
+The controller keeps watching even when all three instances are ready. If the primary fails, CloudNativePG can promote a healthy replica to take its place. This is **failover**, and it can happen without another change to `spec`.
 
 # Sources
 
-- [Kubernetes — Operator pattern and application-specific automation](https://kubernetes.io/docs/concepts/extend-kubernetes/operator/)
-- [Kubernetes — Custom resources, CRDs, and custom controllers](https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/)
-- [Kubernetes — Defining a CRD's group, versions, scope, and schema](https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/)
-- [Kubernetes — Controllers and the desired-state control loop](https://kubernetes.io/docs/concepts/architecture/controller/)
-- [CloudNativePG 1.28 — Quickstart and example custom resource](https://cloudnative-pg.io/docs/1.28/quickstart/)
-- [CloudNativePG 1.28 — Operator capabilities, replication, storage, and status](https://cloudnative-pg.io/docs/1.28/operator_capability_levels/)
+- [Kubernetes — Operator pattern](https://kubernetes.io/docs/concepts/extend-kubernetes/operator/)
+- [Kubernetes — Control plane and worker nodes](https://kubernetes.io/docs/concepts/architecture/)
+- [Kubernetes — Pods](https://kubernetes.io/docs/concepts/workloads/pods/)
+- [Kubernetes — Custom resources, CRDs and controllers](https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/)
+- [Kubernetes — Controllers and the control loop](https://kubernetes.io/docs/concepts/architecture/controller/)
+- [Kubernetes — Object specifications and status](https://kubernetes.io/docs/concepts/overview/working-with-objects/#object-spec-and-status)
+- [CloudNativePG 1.28 — Primary, replicas and failover](https://cloudnative-pg.io/docs/1.28/)
+- [CloudNativePG 1.28 — Operator deployment](https://cloudnative-pg.io/docs/1.28/installation_upgrade/#details-about-the-deployment)
+- [CloudNativePG 1.28 — One Pod per PostgreSQL instance](https://cloudnative-pg.io/docs/1.28/controller/)
+- [CloudNativePG 1.28 — Pod placement](https://cloudnative-pg.io/docs/1.28/scheduling/)
+- [CloudNativePG 1.28 — Example Cluster configuration](https://cloudnative-pg.io/docs/1.28/quickstart/)
+- [CloudNativePG 1.28 — Cluster specification and status fields](https://cloudnative-pg.io/docs/1.28/cloudnative-pg.v1/#clusterspec)
+- [CloudNativePG 1.28 — Scaling replicas](https://cloudnative-pg.io/docs/1.28/operator_capability_levels/#scale-up-and-down-of-replicas)
+- [CloudNativePG 1.28 — Storage for each instance](https://cloudnative-pg.io/docs/1.28/storage/)
