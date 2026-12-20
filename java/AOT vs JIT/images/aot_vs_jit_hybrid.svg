@@ -1,55 +1,87 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="title description">
-  <title id="title">Project Leyden AOT-assisted HotSpot flow</title>
-  <desc id="description">A training run records classes, cached objects, and method profiles into an AOT cache. A later production HotSpot JVM starts with that knowledge while continuing normal online profiling and JIT compilation.</desc>
+  <title id="title">Project Leyden moves work across Java runs</title>
+  <desc id="description">The training command runs shop.jar and starts a second JVM to assemble shop.aot. Production reads both the archive and cache. Reusing classes saves loading and linking. Cached profiles can guide earlier compilation. HotSpot keeps its generated machine code in memory.</desc>
 
-  <!-- Amber represents reusable training knowledge; blue represents the live HotSpot JVM. -->
-  <rect width="1200" height="700" fill="#ffffff"/>
-  <text x="600" y="44" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="31" font-weight="bold" fill="#172033">Project Leyden: AOT preparation + HotSpot + adaptive JIT</text>
-  <text x="600" y="76" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#5f6878">The cache moves repeatable JVM work earlier; it does not replace the JVM with a native executable</text>
+  <!-- Shared typography. Shafts stop three units inside the base of each arrowhead. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; font-size: 22px; text-anchor: middle; }
+      .title { font-size: 38px; font-weight: bold; }
+      .lead { font-size: 23px; }
+      .sub { font-size: 23px; font-weight: bold; }
+      .label { font-size: 19px; letter-spacing: 1.3px; font-weight: bold; }
+      .sm { font-size: 20px; }
+      .mono { font-family: Menlo, Consolas, monospace; font-size: 21px; }
+      .file { font-family: Menlo, Consolas, monospace; font-size: 23px; font-weight: bold; }
+      .left { text-anchor: start; }
+      .right { text-anchor: end; }
+      .shaft { fill: none; stroke-width: 4; stroke-linejoin: round; }
+    </style>
+  </defs>
 
-  <!-- Training lane. -->
-  <rect x="40" y="115" width="1120" height="185" rx="12" fill="#fffaf0" stroke="#d8b36a" stroke-width="2"/>
-  <text x="70" y="151" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="bold" fill="#684713">PREPARATION</text>
-  <rect x="95" y="180" width="270" height="82" rx="9" fill="#fff4ce" stroke="#b7791f" stroke-width="2"/>
-  <text x="230" y="211" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" fill="#172033">Training run</text>
-  <text x="230" y="238" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5f6878">exercise representative paths</text>
-  <line x1="365" y1="221" x2="431" y2="221" stroke="#b7791f" stroke-width="5" stroke-linecap="round"/>
-  <polygon points="427,210 451,221 427,232" fill="#b7791f"/>
-  <rect x="451" y="165" width="300" height="112" rx="9" fill="#fff4ce" stroke="#b7791f" stroke-width="2"/>
-  <text x="601" y="198" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" fill="#172033">Record reusable knowledge</text>
-  <text x="601" y="226" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5f6878">loaded and linked classes</text>
-  <text x="601" y="250" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5f6878">cached objects + method profiles</text>
-  <line x1="751" y1="221" x2="817" y2="221" stroke="#b7791f" stroke-width="5" stroke-linecap="round"/>
-  <polygon points="813,210 837,221 813,232" fill="#b7791f"/>
-  <rect x="837" y="180" width="270" height="82" rx="9" fill="#fff4ce" stroke="#b7791f" stroke-width="2"/>
-  <text x="972" y="211" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" fill="#172033">AOT cache</text>
-  <text x="972" y="238" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5f6878">saved for later JVM starts</text>
+  <!-- Main question and scope of the diagram. -->
+  <g id="overview">
+    <rect x="0" y="0" width="1200" height="700" rx="0" fill="#ffffff"/>
+    <text class="title" x="600" y="48" fill="#17283f">Project Leyden moves work across Java runs</text>
+    <text class="lead" x="600" y="86" fill="#43556c">In JDK 25, HotSpot can save prepared classes and method profiles for the next launch.</text>
+  </g>
 
-  <!-- Cache injection arrow is entirely in open space between lanes. -->
-  <line x1="972" y1="262" x2="972" y2="340" stroke="#b7791f" stroke-width="5" stroke-linecap="round"/>
-  <polygon points="961,336 972,360 983,336" fill="#b7791f"/>
-  <text x="952" y="327" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#684713">reuse</text>
+  <!-- The JDK 25 launcher starts the assembly JVM automatically after training. -->
+  <g id="training-and-assembly">
+    <text class="label left" x="40" y="148" fill="#88510c">TRAINING AND ASSEMBLY</text>
+    <text class="mono right" x="1158" y="148" fill="#88510c">java -XX:AOTCacheOutput=shop.aot -jar shop.jar</text>
+    <path d="M36 178 H210 L233 201 V312 H36Z" fill="#f4f6fa" stroke="#b4c1d1" stroke-width="2"/>
+    <path d="M210 178 V201 H233Z" fill="#b4c1d1"/>
+    <text class="file" x="134" y="228" fill="#17283f">shop.jar</text>
+    <text x="134" y="268" fill="#17283f">Application</text>
+    <path class="shaft" d="M234 245 H271" stroke="#88510c"/>
+    <polygon points="268,236 286,245 268,254" fill="#88510c"/>
+    <rect x="287" y="178" width="263" height="134" rx="12" fill="#fff5dd" stroke="#dab16b" stroke-width="2"/>
+    <text class="sub" x="418" y="218" fill="#88510c">Training run</text>
+    <text class="sm" x="418" y="255" fill="#43556c">Record class usage</text>
+    <text class="sm" x="418" y="284" fill="#43556c">and method profiles.</text>
+    <path class="shaft" d="M551 245 H588" stroke="#88510c"/>
+    <polygon points="585,236 603,245 585,254" fill="#88510c"/>
+    <rect x="604" y="178" width="277" height="134" rx="12" fill="#fff5dd" stroke="#dab16b" stroke-width="2"/>
+    <text class="sub" x="742" y="218" fill="#88510c">Assembly</text>
+    <text class="sm" x="742" y="255" fill="#43556c">A second JVM builds</text>
+    <text class="sm" x="742" y="284" fill="#43556c">the cache from the data.</text>
+    <path class="shaft" d="M882 245 H919" stroke="#88510c"/>
+    <polygon points="916,236 934,245 916,254" fill="#88510c"/>
+    <path d="M935 178 H1141 L1164 201 V312 H935Z" fill="#fff5dd" stroke="#88510c" stroke-width="2"/>
+    <path d="M1141 178 V201 H1164Z" fill="#88510c"/>
+    <text class="file" x="1049" y="228" fill="#88510c">shop.aot</text>
+    <text x="1049" y="268" fill="#17283f">AOT cache file</text>
+  </g>
 
-  <!-- Production lane remains visibly a blue HotSpot path. -->
-  <rect x="40" y="360" width="1120" height="205" rx="12" fill="#f6f9fd" stroke="#9db7d1" stroke-width="2"/>
-  <text x="70" y="397" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="bold" fill="#1f4e79">PRODUCTION JVM RUN</text>
-  <rect x="95" y="430" width="270" height="92" rx="9" fill="#e8f0fe" stroke="#356eb3" stroke-width="2"/>
-  <text x="230" y="464" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" fill="#172033">HotSpot starts</text>
-  <text x="230" y="491" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5f6878">with cached work available</text>
-  <line x1="365" y1="476" x2="431" y2="476" stroke="#1f4e79" stroke-width="5" stroke-linecap="round"/>
-  <polygon points="427,465 451,476 427,487" fill="#1f4e79"/>
-  <rect x="451" y="430" width="300" height="92" rx="9" fill="#e8f0fe" stroke="#356eb3" stroke-width="2"/>
-  <text x="601" y="464" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" fill="#172033">JIT compiles sooner</text>
-  <text x="601" y="491" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5f6878">saved profiles guide early choices</text>
-  <line x1="751" y1="476" x2="817" y2="476" stroke="#1f4e79" stroke-width="5" stroke-linecap="round"/>
-  <polygon points="813,465 837,476 813,487" fill="#1f4e79"/>
-  <rect x="837" y="430" width="270" height="92" rx="9" fill="#dce9f7" stroke="#1f4e79" stroke-width="2"/>
-  <text x="972" y="464" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" fill="#172033">Keep adapting online</text>
-  <text x="972" y="491" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5f6878">profile, deoptimize, recompile</text>
+  <!-- Both files cross the run boundary. The cache is an input to the JVM. -->
+  <g id="production-inputs">
+    <path class="shaft" d="M134 313 V414" stroke="#43556c"/>
+    <polygon points="143,411 134,429 125,411" fill="#43556c"/>
+    <path class="shaft" d="M1049 313 V414" stroke="#88510c"/>
+    <polygon points="1058,411 1049,429 1040,411" fill="#88510c"/>
+    <text class="label" x="600" y="356" fill="#1f4e79">NEXT RUN  ·  BOTH FILES ARE INPUTS</text>
+    <text class="mono" x="600" y="397" fill="#1f4e79">java -XX:AOTCache=shop.aot -jar shop.jar</text>
+  </g>
 
-  <!-- Release milestones are short and factual; the card provides the detail. -->
-  <rect x="80" y="600" width="1040" height="64" rx="8" fill="#fff4ce" stroke="#b7791f" stroke-width="1.5"/>
-  <text x="600" y="625" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#684713">JDK 24: class loading/linking cache • JDK 25: method profiles • JDK 26: object caching with any GC</text>
-  <text x="600" y="649" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#684713">The result is still a HotSpot JVM process with a live JIT compiler.</text>
+  <!-- The code cache is memory in the live HotSpot process. Only the right two columns form a causal sequence. -->
+  <g id="hotspot-process">
+    <rect x="36" y="430" width="1128" height="232" rx="13" fill="#eef5fc" stroke="#9cb9d9" stroke-width="2"/>
+    <path d="M48 429 H1152 Q1165 429 1165 442 V483 H35 V442 Q35 429 48 429Z" fill="#1f4e79"/>
+    <text class="sub" x="600" y="465" fill="#ffffff">HotSpot Java Virtual Machine  ·  Production run</text>
+    <text class="sub" x="225" y="530" fill="#1f4e79">Loaded and linked classes</text>
+    <text x="225" y="569" fill="#43556c">Reuse earlier class preparation</text>
+    <text x="225" y="601" fill="#43556c">to shorten startup.</text>
+    <path d="M415 505 V636" fill="none" stroke="#9cb9d9" stroke-width="2"/>
+    <text class="sub" x="602" y="530" fill="#1f4e79">Cached method profiles</text>
+    <text x="602" y="569" fill="#43556c">The just-in-time compiler</text>
+    <text x="602" y="601" fill="#43556c">can optimize sooner.</text>
+    <path class="shaft" d="M772 570 H819" stroke="#1f4e79"/>
+    <polygon points="816,561 834,570 816,579" fill="#1f4e79"/>
+    <rect x="835" y="502" width="303" height="137" rx="9" fill="#ffffff" stroke="#9cb9d9" stroke-width="2"/>
+    <text class="sub" x="986" y="539" fill="#1f4e79">Code cache</text>
+    <text class="sm" x="986" y="576" fill="#43556c">Native code generated</text>
+    <text class="sm" x="986" y="605" fill="#43556c">in this running process</text>
+  </g>
 </svg>

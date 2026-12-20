@@ -1,57 +1,78 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600" role="img" aria-labelledby="title description">
-  <title id="title">HotSpot startup with and without cached method profiles</title>
-  <desc id="description">Traditional HotSpot must collect useful method profiles after startup before optimized compilation. With an AOT cache from a training run, profiles are available at startup so the JIT can compile sooner while continuing to profile online.</desc>
+  <title id="title">How cached profiles can shorten warmup</title>
+  <desc id="description">Without cached profiles the JVM first gathers behavior from the current run, then optimizes the method. A profile available at launch can bring the same compilation work forward. Profiling continues, so HotSpot can reconsider assumptions that fail.</desc>
 
-  <!-- Shared heading and mirrored comparison geometry. -->
-  <rect width="1200" height="600" fill="#ffffff"/>
-  <text x="600" y="44" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="31" font-weight="bold" fill="#172033">Cached method profiles let HotSpot’s JIT start with a head start</text>
-  <text x="600" y="76" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#5f6878">JDK 25 reuses profiles from a training run; it does not replace runtime JIT compilation</text>
+  <!-- Shared typography. Shafts stop three units inside the base of each arrowhead. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; font-size: 22px; text-anchor: middle; }
+      .title { font-size: 38px; font-weight: bold; }
+      .lead { font-size: 23px; }
+      .sub { font-size: 23px; font-weight: bold; }
+      .bold { font-weight: bold; }
+      .sm { font-size: 20px; }
+      .left { text-anchor: start; }
+      .right { text-anchor: end; }
+      .shaft { fill: none; stroke-width: 4; stroke-linejoin: round; }
+    </style>
+  </defs>
 
-  <!-- Traditional startup lane. -->
-  <rect x="40" y="115" width="1120" height="175" rx="12" fill="#f6f9fd" stroke="#9db7d1" stroke-width="2"/>
-  <rect x="40" y="115" width="225" height="175" rx="12" fill="#1f4e79"/>
-  <rect x="245" y="115" width="20" height="175" fill="#1f4e79"/>
-  <text x="145" y="165" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="bold" fill="#ffffff">Traditional start</text>
-  <text x="145" y="197" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#ffffff">no saved profile</text>
-  <text x="145" y="236" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#dce9f7">learn during this run</text>
+  <!-- Main question and scope of the diagram. -->
+  <g id="overview">
+    <rect x="0" y="0" width="1200" height="600" rx="0" fill="#ffffff"/>
+    <text class="title" x="600" y="48" fill="#17283f">How cached profiles can shorten warmup</text>
+    <text class="lead" x="600" y="86" fill="#43556c">Two possible timelines for the same hot method on HotSpot in JDK 25, aligned at launch.</text>
+  </g>
 
-  <rect x="310" y="157" width="220" height="88" rx="9" fill="#e8f0fe" stroke="#356eb3" stroke-width="2"/>
-  <text x="420" y="190" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#172033">1. Begin executing</text>
-  <text x="420" y="217" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5f6878">collect method profiles</text>
-  <line x1="530" y1="201" x2="596" y2="201" stroke="#1f4e79" stroke-width="5" stroke-linecap="round"/>
-  <polygon points="592,190 616,201 592,212" fill="#1f4e79"/>
-  <rect x="616" y="157" width="220" height="88" rx="9" fill="#e8f0fe" stroke="#356eb3" stroke-width="2"/>
-  <text x="726" y="190" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#172033">2. Profiles mature</text>
-  <text x="726" y="217" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5f6878">hot behavior becomes clear</text>
-  <line x1="836" y1="201" x2="902" y2="201" stroke="#1f4e79" stroke-width="5" stroke-linecap="round"/>
-  <polygon points="898,190 922,201 898,212" fill="#1f4e79"/>
-  <rect x="922" y="157" width="200" height="88" rx="9" fill="#dce9f7" stroke="#1f4e79" stroke-width="2"/>
-  <text x="1022" y="190" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#172033">3. Optimize later</text>
-  <text x="1022" y="217" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5f6878">JIT uses current-run data</text>
+  <!-- The two starts share the same time axis. Durations are illustrative. -->
+  <g id="timing">
+    <text class="sub left" x="37" y="144" fill="#17283f">Method profile</text>
+    <text class="sub left" x="272" y="144" fill="#17283f">Launch</text>
+    <text class="sub right" x="1154" y="144" fill="#17283f">Time since launch</text>
+    <path class="shaft" d="M395 136 H903" stroke="#43556c"/>
+    <polygon points="900,127 918,136 900,145" fill="#43556c"/>
+  </g>
 
-  <!-- AOT-profile-assisted lane: the first arrow comes from a profile already available. -->
-  <rect x="40" y="325" width="1120" height="175" rx="12" fill="#fffaf0" stroke="#d8b36a" stroke-width="2"/>
-  <rect x="40" y="325" width="225" height="175" rx="12" fill="#b7791f"/>
-  <rect x="245" y="325" width="20" height="175" fill="#b7791f"/>
-  <text x="145" y="375" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="bold" fill="#ffffff">AOT-profile start</text>
-  <text x="145" y="407" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#ffffff">training data cached</text>
-  <text x="145" y="446" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#fff4ce">reuse, then keep learning</text>
+  <!-- The method can already execute before the optimizing compilation completes. -->
+  <g id="cold-profile">
+    <rect x="36" y="175" width="211" height="106" rx="10" fill="#f4f6fa" stroke="#b4c1d1" stroke-width="2"/>
+    <text class="sub" x="141" y="218" fill="#17283f">No saved</text>
+    <text class="sub" x="141" y="249" fill="#17283f">profile</text>
+    <rect x="271" y="175" width="312" height="106" rx="0" fill="#e5edf6"/>
+    <text class="sub" x="427" y="218" fill="#1f4e79">Gather observations</text>
+    <text class="sm" x="427" y="251" fill="#17283f">Count calls and branches</text>
+    <rect x="583" y="175" width="215" height="106" rx="0" fill="#1f4e79"/>
+    <text class="sub" x="690" y="218" fill="#ffffff">JIT compiler</text>
+    <text class="sm" x="690" y="251" fill="#ffffff">Optimize method</text>
+    <rect x="798" y="175" width="365" height="106" rx="0" fill="#eaf7ee"/>
+    <text class="sub" x="980" y="218" fill="#166747">Run optimized code</text>
+    <text class="sm" x="980" y="251" fill="#17283f">Use current-run profiles</text>
+  </g>
 
-  <rect x="310" y="367" width="220" height="88" rx="9" fill="#fff4ce" stroke="#b7791f" stroke-width="2"/>
-  <text x="420" y="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#172033">1. Profiles available</text>
-  <text x="420" y="427" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5f6878">at JVM startup</text>
-  <line x1="530" y1="411" x2="596" y2="411" stroke="#b7791f" stroke-width="5" stroke-linecap="round"/>
-  <polygon points="592,400 616,411 592,422" fill="#b7791f"/>
-  <rect x="616" y="367" width="220" height="88" rx="9" fill="#e8f0fe" stroke="#356eb3" stroke-width="2"/>
-  <text x="726" y="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#172033">2. JIT compiles sooner</text>
-  <text x="726" y="427" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5f6878">using cached evidence</text>
-  <line x1="836" y1="411" x2="902" y2="411" stroke="#1f4e79" stroke-width="5" stroke-linecap="round"/>
-  <polygon points="898,400 922,411 898,422" fill="#1f4e79"/>
-  <rect x="922" y="367" width="200" height="88" rx="9" fill="#dce9f7" stroke="#1f4e79" stroke-width="2"/>
-  <text x="1022" y="400" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#172033">3. Adapt online</text>
-  <text x="1022" y="427" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5f6878">new behavior still matters</text>
+  <!-- The bracket spans the difference in code availability, not a guaranteed speedup. -->
+  <g id="earlier-code">
+    <path d="M486 361 V309 H798 V281" fill="none" stroke="#43556c" stroke-width="2.5"/>
+    <text class="bold" x="642" y="341" fill="#43556c">Earlier optimized code</text>
+  </g>
 
-  <rect x="145" y="535" width="910" height="44" rx="8" fill="#fff4ce" stroke="#b7791f" stroke-width="1.5"/>
-  <text x="600" y="563" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#684713">Cached profiles shorten the learning delay; the production JVM remains adaptive.</text>
+  <!-- JIT compilation is still required in this method-profile example. -->
+  <g id="cached-profile">
+    <rect x="36" y="361" width="211" height="106" rx="10" fill="#fff5dd" stroke="#dab16b" stroke-width="2"/>
+    <text class="sub" x="141" y="404" fill="#88510c">Profile ready</text>
+    <text class="sm" x="141" y="435" fill="#88510c">from training</text>
+    <rect x="271" y="361" width="215" height="106" rx="0" fill="#1f4e79"/>
+    <text class="sub" x="378" y="404" fill="#ffffff">JIT compiler</text>
+    <text class="sm" x="378" y="437" fill="#ffffff">Optimize method</text>
+    <rect x="486" y="361" width="677" height="106" rx="0" fill="#eaf7ee"/>
+    <text class="sub" x="824" y="404" fill="#166747">Run optimized code</text>
+    <text class="sm" x="824" y="437" fill="#17283f">Start with the saved profile and keep observing live calls.</text>
+  </g>
+
+  <!-- Both methods can be recompiled after new data arrives. -->
+  <g id="continued-profiling">
+    <path d="M36 503 H1164" fill="none" stroke="#b4c1d1" stroke-width="2"/>
+    <text class="sub" x="600" y="543" fill="#1f4e79">Either run can adapt if the workload changes.</text>
+    <text class="sm" x="600" y="576" fill="#43556c">A saved profile can reduce the wait for data. Compilation still takes time.</text>
+  </g>
 </svg>

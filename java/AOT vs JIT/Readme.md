@@ -2,147 +2,290 @@
 
 <sub>[Back to Java](../Readme.md#content)</sub>
 
-**JIT and AOT describe when compilation or preparation happens; they are not two mutually exclusive ways that every Java program must choose between.** Standard HotSpot compiles hot code during a JVM run, GraalVM Native Image creates a native executable before deployment, and Project Leyden moves repeatable work ahead of time while retaining HotSpot and its adaptive JIT.
+**Ahead-of-time (AOT) compilation** generates machine code **before the program starts**. **Just-in-time (JIT) compilation** generates it **while the program runs**. Machine code, also called *native code*, consists of instructions a processor can execute directly.
 
-This article first compares the models, then explains HotSpot warmup, full native AOT, profile-guided optimization, and Leyden's hybrid approach.
+Compiling early can reduce startup work. Compiling during execution gives the compiler evidence about real inputs. In Java, **AOT preparation** can also mean saving classes and execution data ahead of time so that a JIT compiler can get to work sooner.
 
-![aot_vs_jit.svg](images/aot_vs_jit.svg)
+Follow one shipping calculation from a Java source file into a running program. Then compare what you build, what you launch and what can still change at runtime.
 
-## Core vocabulary
+1. [Why compile Java code twice?](#1-why-compile-java-code-twice)
+2. [Where do C1 and C2 come from?](#2-where-do-c1-and-c2-come-from)
+3. [How can you see which compiler ran?](#3-how-can-you-see-which-compiler-ran)
+4. [How does warmup differ from startup?](#4-how-does-warmup-differ-from-startup)
+5. [What does GraalVM Native Image build?](#5-what-does-graalvm-native-image-build)
+6. [What can HotSpot reuse across runs?](#6-what-can-hotspot-reuse-across-runs)
+7. [Which execution model fits the workload?](#7-which-execution-model-fits-the-workload)
 
-- **Bytecode** is the portable instruction format stored in `.class` files.
-- **Native code** is machine code for a particular processor and operating system.
-- **Just-in-Time (JIT) compilation** produces native code while the application is running.
-- **Ahead-of-Time (AOT) work** happens before the production run. That work might produce a complete native executable, or it might only prepare information that a later JVM run can reuse.
-- A **profile** is observed execution data, such as which methods run often, which branches are common, and which concrete types appear at a call site.
-- **Hot code** means code that the runtime considers worth compiling or optimizing based on observed execution—not merely code present in the application.
+## 1. Why compile Java code twice?
 
-## Three execution models
+A shop offers free shipping on orders of 50 dollars or more. Otherwise it charges 5 dollars. The method `fee` in `Shipping.java` takes an order total in whole dollars. For example, `fee(30)` returns `5` and `fee(60)` returns `0`.
 
-The phrase “AOT Java” is ambiguous. The decisive question is: **does production run a native executable, or does it still run on HotSpot?**
+When you run `javac Shipping.java`, the Java compiler produces `Shipping.class`. It contains **bytecode**, instructions for the **Java Virtual Machine (JVM)**. The same class file can run on compatible JVMs on different processors.
 
-![aot_vs_jit_modern_java_execution_paths.svg](images/aot_vs_jit_modern_java_execution_paths.svg)
+A second compiler can translate bytecode into instructions for a particular processor. The two paths below start at the same class file. Look at **where the machine code ends up**.
 
-| Model | What happens before production | Where native code is produced | What runs in production |
-|---|---|---|---|
-| Standard HotSpot | Normal Java build creates bytecode | JIT compilers produce it during the JVM run | HotSpot JVM with adaptive JIT |
-| GraalVM Native Image | Static analysis and AOT compilation create a platform-specific executable | Native Image produces it at build time | Native executable; no ordinary HotSpot process |
-| Leyden AOT-assisted HotSpot | A training workflow prepares an AOT cache | HotSpot's JIT still produces optimized native code during production | HotSpot JVM with cached knowledge and adaptive JIT |
+- **HotSpot**, the JVM used by OpenJDK, can observe which methods run frequently and compile this *hot* code into memory during the run.
+- **GraalVM Native Image** can find the code the application might use and compile it into an executable file before launch.
 
-## How HotSpot JIT works
+![From Java source to HotSpot’s code cache or a native executable — aot_vs_jit.svg](images/aot_vs_jit.svg)
 
-HotSpot normally uses **tiered compilation**. The interpreter and lower compiler tiers start execution and gather profiles. More optimizing tiers can then compile frequently executed methods using what the JVM has observed. Generated machine code is stored in the JVM's **code cache**.
+## 2. Where do C1 and C2 come from?
 
-![aot_vs_jit_jit_flow.svg](images/aot_vs_jit_jit_flow.svg)
+**C1 and C2 are two JIT compilers built into the standard HotSpot JVM.** They work on the bytecode that `javac` produced earlier. The OpenJDK source uses the build flags `COMPILER1` and `COMPILER2` to include the respective implementations.
 
-The JVM remains involved after compilation. Optimizing compilers may make speculative assumptions, such as “this call site usually sees one implementation.” If reality changes, HotSpot can **deoptimize** that machine code, return execution to a less optimized form, and later compile again with newer information.
+Historically, HotSpot offered separate *client* and *server* virtual machines. Choosing one at launch also selected its compiler.
 
-This adaptiveness is valuable for long-running applications whose real workload becomes clear only at runtime.
+- **C1, the client compiler**, was designed for programs that needed to start responding quickly. It spends less time compiling a method so the program can start using machine code sooner.
+- **C2, the server compiler**, was designed for long-running programs. It can spend more time optimizing a hot method because thousands of later calls may benefit.
 
-### Minimal hot-loop example
+### Does Java 25 still use both?
 
-This complete program repeatedly calls the same method, giving a JVM an opportunity to observe and compile it. It demonstrates the shape of a hot workload; it does **not** guarantee a particular compilation tier or compilation moment.
+**Yes. A single Java 25 HotSpot Server VM can use both C1 and C2.** With **tiered compilation** enabled by default, HotSpot chooses how to execute each method and can change that choice while the program runs. Even when `java -version` reports `Server VM`, you can see C1 and C2 in the same compilation log.
+
+HotSpot starts many methods in the **interpreter**, which carries out bytecode instructions directly. That explains how the first call to `fee(30)` can return `5` before either JIT compiler has compiled it. HotSpot builds a **profile** from observations such as call counts, how often each branch runs and which object types appear at a call.
+
+The compiler name identifies **which compiler generated the machine code**. The level describes **how the method runs and what profiling it does**. The table shows HotSpot’s usual C1/C2 configuration. Other JVM implementations can use different strategies.
+
+| Level | Interpreter or compiler | Execution and profiling |
+| --- | --- | --- |
+| 0 | Interpreter | Executes bytecode and can collect profile data. |
+| 1 | C1 | Runs compiled code without profiling. Useful for simple methods. |
+| 2 | C1 | Counts calls and jumps back through loops. |
+| 3 | C1 | Also records details such as branch frequencies and types. |
+| 4 | C2 | Runs highly optimized code generated using the available profile. |
+
+Follow the blue arrows for one possible path, **0 → 3 → 4**. At level 3, C1 produces machine code that gathers data as it runs. At level 4, C2 compiles the method’s bytecode again using that data. HotSpot stores compiled versions in an area of memory called the **code cache**. A method can skip levels or remain interpreted. Call counts, loop activity and compiler workload all affect the decision.
+
+![HotSpot tiered compilation and deoptimization — aot_vs_jit_jit_flow.svg](images/aot_vs_jit_jit_flow.svg)
+
+### What can make HotSpot change its mind?
+
+Suppose the shop adds several shipping carriers. At a call such as `carrier.quote(order)`, HotSpot has seen only one carrier type so far. C2 might **inline** that implementation, putting its calculation directly into the calling method. A **guard** checks that the next carrier has the expected type.
+
+The amber arrows show a possible response when a different carrier arrives. HotSpot can reconstruct the active call’s state and continue in the interpreter. This is **deoptimization**. It preserves the correct result, and the JIT can later compile a version that accounts for both types. An ordinary change from `fee(30)` to `fee(60)` can simply take a different branch if the compiled code already handles both cases.
+
+## 3. How can you see which compiler ran?
+
+Save this program as `Shipping.java`. It calls `fee` for 100,000 small orders, then checks one order that qualifies for free shipping.
 
 ```java
-public final class HotLoopDemo {
-    private static long sumOfSquares(int limit) {
-        long sum = 0;
-        for (int value = 1; value <= limit; value++) {
-            sum += (long) value * value;
+public class Shipping {
+    static int fee(int orderTotal) {
+        if (orderTotal >= 50) {
+            return 0;
         }
-        return sum;
+        return 5;
     }
 
     public static void main(String[] args) {
-        long result = 0;
-        for (int repetition = 0; repetition < 20_000; repetition++) {
-            result = sumOfSquares(1_000);
+        int fees = 0;
+        for (int i = 0; i < 100_000; i++) {
+            fees += fee(30);
         }
-        System.out.println(result);
+        System.out.println(fees);
+        System.out.println(fee(60));
     }
 }
 ```
 
-For trustworthy performance measurements, use a proper benchmarking harness and a representative workload; a single wall-clock timing of this program would mix startup, warmup, and steady execution.
+Using version 25 of the Java Development Kit (JDK), run these commands in the directory containing the file.
 
-## Why JIT warmup exists
+```bash
+javac Shipping.java
+java Shipping
+javap -c Shipping
+java -XX:+UnlockDiagnosticVMOptions -XX:+CIPrintCompilerName -XX:+PrintCompilation Shipping
+```
 
-At the start of a traditional run, HotSpot has little application-specific evidence. It must execute code, collect profiles, identify hot behavior, and compile optimized versions. **Warmup** is the period before the running application reaches representative, more fully optimized behavior; it is not a fixed number of seconds.
+The ordinary run prints `500000` and then `0`. The last two commands let you inspect different stages.
 
-![aot_vs_jit_traditional_jit_warmup.svg](images/aot_vs_jit_traditional_jit_warmup.svg)
+- **`javap -c`** shows the bytecode stored in the class file. The numbers on the left are byte offsets within the method. At offset `3`, `if_icmplt 8` jumps to offset `8` if the total is below 50. Otherwise execution continues at offset `6`.
+- **`-XX:+PrintCompilation`** logs JIT activity. The diagnostic option `-XX:+CIPrintCompilerName` adds the compiler name. The unlock option must come first.
 
-The exact curve depends on the code, inputs, traffic, JVM settings, and what metric is observed. “Warm” also does not mean “finished forever”: HotSpot can continue learning and adapting.
+Follow both branches at the top of the diagram, then compare the **Compiler** and **Level** columns in the log below them.
 
-## GraalVM Native Image: full native AOT
+![Bytecode branch targets and two HotSpot compilation events — hotspot-compilation-trace.svg](images/hotspot-compilation-trace.svg)
 
-GraalVM Native Image analyzes an application's reachable code and creates a platform-specific native executable. The image contains the application, required libraries, and necessary runtime pieces such as memory management and thread scheduling, but it does not launch as an ordinary HotSpot JVM process.
+Both log entries refer to the same `Shipping::fee` method. The **10 bytes** describe its bytecode length. C1 and C2 can generate different amounts of machine code from those same bytes. The time column records when each entry appeared, so subtracting the timestamps would not tell you how long C2 spent compiling.
 
-![aot_vs_jit_graalvm_native_image.svg](images/aot_vs_jit_graalvm_native_image.svg)
+The loop gives HotSpot opportunities to compile. Your run can have different timestamps, task IDs or compilation levels. This example demonstrates compilation decisions. Timing it would mix startup, compilation and the calculation itself.
 
-Native Image uses a **closed-world assumption**: at build time, it must determine which program elements may be reachable. Only reachable elements are included. Dynamic behavior that static analysis cannot discover—commonly reflection, dynamic proxies, resources, serialization, or Java Native Interface use—may require reachability metadata.
+## 4. How does warmup differ from startup?
 
-This model commonly favors fast process startup and a compact runtime footprint. Its trade-offs include a more involved build, a platform-specific artifact, and less opportunity to adapt continuously to a changing production workload than a live JIT has.
+For the shop’s server, **startup** lasts from launch until it can accept an order. **Warmup** is the time it takes to reach its usual performance under a particular workload. The two can overlap. Loading and linking classes prepares them for use. Profiling and compilation can continue long after the first order arrives.
 
-### Profile-guided optimization for Native Image
+Read the curve as **throughput**, the number of requests the server completes per second under steady demand. The band underneath follows just one method. Align the dashed lines with the moments when HotSpot installs its C1 and C2 versions.
 
-**Profile-guided optimization (PGO)** supplies observed behavior to a later AOT build:
+![Server throughput alongside the code executing one method — aot_vs_jit_traditional_jit_warmup.svg](images/aot_vs_jit_traditional_jit_warmup.svg)
 
-1. Build an instrumented native executable.
-2. Run a workload that represents production behavior.
-3. Save the resulting profile.
-4. Build the optimized native executable using that profile.
+HotSpot usually compiles in the background, so requests can keep running on an earlier version until a new one is ready. Different methods become hot at different times. A service can reach steady throughput and still trigger more compilation when the traffic changes.
 
-PGO helps the AOT compiler make decisions using evidence instead of static structure alone. However, the final executable is still compiled before deployment; it does not become a continuously adapting HotSpot JIT. A misleading training workload can also produce a profile that is unhelpful for real traffic.
+## 5. What does GraalVM Native Image build?
 
-## Project Leyden: AOT-assisted HotSpot
+**GraalVM Native Image** compiles Java bytecode ahead of time into a **native executable**. It targets one operating system and processor architecture, such as Linux on x86-64. You launch that file directly. The application can start with machine code ready and run without HotSpot’s JIT.
 
-Project Leyden takes a different path. A training workflow records reusable information in an **AOT cache**. A later production launch uses that cache to avoid repeating some startup work, but the application still runs on HotSpot and the JIT remains active.
+The builder’s **static analysis** starts at entry points such as `main` and follows references to discover which classes, methods and fields the program could use. These elements are **reachable**. The builder compiles the reachable code and links in runtime services such as thread support and a garbage collector that reclaims unused memory.
 
-![aot_vs_jit_hybrid.svg](images/aot_vs_jit_hybrid.svg)
+Follow the top row from bytecode to executable. The two arrows from below show how you can tell the builder **what to include** and **what to optimize**.
 
-The recent milestones build on one another:
+![Native Image reachability analysis, compilation and profile-guided rebuild — aot_vs_jit_graalvm_native_image.svg](images/aot_vs_jit_graalvm_native_image.svg)
 
-- **JDK 24 — JEP 483, Ahead-of-Time Class Loading & Linking:** HotSpot can cache classes in loaded and linked form after a training run, making them available earlier in later runs.
-- **JDK 25 — JEP 515, Ahead-of-Time Method Profiling:** method-execution profiles from a training run can be available when HotSpot starts, so the JIT can generate optimized native code sooner.
-- **JDK 26 — JEP 516, Ahead-of-Time Object Caching with Any GC:** AOT object caching works with all HotSpot garbage collectors, including ZGC, by supporting a garbage-collector-agnostic cached representation.
+### What if the builder cannot see a call?
 
-The cache is therefore **neither a standalone executable nor proof that all application methods were precompiled into native code**. It is prepared knowledge for a later JVM run.
+Native Image uses a **closed-world assumption**. The build must account for all Java code the executable may need. It can see that `main` calls `fee`. But suppose the shop reads a carrier’s class name from a configuration file and looks it up at runtime using **reflection**. The builder may have no way to infer every possible name.
 
-## Why cached profiles shorten warmup
+**Reachability metadata** can register those classes and the constructors or methods used reflectively. Resources, dynamic proxies, serialization and calls through the Java Native Interface (JNI) can also need metadata. Missing registrations can cause failures when the application first exercises that path.
 
-Without a saved profile, a new JVM must first observe enough current-run behavior. With JDK 25's AOT method profiles, the JIT receives useful training evidence at startup and can begin optimized compilation earlier.
+### Can an AOT compiler use real execution data?
 
-![aot_vs_jit_profile_guided_jvm_startup.svg](images/aot_vs_jit_profile_guided_jvm_startup.svg)
+With **profile-guided optimization (PGO)**, an instrumented executable contains counters that record how the program behaves. Run it with representative inputs, save the profile and feed it into a new build. In supported GraalVM editions, `--pgo-instrument` creates the instrumented build and `--pgo=shop.iprof` supplies a saved profile to the optimizing build.
 
-The production run still gathers fresh profiles. If its workload differs from training, HotSpot can update its decisions, deoptimize outdated assumptions, and recompile. Leyden therefore aims to combine **earlier readiness** with **runtime adaptation**.
+The profile can help the compiler decide which calls to inline. A training workload made up entirely of small orders may favor the wrong path for a wholesale customer. The native executable can still calculate every fee correctly. To change the compiler’s decisions using a different profile, rebuild it.
 
-## Choosing the mental model
+## 6. What can HotSpot reuse across runs?
 
-| Question | HotSpot JIT | Native Image AOT | Leyden AOT-assisted HotSpot |
-|---|---|---|---|
-| Is a JVM required in production? | Yes | No ordinary HotSpot process | Yes |
-| Does production JIT compilation remain active? | Yes | No HotSpot JIT | Yes |
-| Can optimization use current-run behavior? | Yes | Not through a live HotSpot JIT | Yes |
-| Can earlier training data help? | Not in the basic path | Yes, through optional PGO | Yes, through the AOT cache |
-| Main idea | Learn and optimize during this run | Compile a complete native artifact before the run | Reuse earlier work, then keep learning during the run |
+OpenJDK’s **Project Leyden** moves repeatable work ahead of time while retaining HotSpot’s adaptive JIT. An **AOT cache** is a file that a later JVM reads alongside the application. For example, a Java 25 cache can contain classes already loaded and linked, cached objects and method profiles from a training run.
 
-## Common misconceptions
+The diagram shows two files entering the production JVM. The Java archive (`shop.jar`) contains the application. The AOT cache (`shop.aot`) carries prepared data between runs. The **code cache** is memory inside the live JVM where HotSpot stores generated machine code.
 
-- **“AOT always means a native executable.”** No. Leyden's AOT cache accelerates a later JVM run.
-- **“JIT means interpreting forever.”** No. HotSpot compiles hot bytecode into native code and can replace earlier compiled versions with better ones.
-- **“Native Image has no runtime.”** It contains necessary runtime components; it simply does not run as an ordinary HotSpot JVM process.
-- **“A saved profile freezes HotSpot's decisions.”** No. JDK 25 supplies starting evidence, while online profiling and adaptation continue.
-- **“One model is universally fastest.”** No. Startup, peak throughput, memory, build complexity, application dynamism, and workload representativeness all affect the result.
+![Training, assembly and a later HotSpot run using both files — aot_vs_jit_hybrid.svg](images/aot_vs_jit_hybrid.svg)
 
-## Summary
+### Why can a saved profile shorten warmup?
 
-**HotSpot JIT learns now; Native Image AOT commits before deployment; Leyden remembers earlier work and then keeps learning.** That distinction explains why modern Java can use AOT techniques without giving up the JVM or JIT compilation.
+Without a saved profile, HotSpot often needs to observe calls before it can optimize a method effectively. With a useful profile available at launch, the JIT can start that work sooner. In the two timelines, the blue compilation block moves earlier and the green block shows when optimized code becomes available.
+
+![Earlier optimized compilation with a cached method profile — aot_vs_jit_profile_guided_jvm_startup.svg](images/aot_vs_jit_profile_guided_jvm_startup.svg)
+
+Both runs can collect fresh observations. If today’s orders favor a different branch, HotSpot can adjust future compilations. **Native Image PGO gives a profile to a build. Leyden gives a profile to a running JVM.**
+
+### What did each JDK release add?
+
+| Release | HotSpot capability | Why it matters |
+| --- | --- | --- |
+| JDK 24 · JEP 483 | Cache eligible classes in loaded and linked form. | Skip repeated class preparation at startup. |
+| JDK 25 · JEP 514 | Request training and cache assembly with one launcher option. | The launcher starts the assembly JVM automatically. |
+| JDK 25 · JEP 515 | Save method profiles from training. | Start optimizing hot code earlier. |
+| JDK 26 · JEP 516 | Support cached Java objects with every HotSpot garbage collector, including ZGC. | A collector-independent representation lets different collectors load cached objects. |
+
+<details>
+<summary>Try the cache with the shipping program on JDK 25</summary>
+
+From the directory containing `Shipping.class`, package the application, run it for training and launch it again with the cache.
+
+```bash
+jar --create --file shop.jar --main-class Shipping Shipping.class
+java -XX:AOTCacheOutput=shop.aot -jar shop.jar
+java -XX:AOTCache=shop.aot -jar shop.jar
+```
+
+The training run executes the application and records a configuration. A second JVM uses that configuration to assemble `shop.aot`. The final command still needs `shop.jar`. Recreate the cache when the application, JDK build, operating system or processor architecture changes.
+
+This program demonstrates the file dependencies. For a production service, exercise its real startup paths and a representative mix of requests during training.
+
+</details>
+
+## 7. Which execution model fits the workload?
+
+Start with the files you deploy. The first and third rows launch a JVM with the application archive. The middle row launches machine code built for the target platform.
+
+![Build inputs, deployment files and runtime processes for three Java models — aot_vs_jit_modern_java_execution_paths.svg](images/aot_vs_jit_modern_java_execution_paths.svg)
+
+| Decision | Standard HotSpot | GraalVM Native Image | HotSpot with a Java 25 AOT cache |
+| --- | --- | --- | --- |
+| When is application machine code produced? | During the run for selected methods. | During the native build. | During the run, potentially earlier using saved profiles. |
+| Which observations guide optimization? | Current execution. | Optional profiles from an earlier instrumented build. | Training data and current execution. |
+| What extra cost matters? | Profiling, JIT work and warmup. | Native builds per target, plus metadata for some dynamic behavior. | Training, cache storage and rebuilding after relevant changes. |
+
+For a command that prints one quote and exits, measure **launch to first result**. Native Image can be attractive when startup dominates and memory is tight. For a checkout service that runs all day, also measure **sustained throughput** and **response times after warmup**. A service that frequently adds instances may benefit from cached startup work while retaining the JIT.
+
+Compare the same application and inputs under realistic conditions. A faster first response alone cannot predict the rate a service will sustain.
+
+## Check your understanding
+
+1. `javac` already produced `Shipping.class`. Why might a second compiler still be useful?
+
+   <details>
+   <summary>Answer</summary>
+
+   The class file contains JVM bytecode. Another compiler can translate that bytecode into native instructions for a specific processor, either before launch or while the application runs.
+
+   </details>
+
+2. Java 25 reports “Server VM” at startup. Can the same process use the client compiler?
+
+   <details>
+   <summary>Answer</summary>
+
+   Yes. C1 and C2 are separate compilers inside standard HotSpot. Tiered compilation lets C1 produce machine code quickly and C2 optimize selected methods later.
+
+   </details>
+
+3. The log shows `C1` at level `3` and `C2` at level `4` for `Shipping::fee`. Why do both entries say `10 bytes`?
+
+   <details>
+   <summary>Answer</summary>
+
+   Both compilers used the same ten bytes of bytecode. The entries describe two compilation tasks. The size of the generated machine code can differ.
+
+   </details>
+
+4. The server accepts requests but takes a minute to reach its usual throughput. What is still happening?
+
+   <details>
+   <summary>Answer</summary>
+
+   Warmup can continue after startup. HotSpot may still be gathering profiles and installing optimized versions of hot methods.
+
+   </details>
+
+5. Native Image cannot discover a carrier class selected by name. Would a profile of typical orders solve the problem?
+
+   <details>
+   <summary>Answer</summary>
+
+   Reachability metadata tells the builder which classes and members to include for reflective access. A PGO profile guides optimization of the included code.
+
+   </details>
+
+6. If `shop.aot` already contains method profiles, why does HotSpot still need a JIT?
+
+   <details>
+   <summary>Answer</summary>
+
+   The profiles describe earlier execution. The JIT can use them to generate machine code sooner, then adapt to traffic in the current run.
+
+   </details>
+
+7. One build returns the first quote faster. What else would you check before choosing it for a long-running service?
+
+   <details>
+   <summary>Answer</summary>
+
+   Compare throughput, response times after warmup and memory use under the same workload. Include build and training costs in the deployment decision.
+
+   </details>
 
 # Sources
 
-- [Oracle Java 26 documentation — Java HotSpot Virtual Machine Performance Enhancements](https://docs.oracle.com/en/java/javase/26/vm/java-hotspot-virtual-machine-performance-enhancements.html)
-- [GraalVM Native Image — Build a Native Executable](https://www.graalvm.org/latest/reference-manual/native-image/basics/)
-- [GraalVM Native Image — Profile-Guided Optimization](https://www.graalvm.org/latest/reference-manual/native-image/optimizations-and-performance/PGO/)
-- [JEP 483: Ahead-of-Time Class Loading & Linking — JDK 24](https://openjdk.org/jeps/483)
-- [JEP 515: Ahead-of-Time Method Profiling — JDK 25](https://openjdk.org/jeps/515)
-- [JEP 516: Ahead-of-Time Object Caching with Any GC — JDK 26](https://openjdk.org/jeps/516)
+- [Java Virtual Machine Specification §1.2 — Bytecode and the JVM](https://docs.oracle.com/javase/specs/jvms/se25/html/jvms-1.html#jvms-1.2)
+- [Java Virtual Machine Specification §6.5 — Bytecode instructions and branch conditions](https://docs.oracle.com/javase/specs/jvms/se25/html/jvms-6.html#jvms-6.5)
+- [Oracle — Compiling source files with `javac`](https://docs.oracle.com/en/java/javase/25/docs/specs/man/javac.html)
+- [Oracle — Inspecting class files with `javap`](https://docs.oracle.com/en/java/javase/25/docs/specs/man/javap.html)
+- [Oracle — The origins of HotSpot’s client and server compilers](https://docs.oracle.com/javacomponents/jrockit-hotspot/migration-guide/comp-opt.htm)
+- [Oracle — JIT compilation and method inlining](https://www.oracle.com/technical-resources/articles/java/architect-evans-pt1.html)
+- [Oracle JDK 25 — Tiered compilation and the code cache](https://docs.oracle.com/en/java/javase/25/vm/java-hotspot-virtual-machine-performance-enhancements.html)
+- [OpenJDK 25 — C1 and C2 implementations in HotSpot](https://github.com/openjdk/jdk25u/blob/master/src/hotspot/share/compiler/compilationPolicy.cpp#L45-L50)
+- [OpenJDK 25 — Compilation levels, counters and transitions](https://github.com/openjdk/jdk25u/blob/master/src/hotspot/share/compiler/compilationPolicy.hpp#L112-L163)
+- [OpenJDK 25 — Compiler names and fields in the compilation log](https://github.com/openjdk/jdk25u/blob/master/src/hotspot/share/compiler/compileTask.cpp#L204-L262)
+- [Majo et al. — Integrating Profile Caching into the HotSpot Multi-Tier Compilation System, p. 3](https://cr.openjdk.org/~thartmann/papers/2017-ManLang-Profile_Caching.pdf#page=3)
+- [GraalVM — Building and running a native executable](https://www.graalvm.org/latest/reference-manual/native-image/)
+- [GraalVM — Native Image runtime and static analysis](https://www.graalvm.org/latest/reference-manual/native-image/basics/)
+- [GraalVM — Reachability metadata](https://www.graalvm.org/latest/reference-manual/native-image/metadata/)
+- [GraalVM — Profile-guided optimization](https://www.graalvm.org/latest/reference-manual/native-image/optimizations-and-performance/PGO/)
+- [GraalVM — Instrumentation, profiles and optimized builds](https://www.graalvm.org/latest/reference-manual/native-image/optimizations-and-performance/PGO/basic-usage/)
+- [Oracle JDK 25 — Creating an application archive with `jar`](https://docs.oracle.com/en/java/javase/25/docs/specs/man/jar.html)
+- [Oracle JDK 25 — Compiler and AOT cache options for `java`](https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html)
+- [OpenJDK JEP 483 — Ahead-of-Time Class Loading & Linking in JDK 24](https://openjdk.org/jeps/483)
+- [OpenJDK JEP 514 — Ahead-of-Time Command-Line Ergonomics in JDK 25](https://openjdk.org/jeps/514)
+- [OpenJDK JEP 515 — Ahead-of-Time Method Profiling in JDK 25](https://openjdk.org/jeps/515)
+- [OpenJDK JEP 516 — Ahead-of-Time Object Caching with Any GC in JDK 26](https://openjdk.org/jeps/516)

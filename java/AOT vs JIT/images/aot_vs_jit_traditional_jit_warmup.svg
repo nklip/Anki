@@ -1,49 +1,78 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600" role="img" aria-labelledby="title description">
-  <title id="title">Traditional HotSpot JIT warmup</title>
-  <desc id="description">A timeline shows a JVM starting with little workload-specific information, collecting profiles and compiling hot code during warmup, then reaching a steadier optimized phase.</desc>
+  <title id="title">What changes during HotSpot warmup?</title>
+  <desc id="description">A conceptual throughput curve begins to rise once the service accepts requests. One hot method starts in the interpreter, runs in C1 code with profiling, then switches to optimized C2 code. Compilations can continue after throughput stabilizes.</desc>
 
-  <!-- Shared title treatment used across the complete AOT/JIT visual set. -->
-  <rect width="1200" height="600" fill="#ffffff"/>
-  <text x="600" y="44" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="31" font-weight="bold" fill="#172033">Traditional JIT warmup: useful knowledge grows during the run</text>
-  <text x="600" y="76" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#5f6878">The curve is conceptual—the duration and shape depend on the application and workload</text>
+  <!-- Shared typography. Shafts stop three units inside the base of each arrowhead. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; font-size: 22px; text-anchor: middle; }
+      .title { font-size: 38px; font-weight: bold; }
+      .lead { font-size: 23px; }
+      .sub { font-size: 23px; font-weight: bold; }
+      .bold { font-weight: bold; }
+      .sm { font-size: 20px; }
+      .left { text-anchor: start; }
+      .right { text-anchor: end; }
+      .shaft { fill: none; stroke-width: 4; stroke-linejoin: round; }
+    </style>
+  </defs>
 
-  <!-- Plot area: labels are outside the curve and separated from axes. -->
-  <rect x="120" y="120" width="1015" height="330" rx="12" fill="#f6f9fd" stroke="#9db7d1" stroke-width="2"/>
-  <line x1="190" y1="390" x2="1075" y2="390" stroke="#172033" stroke-width="3" stroke-linecap="round"/>
-  <polygon points="1067,380 1088,390 1067,400" fill="#172033"/>
-  <line x1="190" y1="390" x2="190" y2="169" stroke="#172033" stroke-width="3" stroke-linecap="round"/>
-  <polygon points="180,177 190,156 200,177" fill="#172033"/>
-  <text x="1100" y="420" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#172033">time →</text>
-  <text x="145" y="210" transform="rotate(-90 145 210)" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#172033">optimized performance readiness →</text>
+  <!-- Main question and scope of the diagram. -->
+  <g id="overview">
+    <rect x="0" y="0" width="1200" height="600" rx="0" fill="#ffffff"/>
+    <text class="title" x="600" y="48" fill="#17283f">What changes during HotSpot warmup?</text>
+    <text class="lead" x="600" y="86" fill="#43556c">The curve tracks a busy server. The band below tracks one method that handles requests.</text>
+  </g>
 
-  <!-- One continuous blue curve: startup, profile-driven warmup, steady phase. -->
-  <path d="M 205 368 C 280 361, 335 342, 398 303 S 505 210, 610 192 S 810 174, 1060 174" fill="none" stroke="#1f4e79" stroke-width="8" stroke-linecap="round"/>
-  <circle cx="250" cy="357" r="8" fill="#ffffff" stroke="#1f4e79" stroke-width="4"/>
-  <circle cx="530" cy="225" r="8" fill="#ffffff" stroke="#1f4e79" stroke-width="4"/>
-  <circle cx="875" cy="174" r="8" fill="#ffffff" stroke="#1f4e79" stroke-width="4"/>
+  <!-- The changing throughput is schematic. Dashed guides align method installations with the lower band. -->
+  <g id="plot">
+    <text class="sub left" x="45" y="144" fill="#17283f">Completed requests per second</text>
+    <rect x="62" y="174" width="204" height="198" rx="0" fill="#f4f6fa"/>
+    <rect x="266" y="174" width="834" height="198" rx="0" fill="#eef5fc"/>
+    <path d="M266 174 V372 M493 174 V372 M789 174 V372" fill="none" stroke="#9cb9d9" stroke-width="2.5" stroke-dasharray="7 6"/>
+    <text class="sub" x="164" y="235" fill="#17283f">Startup</text>
+    <text class="sm" x="164" y="271" fill="#43556c">Load and link</text>
+    <text class="sm" x="164" y="298" fill="#43556c">classes.</text>
+    <text class="sub" x="379" y="222" fill="#1f4e79">Warmup</text>
+    <text class="sm" x="379" y="257" fill="#43556c">Collect profiles</text>
+    <text class="sm" x="379" y="284" fill="#43556c">as requests arrive.</text>
+    <text class="sub" x="944" y="274" fill="#1f4e79">Steadier throughput</text>
+    <text class="sm" x="944" y="308" fill="#43556c">HotSpot can still</text>
+    <text class="sm" x="944" y="335" fill="#43556c">replace compiled code.</text>
+  </g>
 
-  <!-- Phase dividers do not cross descriptive text. -->
-  <line x1="350" y1="140" x2="350" y2="425" stroke="#c5cfdb" stroke-width="2" stroke-dasharray="7 7"/>
-  <line x1="720" y1="140" x2="720" y2="425" stroke="#c5cfdb" stroke-width="2" stroke-dasharray="7 7"/>
-  <text x="260" y="145" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" fill="#1f4e79">STARTUP</text>
-  <text x="535" y="145" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" fill="#1f4e79">WARMUP</text>
-  <text x="915" y="145" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" fill="#1f4e79">STEADIER PHASE</text>
+  <!-- The curve illustrates one workload. A compiled method becoming available can affect later requests. -->
+  <g id="throughput">
+    <path class="shaft" d="M62 374 V167" stroke="#17283f"/>
+    <polygon points="53,170 62,152 71,170" fill="#17283f"/>
+    <path class="shaft" d="M60 372 H1130" stroke="#17283f"/>
+    <polygon points="1127,363 1145,372 1127,381" fill="#17283f"/>
+    <path d="M266 371 C329 351 428 342 493 316 S657 227 789 212 S966 195 1081 195" fill="none" stroke="#1f4e79" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="266" cy="371" r="8" fill="#fff" stroke="#1f4e79" stroke-width="5"/>
+    <circle cx="493" cy="316" r="8" fill="#fff" stroke="#1f4e79" stroke-width="5"/>
+    <circle cx="789" cy="212" r="8" fill="#fff" stroke="#1f4e79" stroke-width="5"/>
+    <text class="sm" x="72" y="410" fill="#17283f">Launch</text>
+    <text class="sm" x="266" y="410" fill="#17283f">Ready for traffic</text>
+    <text class="sm" x="493" y="410" fill="#17283f">C1 installed</text>
+    <text class="sm" x="789" y="410" fill="#17283f">C2 installed</text>
+    <text class="bold right" x="1133" y="410" fill="#17283f">Elapsed time</text>
+  </g>
 
-  <rect x="215" y="185" width="220" height="70" rx="8" fill="#e8f0fe" stroke="#356eb3" stroke-width="2"/>
-  <text x="325" y="213" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#172033">Begin executing bytecode</text>
-  <text x="325" y="237" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" fill="#5f6878">little workload-specific data yet</text>
-
-  <rect x="465" y="300" width="300" height="76" rx="8" fill="#e8f0fe" stroke="#356eb3" stroke-width="2"/>
-  <text x="615" y="330" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#172033">Profile and compile hot code</text>
-  <text x="615" y="356" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5f6878">optimized methods become available</text>
-
-  <rect x="785" y="230" width="285" height="76" rx="8" fill="#dce9f7" stroke="#1f4e79" stroke-width="2"/>
-  <text x="927.5" y="260" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#172033">Run optimized native code</text>
-  <text x="927.5" y="286" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5f6878">JVM can still adapt and recompile</text>
-
-  <!-- Amber memory aid is consistent with the rest of the family. -->
-  <rect x="155" y="490" width="890" height="70" rx="8" fill="#fff4ce" stroke="#b7791f" stroke-width="1.5"/>
-  <text x="600" y="519" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" fill="#684713">Warmup is not a fixed timer.</text>
-  <text x="600" y="544" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#684713">It is the period before the running JVM reaches representative, more fully optimized behavior.</text>
+  <!-- The method is first called when the server accepts a request. Boundaries align with the events above. -->
+  <g id="method-versions">
+    <rect x="62" y="441" width="204" height="88" rx="0" fill="#f4f6fa"/>
+    <rect x="266" y="441" width="227" height="88" rx="0" fill="#eef5fc"/>
+    <rect x="493" y="441" width="296" height="88" rx="0" fill="#d0e4f6"/>
+    <rect x="789" y="441" width="349" height="88" rx="0" fill="#1f4e79"/>
+    <text class="sub" x="164" y="478" fill="#17283f">One method</text>
+    <text class="sm" x="164" y="507" fill="#43556c">Awaiting a call</text>
+    <text class="sub" x="379" y="478" fill="#1f4e79">Interpreter</text>
+    <text class="sm" x="379" y="507" fill="#17283f">Execute bytecode</text>
+    <text class="sub" x="641" y="478" fill="#1f4e79">C1 machine code</text>
+    <text class="sm" x="641" y="507" fill="#17283f">Profile branches and types</text>
+    <text class="sub" x="964" y="478" fill="#ffffff">C2 machine code</text>
+    <text class="sm" x="964" y="507" fill="#ffffff">Run the optimized version</text>
+    <text class="sm" x="600" y="573" fill="#43556c">Illustrative timing only. Methods can compile at different times or stay interpreted.</text>
+  </g>
 </svg>

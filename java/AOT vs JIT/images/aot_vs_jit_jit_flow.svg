@@ -1,54 +1,83 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="570" viewBox="0 0 1200 570" role="img" aria-labelledby="title description">
-  <title id="title">HotSpot JIT compilation flow</title>
-  <desc id="description">HotSpot starts with bytecode, executes through the interpreter and lower compilation tiers, collects profiles, and compiles hot methods into optimized native code while retaining the ability to adapt.</desc>
+  <title id="title">How HotSpot combines C1 and C2 in Java 25</title>
+  <desc id="description">The interpreter counts calls and loop iterations. A C1 level 3 version collects detailed profiles. C2 can use them to optimize and inline the method. If a speculative check fails, the running method can return to the interpreter and later be compiled again.</desc>
 
-  <!-- Heading matches every diagram in the AOT/JIT visual family. -->
-  <rect width="1200" height="570" fill="#ffffff"/>
-  <text x="600" y="44" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="31" font-weight="bold" fill="#172033">HotSpot JIT: execute → observe → optimize → adapt</text>
-  <text x="600" y="76" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#5f6878">Tiered compilation improves early execution while profiles are still being collected</text>
+  <!-- Shared typography. Shafts stop three units inside the base of each arrowhead. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; font-size: 22px; text-anchor: middle; }
+      .title { font-size: 38px; font-weight: bold; }
+      .lead { font-size: 23px; }
+      .h { font-size: 26px; font-weight: bold; }
+      .sub { font-size: 23px; font-weight: bold; }
+      .sm { font-size: 20px; }
+      .shaft { fill: none; stroke-width: 4; stroke-linejoin: round; }
+    </style>
+  </defs>
 
-  <!-- Four left-to-right nodes; the node wording already explains every arrow. -->
-  <g id="jit-flow">
-    <rect x="35" y="160" width="245" height="145" rx="10" fill="#e8f0fe" stroke="#356eb3" stroke-width="2"/>
-    <text x="157.5" y="205" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="bold" fill="#172033">Bytecode</text>
-    <text x="157.5" y="238" text-anchor="middle" font-family="Consolas, Menlo, monospace" font-size="17" fill="#356eb3">.class methods</text>
-    <text x="157.5" y="270" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5f6878">portable input</text>
-
-    <line x1="280" y1="232" x2="323" y2="232" stroke="#1f4e79" stroke-width="5" stroke-linecap="round"/>
-    <polygon points="319,221 343,232 319,243" fill="#1f4e79"/>
-
-    <rect x="343" y="160" width="245" height="145" rx="10" fill="#e8f0fe" stroke="#356eb3" stroke-width="2"/>
-    <text x="465.5" y="200" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="bold" fill="#172033">Interpreter +</text>
-    <text x="465.5" y="227" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="bold" fill="#172033">lower JIT tiers</text>
-    <text x="465.5" y="260" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5f6878">run code and add counters</text>
-    <text x="465.5" y="282" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5f6878">faster than interpreting forever</text>
-
-    <line x1="588" y1="232" x2="631" y2="232" stroke="#1f4e79" stroke-width="5" stroke-linecap="round"/>
-    <polygon points="627,221 651,232 627,243" fill="#1f4e79"/>
-
-    <rect x="651" y="160" width="245" height="145" rx="10" fill="#e8f0fe" stroke="#356eb3" stroke-width="2"/>
-    <text x="773.5" y="202" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="bold" fill="#172033">Runtime profiles</text>
-    <text x="773.5" y="235" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#356eb3">hot methods</text>
-    <text x="773.5" y="259" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#356eb3">branch frequencies</text>
-    <text x="773.5" y="283" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#356eb3">encountered types</text>
-
-    <line x1="896" y1="232" x2="939" y2="232" stroke="#1f4e79" stroke-width="5" stroke-linecap="round"/>
-    <polygon points="935,221 959,232 935,243" fill="#1f4e79"/>
-
-    <rect x="959" y="160" width="206" height="145" rx="10" fill="#dce9f7" stroke="#1f4e79" stroke-width="2"/>
-    <text x="1062" y="202" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="bold" fill="#172033">Optimized</text>
-    <text x="1062" y="229" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="bold" fill="#172033">native code</text>
-    <text x="1062" y="263" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5f6878">stored in the JVM</text>
-    <text x="1062" y="285" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5f6878">code cache</text>
+  <!-- Main question and scope of the diagram. -->
+  <g id="overview">
+    <rect x="0" y="0" width="1200" height="570" rx="0" fill="#ffffff"/>
+    <text class="title" x="600" y="48" fill="#17283f">How HotSpot combines C1 and C2 in Java 25</text>
+    <text class="lead" x="600" y="86" fill="#43556c">One possible path through the client (C1) and server (C2) just-in-time compilers in a single JVM</text>
   </g>
 
-  <!-- Adaptation explanation stays below the flow, leaving a clear center. -->
-  <rect x="125" y="355" width="950" height="105" rx="10" fill="#f6f9fd" stroke="#9db7d1" stroke-width="2"/>
-  <text x="600" y="390" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="bold" fill="#1f4e79">The JVM keeps observing after compilation</text>
-  <text x="600" y="421" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" fill="#5f6878">If a speculative assumption stops matching reality, HotSpot can deoptimize and later recompile.</text>
-  <text x="600" y="445" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#5f6878">That adaptation is a central JIT advantage for dynamic, long-running applications.</text>
+  <!-- A frequent 0 to 3 to 4 route. Other methods may skip tiers or stay interpreted. -->
+  <g id="tiered-compilation">
+    <rect x="34" y="118" width="322" height="172" rx="13" fill="#eef5fc" stroke="#9cb9d9" stroke-width="2"/>
+    <path d="M46 117 H344 Q357 117 357 130 V171 H33 V130 Q33 117 46 117Z" fill="#1f4e79"/>
+    <text class="sub" x="195" y="153" fill="#ffffff">Level 0  ·  Interpreter</text>
+    <text x="195" y="207" fill="#43556c">Run the bytecode.</text>
+    <text x="195" y="236" fill="#43556c">Count calls and jumps</text>
+    <text x="195" y="265" fill="#43556c">back through loops.</text>
+    <path class="shaft" d="M357 204 H418" stroke="#1f4e79"/>
+    <polygon points="415,195 433,204 415,213" fill="#1f4e79"/>
+    <rect x="434" y="118" width="332" height="172" rx="13" fill="#eef5fc" stroke="#9cb9d9" stroke-width="2"/>
+    <path d="M446 117 H754 Q767 117 767 130 V171 H433 V130 Q433 117 446 117Z" fill="#1f4e79"/>
+    <text class="sub" x="600" y="153" fill="#ffffff">C1  ·  Level 3</text>
+    <text x="600" y="207" fill="#43556c">Emit machine code that</text>
+    <text x="600" y="236" fill="#43556c">records branch counts</text>
+    <text x="600" y="265" fill="#43556c">and observed types.</text>
+    <path class="shaft" d="M767 204 H828" stroke="#1f4e79"/>
+    <polygon points="825,195 843,204 825,213" fill="#1f4e79"/>
+    <rect x="844" y="118" width="322" height="172" rx="13" fill="#eef5fc" stroke="#9cb9d9" stroke-width="2"/>
+    <path d="M856 117 H1154 Q1167 117 1167 130 V171 H843 V130 Q843 117 856 117Z" fill="#1f4e79"/>
+    <text class="sub" x="1005" y="153" fill="#ffffff">C2  ·  Level 4</text>
+    <text x="1005" y="207" fill="#43556c">Use the profile to inline</text>
+    <text x="1005" y="236" fill="#43556c">calls and optimize the</text>
+    <text x="1005" y="265" fill="#43556c">frequent paths.</text>
+  </g>
 
-  <rect x="235" y="495" width="730" height="48" rx="8" fill="#fff4ce" stroke="#b7791f" stroke-width="1.5"/>
-  <text x="600" y="525" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#684713">“Hot” means worth compiling based on observed execution—not merely present in the program.</text>
+  <!-- Optimized machine code runs from the in-memory code cache. A guard protects a speculative path. -->
+  <g id="installed-code">
+    <path class="shaft" d="M1005 291 V341" stroke="#1f4e79"/>
+    <polygon points="1014,338 1005,356 996,338" fill="#1f4e79"/>
+    <rect x="844" y="357" width="322" height="172" rx="12" fill="#eef5fc" stroke="#9cb9d9" stroke-width="2"/>
+    <text class="h" x="1005" y="395" fill="#1f4e79">Code cache</text>
+    <text class="sm" x="1005" y="433" fill="#43556c">Run optimized code.</text>
+    <text class="sm" x="1005" y="464" fill="#43556c">Check assumptions at</text>
+    <text class="sm" x="1005" y="495" fill="#43556c">the points that rely on them.</text>
+  </g>
+
+  <!-- A failed guard can return control to the interpreter without restarting the application. -->
+  <g id="speculation">
+    <path class="shaft" d="M843 443 H782" stroke="#88510c"/>
+    <polygon points="785,452 767,443 785,434" fill="#88510c"/>
+    <rect x="434" y="357" width="332" height="172" rx="12" fill="#fff5dd" stroke="#dab16b" stroke-width="2"/>
+    <text class="h" x="600" y="395" fill="#88510c">If a guard fails</text>
+    <text x="600" y="433" fill="#43556c">For example, a call sees</text>
+    <text x="600" y="464" fill="#43556c">an unexpected type.</text>
+    <text x="600" y="495" fill="#43556c">HotSpot can deoptimize.</text>
+    <path class="shaft" d="M433 443 H372" stroke="#88510c"/>
+    <polygon points="375,452 357,443 375,434" fill="#88510c"/>
+    <rect x="34" y="357" width="322" height="172" rx="12" fill="#fff5dd" stroke="#dab16b" stroke-width="2"/>
+    <text class="h" x="195" y="395" fill="#88510c">Deoptimization</text>
+    <text x="195" y="433" fill="#43556c">Reconstruct the state</text>
+    <text x="195" y="464" fill="#43556c">of the active call and</text>
+    <text x="195" y="495" fill="#43556c">resume in the interpreter.</text>
+    <path class="shaft" d="M195 356 V306" stroke="#88510c"/>
+    <polygon points="186,309 195,291 204,309" fill="#88510c"/>
+    <text class="sub" x="600" y="332" fill="#88510c">New observations can trigger recompilation.</text>
+  </g>
 </svg>

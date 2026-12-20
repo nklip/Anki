@@ -1,67 +1,93 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="660" viewBox="0 0 1200 660" role="img" aria-labelledby="title description">
-  <title id="title">Three modern Java execution paths</title>
-  <desc id="description">The same Java bytecode can run with standard HotSpot JIT, become a full native executable through GraalVM Native Image, or run on HotSpot with a Project Leyden AOT cache and continued JIT compilation.</desc>
+  <title id="title">Three ways to deploy the same Java application</title>
+  <desc id="description">HotSpot can run a Java archive and compile hot methods during execution. Native Image produces a platform-specific executable. With Project Leyden the same Java archive is accompanied by a cache which HotSpot uses at startup while retaining just-in-time compilation.</desc>
 
-  <!-- Shared heading and neutral bytecode input. -->
-  <rect width="1200" height="660" fill="#ffffff"/>
-  <text x="600" y="44" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="31" font-weight="bold" fill="#172033">“AOT Java” can mean two very different execution models</text>
-  <text x="600" y="76" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#5f6878">First ask whether the result runs as a native executable or as an accelerated HotSpot JVM</text>
+  <!-- Shared typography. Shafts stop three units inside the base of each arrowhead. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; font-size: 22px; text-anchor: middle; }
+      .title { font-size: 38px; font-weight: bold; }
+      .lead { font-size: 23px; }
+      .sub { font-size: 23px; font-weight: bold; }
+      .label { font-size: 19px; letter-spacing: 1.3px; font-weight: bold; }
+      .sm { font-size: 20px; }
+      .file { font-family: Menlo, Consolas, monospace; font-size: 23px; font-weight: bold; }
+      .shaft { fill: none; stroke-width: 4; stroke-linejoin: round; }
+    </style>
+  </defs>
 
-  <rect x="420" y="105" width="360" height="76" rx="10" fill="#f1f3f6" stroke="#7d8796" stroke-width="2"/>
-  <text x="600" y="136" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="bold" fill="#172033">Application .class bytecode</text>
-  <text x="600" y="162" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#5f6878">the common portable input</text>
-
-  <!-- Three independent branches; each arrow ends before its panel border. -->
-  <path d="M 520 181 L 520 211 L 220 211 L 220 245" fill="none" stroke="#1f4e79" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-  <polygon points="209,241 220,265 231,241" fill="#1f4e79"/>
-  <line x1="600" y1="181" x2="600" y2="245" stroke="#2f855a" stroke-width="5" stroke-linecap="round"/>
-  <polygon points="589,241 600,265 611,241" fill="#2f855a"/>
-  <path d="M 680 181 L 680 211 L 980 211 L 980 245" fill="none" stroke="#b7791f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-  <polygon points="969,241 980,265 991,241" fill="#b7791f"/>
-
-  <!-- Standard HotSpot branch. -->
-  <g id="hotspot-path">
-    <rect x="35" y="265" width="370" height="300" rx="12" fill="#f6f9fd" stroke="#9db7d1" stroke-width="2"/>
-    <rect x="35" y="265" width="370" height="56" rx="12" fill="#1f4e79"/>
-    <rect x="35" y="309" width="370" height="12" fill="#1f4e79"/>
-    <text x="220" y="301" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="bold" fill="#ffffff">Standard HotSpot</text>
-    <text x="220" y="357" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" fill="#172033">JVM executes and profiles</text>
-    <text x="220" y="388" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#5f6878">JIT produces native code</text>
-    <text x="220" y="413" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#5f6878">during this run</text>
-    <rect x="75" y="449" width="290" height="76" rx="8" fill="#dce9f7" stroke="#1f4e79" stroke-width="2"/>
-    <text x="220" y="480" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#172033">Result: running JVM</text>
-    <text x="220" y="506" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5f6878">adaptive JIT remains active</text>
+  <!-- Main question and scope of the diagram. -->
+  <g id="overview">
+    <rect x="0" y="0" width="1200" height="660" rx="0" fill="#ffffff"/>
+    <text class="title" x="600" y="48" fill="#17283f">Three ways to deploy the same Java application</text>
+    <text class="lead" x="600" y="86" fill="#43556c">Read each row from the build to the files you ship and the process that runs them.</text>
   </g>
 
-  <!-- Full native AOT branch. -->
-  <g id="native-image-path">
-    <rect x="415" y="265" width="370" height="300" rx="12" fill="#f7fbf8" stroke="#9fc4ad" stroke-width="2"/>
-    <rect x="415" y="265" width="370" height="56" rx="12" fill="#2f855a"/>
-    <rect x="415" y="309" width="370" height="12" fill="#2f855a"/>
-    <text x="600" y="301" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="bold" fill="#ffffff">GraalVM Native Image</text>
-    <text x="600" y="357" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" fill="#172033">Analyze and compile at build time</text>
-    <text x="600" y="388" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#5f6878">reachable code becomes</text>
-    <text x="600" y="413" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#5f6878">platform-specific machine code</text>
-    <rect x="455" y="449" width="290" height="76" rx="8" fill="#dff1e5" stroke="#2f855a" stroke-width="2"/>
-    <text x="600" y="480" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#172033">Result: native executable</text>
-    <text x="600" y="506" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5f6878">no ordinary HotSpot process</text>
+  <!-- The folded center column contains application files. HotSpot deployments also require a Java runtime. -->
+  <g id="deployment-columns">
+    <text class="label" x="197" y="146" fill="#17283f">PREPARATION</text>
+    <text class="label" x="571" y="146" fill="#17283f">APPLICATION FILES</text>
+    <text class="label" x="974" y="146" fill="#17283f">PRODUCTION PROCESS</text>
   </g>
 
-  <!-- Leyden branch: amber distinguishes cached training knowledge from native code. -->
-  <g id="leyden-path">
-    <rect x="795" y="265" width="370" height="300" rx="12" fill="#fffaf0" stroke="#d8b36a" stroke-width="2"/>
-    <rect x="795" y="265" width="370" height="56" rx="12" fill="#b7791f"/>
-    <rect x="795" y="309" width="370" height="12" fill="#b7791f"/>
-    <text x="980" y="301" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="bold" fill="#ffffff">Leyden AOT-assisted HotSpot</text>
-    <text x="980" y="357" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" fill="#172033">Reuse cached training knowledge</text>
-    <text x="980" y="388" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#5f6878">classes, objects, and profiles</text>
-    <text x="980" y="413" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#5f6878">can be available earlier</text>
-    <rect x="835" y="449" width="290" height="76" rx="8" fill="#fff4ce" stroke="#b7791f" stroke-width="2"/>
-    <text x="980" y="480" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#172033">Result: accelerated JVM</text>
-    <text x="980" y="506" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#5f6878">HotSpot and JIT remain active</text>
+  <!-- HotSpot profiles the current run. -->
+  <g id="standard">
+    <rect x="33" y="174" width="328" height="130" rx="12" fill="#eef5fc" stroke="#9cb9d9" stroke-width="2"/>
+    <text class="sub" x="197" y="210" fill="#1f4e79">Standard Java build</text>
+    <text class="sm" x="197" y="247" fill="#43556c">Compile source and package</text>
+    <text class="sm" x="197" y="276" fill="#43556c">the bytecode in a Java archive.</text>
+    <path class="shaft" d="M362 239 H403" stroke="#1f4e79"/>
+    <polygon points="400,230 418,239 400,248" fill="#1f4e79"/>
+    <path d="M419 174 H701 L724 197 V304 H419Z" fill="#ffffff" stroke="#1f4e79" stroke-width="2"/>
+    <path d="M701 174 V197 H724Z" fill="#1f4e79"/>
+    <text class="file" x="571" y="227" fill="#1f4e79">shop.jar</text>
+    <text class="sm" x="571" y="265" fill="#17283f">Portable bytecode</text>
+    <path class="shaft" d="M725 239 H766" stroke="#1f4e79"/>
+    <polygon points="763,230 781,239 763,248" fill="#1f4e79"/>
+    <rect x="782" y="174" width="385" height="130" rx="12" fill="#eef5fc" stroke="#9cb9d9" stroke-width="2"/>
+    <text class="sub" x="974" y="210" fill="#1f4e79">HotSpot with a live JIT</text>
+    <text class="sm" x="974" y="247" fill="#43556c">Interpret, profile and compile hot</text>
+    <text class="sm" x="974" y="276" fill="#43556c">methods during this run.</text>
   </g>
 
-  <rect x="155" y="594" width="890" height="44" rx="8" fill="#fff4ce" stroke="#b7791f" stroke-width="1.5"/>
-  <text x="600" y="622" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#684713">Native Image removes the ordinary JVM run; Leyden prepares and accelerates one.</text>
+  <!-- Native Image builds for the deployment platform. -->
+  <g id="native">
+    <rect x="33" y="335" width="328" height="130" rx="12" fill="#eaf7ee" stroke="#90bea5" stroke-width="2"/>
+    <text class="sub" x="197" y="371" fill="#166747">GraalVM Native Image</text>
+    <text class="sm" x="197" y="408" fill="#43556c">Analyze reachable code,</text>
+    <text class="sm" x="197" y="437" fill="#43556c">compile it and link the runtime.</text>
+    <path class="shaft" d="M362 400 H403" stroke="#166747"/>
+    <polygon points="400,391 418,400 400,409" fill="#166747"/>
+    <path d="M419 335 H701 L724 358 V465 H419Z" fill="#ffffff" stroke="#166747" stroke-width="2"/>
+    <path d="M701 335 V358 H724Z" fill="#166747"/>
+    <text class="file" x="571" y="388" fill="#166747">shop</text>
+    <text class="sm" x="571" y="426" fill="#17283f">Native executable</text>
+    <path class="shaft" d="M725 400 H766" stroke="#166747"/>
+    <polygon points="763,391 781,400 763,409" fill="#166747"/>
+    <rect x="782" y="335" width="385" height="130" rx="12" fill="#eaf7ee" stroke="#90bea5" stroke-width="2"/>
+    <text class="sub" x="974" y="371" fill="#166747">Native process</text>
+    <text class="sm" x="974" y="408" fill="#43556c">Run the compiled application with</text>
+    <text class="sm" x="974" y="437" fill="#43556c">its built-in runtime, without HotSpot.</text>
+  </g>
+
+  <!-- The cache complements the Java archive. It cannot run independently. -->
+  <g id="leyden">
+    <rect x="33" y="496" width="328" height="130" rx="12" fill="#fff5dd" stroke="#dab16b" stroke-width="2"/>
+    <text class="sub" x="197" y="532" fill="#88510c">Project Leyden</text>
+    <text class="sm" x="197" y="569" fill="#43556c">Train on a typical workload.</text>
+    <text class="sm" x="197" y="598" fill="#43556c">Assemble an AOT cache.</text>
+    <path class="shaft" d="M362 561 H403" stroke="#88510c"/>
+    <polygon points="400,552 418,561 400,570" fill="#88510c"/>
+    <path d="M419 496 H701 L724 519 V626 H419Z" fill="#ffffff" stroke="#88510c" stroke-width="2"/>
+    <path d="M701 496 V519 H724Z" fill="#88510c"/>
+    <text class="file" x="571" y="549" fill="#88510c">shop.jar + shop.aot</text>
+    <text class="sm" x="571" y="587" fill="#17283f">Bytecode and cached data</text>
+    <path class="shaft" d="M725 561 H766" stroke="#88510c"/>
+    <polygon points="763,552 781,561 763,570" fill="#88510c"/>
+    <rect x="782" y="496" width="385" height="130" rx="12" fill="#fff5dd" stroke="#dab16b" stroke-width="2"/>
+    <text class="sub" x="974" y="532" fill="#88510c">HotSpot with a live JIT</text>
+    <text class="sm" x="974" y="569" fill="#43556c">Reuse classes and method profiles.</text>
+    <text class="sm" x="974" y="598" fill="#43556c">Keep optimizing during this run.</text>
+  </g>
 </svg>

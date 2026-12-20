@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title description">
+  <title id="title">One bytecode method, two JIT compilations</title>
+  <desc id="description">At bytecode offset 3, if_icmplt jumps to offset 8 when the total is below 50. Otherwise execution continues at offset 6. HotSpot logs show a C1 level 3 compilation and a C2 level 4 compilation of the same ten-byte method. Each row records a compilation, regardless of how many orders the method processes.</desc>
+
+  <!-- Shared typography. Shafts stop three units inside the base of each arrowhead. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; font-size: 22px; text-anchor: middle; }
+      .title { font-size: 38px; font-weight: bold; }
+      .lead { font-size: 23px; }
+      .h { font-size: 26px; font-weight: bold; }
+      .sub { font-size: 23px; font-weight: bold; }
+      .bold { font-weight: bold; }
+      .mono { font-family: Menlo, Consolas, monospace; font-size: 21px; }
+      .file { font-family: Menlo, Consolas, monospace; font-size: 23px; font-weight: bold; }
+      .left { text-anchor: start; }
+      .right { text-anchor: end; }
+      .shaft { fill: none; stroke-width: 4; stroke-linejoin: round; }
+    </style>
+  </defs>
+
+  <!-- Main question and scope of the diagram. -->
+  <g id="overview">
+    <rect x="0" y="0" width="1200" height="1000" rx="0" fill="#ffffff"/>
+    <text class="title" x="600" y="48" fill="#17283f">One bytecode method, two JIT compilations</text>
+    <text class="lead" x="600" y="86" fill="#43556c">OpenJDK 25 example for Shipping.fee(int). The method returns 0 for totals of 50 or more and 5 otherwise.</text>
+  </g>
+
+  <!-- The left column reproduces instruction offsets from javap. Operands are part of the instruction. -->
+  <g id="bytecode">
+    <rect x="40" y="124" width="1120" height="215" rx="12" fill="#f4f6fa" stroke="#b4c1d1" stroke-width="2"/>
+    <text class="file left" x="83" y="169" fill="#1f4e79">javap -c Shipping</text>
+    <text class="h left" x="542" y="169" fill="#17283f">Reading the bytecode</text>
+    <path d="M81 188 H1119 M490 148 V314" fill="none" stroke="#b4c1d1" stroke-width="2"/>
+    <text class="file left" x="83" y="229" fill="#17283f">0: iload_0</text>
+    <text class="left" x="542" y="229" fill="#17283f">Load the order total.</text>
+    <text class="file left" x="83" y="272" fill="#17283f">1: bipush 50</text>
+    <text class="left" x="542" y="272" fill="#17283f">Push the threshold, 50.</text>
+    <text class="file left" x="83" y="315" fill="#1f4e79">3: if_icmplt 8</text>
+    <text class="bold left" x="542" y="315" fill="#1f4e79">If the total is below 50, jump to byte offset 8.</text>
+  </g>
+
+  <!-- Both branches return an integer. The left side falls through, the right side takes the jump. -->
+  <g id="bytecode-branches">
+    <path class="shaft" d="M305 340 V378" stroke="#43556c"/>
+    <polygon points="314,375 305,393 296,375" fill="#43556c"/>
+    <path class="shaft" d="M895 340 V378" stroke="#1f4e79"/>
+    <polygon points="904,375 895,393 886,375" fill="#1f4e79"/>
+    <rect x="40" y="394" width="530" height="190" rx="13" fill="#f4f6fa" stroke="#b4c1d1" stroke-width="2"/>
+    <path d="M52 393 H558 Q571 393 571 406 V447 H39 V406 Q39 393 52 393Z" fill="#43556c"/>
+    <text class="sub" x="305" y="429" fill="#ffffff">Total ≥ 50  ·  Continue at offset 6</text>
+    <text class="file left" x="88" y="490" fill="#17283f">6: iconst_0</text>
+    <text class="file left" x="88" y="535" fill="#17283f">7: ireturn</text>
+    <path d="M310 466 V563" fill="none" stroke="#b4c1d1" stroke-width="2"/>
+    <text class="mono" x="419" y="490" fill="#17283f">fee(60)</text>
+    <text class="h" x="419" y="535" fill="#17283f">Returns 0</text>
+    <rect x="630" y="394" width="530" height="190" rx="13" fill="#eef5fc" stroke="#9cb9d9" stroke-width="2"/>
+    <path d="M642 393 H1148 Q1161 393 1161 406 V447 H629 V406 Q629 393 642 393Z" fill="#1f4e79"/>
+    <text class="sub" x="895" y="429" fill="#ffffff">Total &lt; 50  ·  Jump to offset 8</text>
+    <text class="file left" x="678" y="490" fill="#17283f">8: iconst_5</text>
+    <text class="file left" x="678" y="535" fill="#17283f">9: ireturn</text>
+    <path d="M900 466 V563" fill="none" stroke="#9cb9d9" stroke-width="2"/>
+    <text class="mono" x="1009" y="490" fill="#1f4e79">fee(30)</text>
+    <text class="h" x="1009" y="535" fill="#1f4e79">Returns 5</text>
+  </g>
+
+  <!-- Compiler names require the diagnostic CIPrintCompilerName flag. Task identifiers and times vary by run. -->
+  <g id="compilation-log">
+    <text class="h left" x="40" y="649" fill="#1f4e79">HotSpot compilation log with compiler names enabled</text>
+    <text class="right" x="1158" y="649" fill="#43556c">Two entries from one run</text>
+    <rect x="40" y="680" width="1120" height="197" rx="12" fill="#f4f6fa" stroke="#b4c1d1" stroke-width="2"/>
+    <rect x="222" y="681" width="180" height="195" rx="0" fill="#dce9f7"/>
+    <rect x="550" y="681" width="120" height="195" rx="0" fill="#fff5dd"/>
+    <text class="sub" x="127" y="723" fill="#17283f">Time (ms)</text>
+    <text class="sub" x="312" y="723" fill="#1f4e79">Compiler</text>
+    <text class="sub" x="480" y="723" fill="#17283f">Task ID</text>
+    <text class="sub" x="610" y="723" fill="#88510c">Level</text>
+    <text class="sub" x="830" y="723" fill="#17283f">Method</text>
+    <text class="sub" x="1052" y="723" fill="#17283f">Bytecode size</text>
+    <path d="M41 743 H1159 M41 810 H1159" fill="none" stroke="#b4c1d1" stroke-width="2"/>
+    <text class="file" x="127" y="788" fill="#17283f">289</text>
+    <text class="file" x="312" y="788" fill="#1f4e79">C1</text>
+    <text class="file" x="480" y="788" fill="#17283f">8</text>
+    <text class="file" x="610" y="788" fill="#88510c">3</text>
+    <text class="file" x="830" y="788" fill="#17283f">Shipping::fee</text>
+    <text class="file" x="1052" y="788" fill="#17283f">10 bytes</text>
+    <text class="file" x="127" y="853" fill="#17283f">290</text>
+    <text class="file" x="312" y="853" fill="#1f4e79">C2</text>
+    <text class="file" x="480" y="853" fill="#17283f">9</text>
+    <text class="file" x="610" y="853" fill="#88510c">4</text>
+    <text class="file" x="830" y="853" fill="#17283f">Shipping::fee</text>
+    <text class="file" x="1052" y="853" fill="#17283f">10 bytes</text>
+    <text class="h" x="600" y="924" fill="#1f4e79">C1 and C2 identify compilers. Levels 3 and 4 identify compilation tiers.</text>
+    <text x="600" y="966" fill="#43556c">Both entries describe the same 10 bytes of Java bytecode. The generated machine code can differ.</text>
+  </g>
+</svg>

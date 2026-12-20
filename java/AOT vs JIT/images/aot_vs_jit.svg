@@ -1,66 +1,89 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680" role="img" aria-labelledby="title description">
-  <title id="title">JIT and full native AOT compared</title>
-  <desc id="description">JIT compilation produces native code during a JVM run using runtime profiles. Full native AOT compilation produces a platform-specific executable before deployment.</desc>
+  <title id="title">How does Java bytecode become machine code?</title>
+  <desc id="description">javac translates Shipping.java into a class file containing bytecode. HotSpot profiles running code and compiles hot methods into its in-memory code cache. GraalVM Native Image analyzes reachable code and builds a platform-specific executable before launch.</desc>
 
-  <!-- Shared background and heading for the complete AOT/JIT visual set. -->
-  <rect width="1200" height="680" fill="#ffffff"/>
-  <text x="600" y="44" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="31" font-weight="bold" fill="#172033">JIT vs. full native AOT: when is machine code produced?</text>
-  <text x="600" y="76" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#5f6878">Both start from Java bytecode; the compilation time and runtime model differ</text>
+  <!-- Shared typography. Shafts stop three units inside the base of each arrowhead. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; font-size: 22px; text-anchor: middle; }
+      .title { font-size: 38px; font-weight: bold; }
+      .lead { font-size: 23px; }
+      .h { font-size: 26px; font-weight: bold; }
+      .sub { font-size: 23px; font-weight: bold; }
+      .sm { font-size: 20px; }
+      .file { font-family: Menlo, Consolas, monospace; font-size: 23px; font-weight: bold; }
+      .shaft { fill: none; stroke-width: 4; stroke-linejoin: round; }
+    </style>
+  </defs>
 
-  <!-- JIT panel: arrows touch node boundaries without entering the nodes. -->
-  <g id="jit-panel">
-    <rect x="40" y="105" width="540" height="470" rx="12" fill="#f6f9fd" stroke="#9db7d1" stroke-width="2"/>
-    <rect x="40" y="105" width="540" height="62" rx="12" fill="#1f4e79"/>
-    <rect x="40" y="153" width="540" height="14" fill="#1f4e79"/>
-    <text x="310" y="145" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="bold" fill="#ffffff">JIT — during each JVM run</text>
-
-    <rect x="105" y="195" width="410" height="76" rx="8" fill="#e8f0fe" stroke="#356eb3" stroke-width="2"/>
-    <text x="310" y="226" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" fill="#172033">Portable .class bytecode</text>
-    <text x="310" y="251" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#5f6878">input to HotSpot</text>
-
-    <line x1="310" y1="271" x2="310" y2="307" stroke="#1f4e79" stroke-width="5" stroke-linecap="round"/>
-    <polygon points="299,303 310,327 321,303" fill="#1f4e79"/>
-
-    <rect x="105" y="327" width="410" height="76" rx="8" fill="#e8f0fe" stroke="#356eb3" stroke-width="2"/>
-    <text x="310" y="358" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" fill="#172033">Execute and collect profiles</text>
-    <text x="310" y="383" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#5f6878">methods, branches, encountered types</text>
-
-    <line x1="310" y1="403" x2="310" y2="439" stroke="#1f4e79" stroke-width="5" stroke-linecap="round"/>
-    <polygon points="299,435 310,459 321,435" fill="#1f4e79"/>
-
-    <rect x="105" y="459" width="410" height="76" rx="8" fill="#dce9f7" stroke="#1f4e79" stroke-width="2"/>
-    <text x="310" y="490" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" fill="#172033">Optimized native code for hot methods</text>
-    <text x="310" y="515" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#5f6878">JVM remains active and adaptive</text>
+  <!-- Main question and scope of the diagram. -->
+  <g id="overview">
+    <rect x="0" y="0" width="1200" height="680" rx="0" fill="#ffffff"/>
+    <text class="title" x="600" y="48" fill="#17283f">How does Java bytecode become machine code?</text>
+    <text class="lead" x="600" y="86" fill="#43556c">Both routes start with the same class file. Follow the arrows to see when native compilation happens.</text>
   </g>
 
-  <!-- Native AOT panel uses the same geometry and green build-time semantics. -->
-  <g id="aot-panel">
-    <rect x="620" y="105" width="540" height="470" rx="12" fill="#f7fbf8" stroke="#9fc4ad" stroke-width="2"/>
-    <rect x="620" y="105" width="540" height="62" rx="12" fill="#2f855a"/>
-    <rect x="620" y="153" width="540" height="14" fill="#2f855a"/>
-    <text x="890" y="145" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="bold" fill="#ffffff">Native AOT — before deployment</text>
-
-    <rect x="685" y="195" width="410" height="76" rx="8" fill="#e6f4ea" stroke="#34834b" stroke-width="2"/>
-    <text x="890" y="226" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" fill="#172033">Bytecode + reachable metadata</text>
-    <text x="890" y="251" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#5f6878">application and libraries</text>
-
-    <line x1="890" y1="271" x2="890" y2="307" stroke="#2f855a" stroke-width="5" stroke-linecap="round"/>
-    <polygon points="879,303 890,327 901,303" fill="#2f855a"/>
-
-    <rect x="685" y="327" width="410" height="76" rx="8" fill="#e6f4ea" stroke="#34834b" stroke-width="2"/>
-    <text x="890" y="358" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" fill="#172033">Static analysis + AOT compilation</text>
-    <text x="890" y="383" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#5f6878">performed by Native Image at build time</text>
-
-    <line x1="890" y1="403" x2="890" y2="439" stroke="#2f855a" stroke-width="5" stroke-linecap="round"/>
-    <polygon points="879,435 890,459 901,435" fill="#2f855a"/>
-
-    <rect x="685" y="459" width="410" height="76" rx="8" fill="#dff1e5" stroke="#2f855a" stroke-width="2"/>
-    <text x="890" y="490" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" fill="#172033">Platform-specific native executable</text>
-    <text x="890" y="515" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#5f6878">no ordinary HotSpot JVM process at run time</text>
+  <!-- Both compilers below consume the same bytecode. The folded shapes represent files. -->
+  <g id="javac">
+    <path d="M46 119 H330 L353 142 V207 H46Z" fill="#f4f6fa" stroke="#b4c1d1" stroke-width="2"/>
+    <path d="M330 119 V142 H353Z" fill="#b4c1d1"/>
+    <text class="file" x="200" y="156" fill="#17283f">Shipping.java</text>
+    <text x="200" y="188" fill="#17283f">Java source</text>
+    <path class="shaft" d="M354 163 H439" stroke="#43556c"/>
+    <polygon points="436,154 454,163 436,172" fill="#43556c"/>
+    <rect x="455" y="119" width="262" height="88" rx="12" fill="#f4f6fa" stroke="#b4c1d1" stroke-width="2"/>
+    <text class="file" x="586" y="156" fill="#17283f">javac</text>
+    <text x="586" y="188" fill="#17283f">Java compiler</text>
+    <path class="shaft" d="M718 163 H803" stroke="#43556c"/>
+    <polygon points="800,154 818,163 800,172" fill="#43556c"/>
+    <path d="M819 119 H1132 L1155 142 V207 H819Z" fill="#f4f6fa" stroke="#b4c1d1" stroke-width="2"/>
+    <path d="M1132 119 V142 H1155Z" fill="#b4c1d1"/>
+    <text class="file" x="987" y="156" fill="#17283f">Shipping.class</text>
+    <text x="987" y="188" fill="#17283f">Portable bytecode</text>
   </g>
 
-  <!-- Final memory aid; same amber footer is reused throughout the visual set. -->
-  <rect x="155" y="606" width="890" height="50" rx="8" fill="#fff4ce" stroke="#b7791f" stroke-width="1.5"/>
-  <text x="600" y="637" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" fill="#684713">JIT learns during the run; full native AOT commits before the run.</text>
+  <!-- The two exits from the class file are alternative inputs, not sequential phases. -->
+  <g id="bytecode-paths">
+    <path class="shaft" d="M906 208 V236 H310 V250" stroke="#1f4e79"/>
+    <polygon points="319,247 310,265 301,247" fill="#1f4e79"/>
+    <path class="shaft" d="M1005 208 V250" stroke="#166747"/>
+    <polygon points="1014,247 1005,265 996,247" fill="#166747"/>
+  </g>
+
+  <!-- The running JVM can replace a compiled version when profiles change. -->
+  <g id="hotspot">
+    <rect x="34" y="266" width="550" height="381" rx="13" fill="#eef5fc" stroke="#9cb9d9" stroke-width="2"/>
+    <path d="M46 265 H572 Q585 265 585 278 V319 H33 V278 Q33 265 46 265Z" fill="#1f4e79"/>
+    <text class="sub" x="309" y="301" fill="#ffffff">HotSpot  ·  Just-in-time (JIT)</text>
+    <text class="h" x="309" y="356" fill="#1f4e79">During the application run</text>
+    <text x="309" y="391" fill="#17283f">Interpret bytecode and collect profiles.</text>
+    <path class="shaft" d="M309 408 V427" stroke="#1f4e79"/>
+    <polygon points="318,424 309,442 300,424" fill="#1f4e79"/>
+    <text class="sub" x="309" y="469" fill="#17283f">Compile hot methods</text>
+    <text x="309" y="500" fill="#17283f">Use observed calls and branches.</text>
+    <path class="shaft" d="M309 513 V532" stroke="#1f4e79"/>
+    <polygon points="318,529 309,547 300,529" fill="#1f4e79"/>
+    <rect x="65" y="548" width="488" height="77" rx="8" fill="#ffffff" stroke="#9cb9d9" stroke-width="2"/>
+    <text class="sub" x="309" y="580" fill="#1f4e79">Machine code in the JVM’s code cache</text>
+    <text class="sm" x="309" y="610" fill="#17283f">Later calls can reuse it in this process.</text>
+  </g>
+
+  <!-- The native output is a file for one operating system and processor architecture. -->
+  <g id="native-image">
+    <rect x="616" y="266" width="550" height="381" rx="13" fill="#eaf7ee" stroke="#90bea5" stroke-width="2"/>
+    <path d="M628 265 H1154 Q1167 265 1167 278 V319 H615 V278 Q615 265 628 265Z" fill="#166747"/>
+    <text class="sub" x="891" y="301" fill="#ffffff">GraalVM Native Image  ·  Ahead of time (AOT)</text>
+    <text class="h" x="891" y="356" fill="#166747">Before the application runs</text>
+    <text x="891" y="391" fill="#17283f">Find reachable code in the app and libraries.</text>
+    <path class="shaft" d="M891 408 V427" stroke="#166747"/>
+    <polygon points="900,424 891,442 882,424" fill="#166747"/>
+    <text class="sub" x="891" y="469" fill="#17283f">Compile and link</text>
+    <text x="891" y="500" fill="#17283f">Combine machine code and runtime services.</text>
+    <path class="shaft" d="M891 513 V532" stroke="#166747"/>
+    <polygon points="900,529 891,547 882,529" fill="#166747"/>
+    <rect x="647" y="548" width="488" height="77" rx="8" fill="#ffffff" stroke="#90bea5" stroke-width="2"/>
+    <text class="sub" x="891" y="580" fill="#166747">Platform-specific executable on disk</text>
+    <text class="sm" x="891" y="610" fill="#17283f">Launch it directly, without HotSpot’s JIT.</text>
+  </g>
 </svg>
