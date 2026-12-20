@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="884" viewBox="0 0 1280 884" role="img" aria-labelledby="title desc">
-  <title id="title">Where WebSockets are actually used: browser tab versus native mobile app</title>
-  <desc id="desc">Two panels compare the same chat product in two clients, with time running downward in each. The top panel is a browser tab: the browser sends an HTTP GET carrying Upgrade colon websocket, the server answers HTTP 1.1 101 Switching Protocols, and a dashed band then shows frames travelling both ways over wss on port 443 for as long as the tab is open. The named examples are Discord, Signal, WhatsApp Web and Telegram on the web. The bottom panel is a native mobile app: while the app is in the foreground, a double-headed arrow shows its own framing over its own TCP socket, with no GET, no 101 and no masking. A dashed divider marks the app going to the background, where the socket is gone. Below the divider the server hands the message to a push service labelled APNs slash FCM, which delivers it to the phone as a push notification. Both the phone and the server keep their lifelines across the divider; only the socket between them disappears.</desc>
+  <title id="title">How a chat app can receive updates on the web and on a phone</title>
+  <desc id="desc">An active browser tab and a foreground phone app can both send chat messages over WebSocket. In this example the phone app goes into the background and loses the connection. The server can ask the platform to send a notification. When the app resumes it checks the server for missed messages.</desc>
   <!-- Icons copied from System Design/12. Chat System: high-level-statefull-arch.svg (laptop) and
        message-synchronization.svg (phone), and System Design/18. Google Maps: cdn-vs-no-cdn.svg (server).
        Folder arrow convention: for a tip at T, the head base sits 14 back from T and the shaft stops 12
@@ -12,7 +12,7 @@
       .sub { font-size: 20px; fill: #536174; }
       .heading { font-size: 22px; font-weight: 700; }
       .node { font-size: 20px; font-weight: 700; text-anchor: middle; }
-      .msg { font-family: Menlo, Consolas, monospace; font-size: 16px; fill: #17212f; text-anchor: middle; }
+      .msg { font-family: Menlo, Consolas, monospace; font-size: 19px; fill: #17212f; text-anchor: middle; }
       .small { font-size: 18px; fill: #536174; }
       .smallc { font-size: 18px; fill: #536174; text-anchor: middle; }
       .tag { font-size: 17px; fill: #536174; text-anchor: middle; }
@@ -23,14 +23,14 @@
     <symbol id="phone" viewBox="0 0 60 100"><rect x="10" y="3" width="40" height="94" rx="5" fill="#fff" stroke="#17212f" stroke-width="4"/><path d="M10 17 H50 M10 82 H50 M25 10 H35 M27 90 H33" fill="none" stroke="#17212f" stroke-width="3"/></symbol>
   </defs>
   <rect width="1280" height="884" fill="#fff"/>
-  <text x="28" y="44" class="title">Same product, two transports</text>
-  <text x="28" y="78" class="sub">The browser tab has to upgrade an HTTP request. The phone app does not &#8212; and could not hold the socket anyway.</text>
-  <!-- Panel A: the browser client, the case RFC 6455 was written for. -->
+  <text x="28" y="44" class="title">How a chat app can reach an active or idle device</text>
+  <text x="28" y="78" class="sub">Both clients can use WebSocket. On a phone, the operating system can pause the app or restrict its network access.</text>
+  <!-- Panel A: the browser opens a WebSocket over HTTP/1.1. -->
   <rect x="28" y="100" width="1224" height="330" rx="12" fill="#f7f9fc" stroke="#b9c8d4" stroke-width="2"/>
-  <text x="52" y="136" class="heading">In a browser tab &#8212; a WebSocket</text>
-  <text x="52" y="162" class="small">Discord &#183; Signal &#183; WhatsApp Web &#183; Telegram on the web</text>
+  <text x="52" y="136" class="heading">An active browser tab opens a WebSocket</text>
+  <text x="52" y="162" class="small">Time runs down. The browser requests an upgrade and checks the server’s response.</text>
   <rect x="60" y="186" width="180" height="76" rx="12" fill="#fff" stroke="#b9c8d4" stroke-width="2"/>
-  <use href="#laptop" x="90" y="200" width="58" height="45"/>
+  <use href="#laptop" x="72" y="200" width="58" height="45"/>
   <text x="184" y="230" class="node">browser</text>
   <rect x="1012" y="186" width="180" height="76" rx="12" fill="#fff" stroke="#b9c8d4" stroke-width="2"/>
   <use href="#server" x="1040" y="198" width="38" height="50"/>
@@ -45,11 +45,11 @@
   <polygon points="162,344 176,338 176,350" fill="#3f7d20"/>
   <!-- Outcome band, not a connector: what the upgrade bought. -->
   <rect x="150" y="366" width="952" height="48" rx="10" fill="#fff" stroke="#3f7d20" stroke-width="2.5" stroke-dasharray="10 8"/>
-  <text x="626" y="396" class="smallc">then frames both ways on wss:// port 443, for as long as the tab is open</text>
-  <!-- Panel B: the native mobile client. Same two actors, no upgrade, and a state change halfway down. -->
+  <text x="626" y="396" class="smallc">The browser sends chat messages and receives replies on this connection.</text>
+  <!-- Panel B: a phone app with a live connection and a separate path for notifications. -->
   <rect x="28" y="450" width="1224" height="410" rx="12" fill="#f7f9fc" stroke="#b9c8d4" stroke-width="2"/>
-  <text x="52" y="486" class="heading">In a native mobile app &#8212; usually not a WebSocket</text>
-  <text x="52" y="512" class="small">WhatsApp&#8217;s and Telegram&#8217;s phone clients: their own protocol, on their own socket.</text>
+  <text x="52" y="486" class="heading">A phone app can use WebSocket and platform notifications</text>
+  <text x="52" y="512" class="small">In this example the phone can no longer use its live connection after the app moves into the background.</text>
   <rect x="60" y="532" width="200" height="86" rx="12" fill="#fff" stroke="#b9c8d4" stroke-width="2"/>
   <use href="#phone" x="90" y="547" width="34" height="56"/>
   <text x="194" y="584" class="node">phone app</text>
@@ -58,8 +58,8 @@
   <text x="1126" y="584" class="node">server</text>
   <!-- Both lifelines run the full panel: the device and the server persist. Only the socket between them stops. -->
   <path class="life" d="M160 618 V810 M1102 618 V810" fill="none"/>
-  <text x="631" y="646" class="smallc">its own framing on its own TCP socket &#8212; no GET, no 101, no masking</text>
-  <!-- Double-headed: both sides may write, exactly as on a WebSocket. The dial-up differs, not the duplex. -->
+  <text x="631" y="646" class="smallc">chat messages over an open WebSocket</text>
+  <!-- The two heads show that the foreground connection can carry messages both ways. -->
   <path data-connector="true" d="M184 660 L1078 660" fill="none" stroke="#17212f" stroke-width="2.5"/>
   <polygon points="1090,660 1076,666 1076,654" fill="#17212f"/>
   <polygon points="172,660 186,654 186,666" fill="#17212f"/>
@@ -67,15 +67,16 @@
   <!-- Divider: the state change that decides everything below it. It crosses both lifelines on purpose —
        the endpoints survive; the socket does not. The centre gap holds the label. -->
   <path d="M52 716 H380 M900 716 H1228" fill="none" stroke="#8fa2b5" stroke-width="2" stroke-dasharray="8 7"/>
-  <text x="640" y="722" class="smallc">the app goes to the background &#8212; the socket is gone</text>
+  <text x="640" y="722" class="smallc">the app is suspended and loses its connection</text>
   <rect x="540" y="746" width="200" height="64" rx="10" fill="#fff" stroke="#c2410c" stroke-width="2.5"/>
-  <text x="640" y="772" class="node">APNs / FCM</text>
+  <text x="640" y="772" class="node">platform</text>
   <text x="640" y="796" class="tag">push service</text>
-  <text x="921" y="762" class="smallc">the server hands it to the platform</text>
-  <path data-connector="true" d="M1090 778 L752 778" fill="none" stroke="#c2410c" stroke-width="2.5"/>
-  <polygon points="740,778 754,772 754,784" fill="#c2410c"/>
-  <text x="350" y="762" class="smallc">arrives as a push notification</text>
+  <text x="921" y="762" class="smallc">server requests a notification</text>
+  <!-- Tip meets the outer edge of the push service border, half a stroke beyond x=740. -->
+  <path data-connector="true" d="M1090 778 L753.25 778" fill="none" stroke="#c2410c" stroke-width="2.5"/>
+  <polygon points="741.25,778 755.25,772 755.25,784" fill="#c2410c"/>
+  <text x="350" y="762" class="smallc">phone may receive an alert</text>
   <path data-connector="true" d="M528 778 L184 778" fill="none" stroke="#c2410c" stroke-width="2.5"/>
   <polygon points="172,778 186,772 186,784" fill="#c2410c"/>
-  <text x="52" y="846" class="small">The app&#8217;s own socket comes back when the user does. Nothing in this panel was ever a WebSocket.</text>
+  <text x="52" y="846" class="small">When the app resumes, it checks the chat history for missed messages, even if the phone received no alert.</text>
 </svg>

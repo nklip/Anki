@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1240" height="480" viewBox="0 0 1240 480" role="img" aria-labelledby="title desc">
-  <title id="title">Request and reply over one socket, paired by an id field</title>
-  <desc id="desc">The browser sends request id 7 and then request id 8 without waiting. The server answers id 8 first and id 7 second. A bracket beside the two replies marks that they arrived in the opposite order, and the id in each message, not its position, says which request it answers.</desc>
+  <title id="title">How a client matches replies to outstanding requests</title>
+  <desc id="desc">The browser asks for order 991 with request identifier 7 and a price with identifier 8. The server sends the price first. Matching the identifiers connects each reply to the right request.</desc>
   <!-- Icons copied from System Design/12. Chat System: high-level-statefull-arch.svg (laptop) and System Design/18. Google Maps: cdn-vs-no-cdn.svg (server). -->
   <defs>
     <style>
@@ -8,7 +8,7 @@
       .title { font-size: 25px; font-weight: 700; }
       .sub { font-size: 19px; fill: #536174; }
       .node { font-size: 20px; font-weight: 700; text-anchor: middle; }
-      .msg { font-family: Menlo, Consolas, monospace; font-size: 16px; fill: #17212f; text-anchor: middle; }
+      .msg { font-family: Menlo, Consolas, monospace; font-size: 20px; fill: #17212f; text-anchor: middle; }
       .note { font-size: 18px; fill: #536174; }
       .tag { font-size: 17px; fill: #536174; }
       .life { stroke: #8fa2b5; stroke-width: 2.5; }
@@ -18,7 +18,8 @@
   </defs>
   <rect width="1240" height="480" fill="#fff"/>
   <text x="28" y="40" class="title">Pattern 4 &#8212; Request and reply over one socket</text>
-  <text x="28" y="70" class="sub">A WebSocket delivers messages, not pairs. Nothing in the protocol says which reply answers which request.</text>
+  <text x="28" y="70" class="sub">Time runs down. The browser asks about an order first. The server finishes the price lookup first.</text>
+  <!-- The two columns represent one open WebSocket. -->
   <rect x="60" y="96" width="180" height="76" rx="12" fill="#f7f9fc" stroke="#b9c8d4" stroke-width="2"/>
   <use href="#laptop" x="72" y="110" width="58" height="45"/>
   <text x="186" y="140" class="node">browser</text>
@@ -30,7 +31,7 @@
   <text x="560" y="213" class="msg">{"id": 7, "op": "getOrder", "order": 991}</text>
   <path data-connector="true" d="M162.0 226.0L946.00 226.00" fill="none" stroke="#17212f" stroke-width="2.5"/>
   <polygon points="958.0,226.0 944.00,232.00 944.00,220.00" fill="#17212f"/>
-  <text x="560" y="259" class="msg">{"id": 8, "op": "getQuote", "sym": "AAPL"}</text>
+  <text x="560" y="259" class="msg">{"id": 8, "op": "getQuote", "symbol": "AAPL"}</text>
   <path data-connector="true" d="M162.0 272.0L946.00 272.00" fill="none" stroke="#17212f" stroke-width="2.5"/>
   <polygon points="958.0,272.0 944.00,278.00 944.00,266.00" fill="#17212f"/>
   <text x="560" y="321" class="msg">{"id": 8, "quote": 189.42}</text>
@@ -43,6 +44,6 @@
   <path d="M1076 320 H1090 V386 H1076" fill="none" stroke="#0b78b5" stroke-width="2.5"/>
   <text x="1100" y="342" class="tag">answered in</text>
   <text x="1100" y="364" class="tag">the other order</text>
-  <text x="28" y="438" class="note">The browser keeps a table of ids it is waiting on and matches each reply by its id, because arrival order proves nothing.</text>
-  <text x="28" y="460" class="note">JSON-RPC and GraphQL over WebSocket both do exactly this. A message sent with no id is a one-way notification.</text>
+  <text x="28" y="438" class="note">The price carries id 8, so it answers the second request. The order status carries id 7 and answers the first.</text>
+  <text x="28" y="460" class="note">The application defines the id field. Each reply must identify the request it answers.</text>
 </svg>

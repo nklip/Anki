@@ -1,455 +1,455 @@
-# WebSocket — The WebSocket Protocol
-
+# Protocols. WebSocket
 <sub>[Back to Computer Science](../Readme.md#content)</sub>
 
-**A WebSocket is one connection, opened by an ordinary HTTP request, that both sides may write to whenever they like for as long as it lasts.** [HTTP](../Protocols.%20HTTP/Readme.md) gives a server no way to speak first: every response exists because some request asked for it. The WebSocket Protocol lifts that rule, and lifts it once — the cost of opening the channel is paid at the start rather than on every message.
+**WebSocket lets a client and a server send messages independently over one open connection.** In a chat room, your browser can send “Are you there?” while the server delivers someone else’s message. Neither side has to wait for its turn. This is called **full-duplex** communication.
 
-This article builds the model in the order you need it: what the protocol is and how it differs both from the HTTP it begins as and from Server-Sent Events, the nearest thing to it, the handshake that opens it, the frames that travel afterwards, what a browser exposes to your code, what the hops between a browser and a server do to a connection that stays open for hours, then **five patterns** that nearly every WebSocket application is assembled from, then which real products actually run on one and which only look as though they do, and finally the limits that survive all of them. The running examples are a price feed for the ticker `AAPL` and a chat room, because between them they cover the two shapes everything else varies on.
+Follow a live price feed and a chat room from the opening handshake to a dropped connection. If the connection breaks just after you press Send, how can you tell whether the server saved your message?
 
-The specification is **RFC 6455**, published in 2011 and still current; the version number carried in the handshake is `13`. Two later RFCs, 8441 and 9220, say how to start the same protocol over HTTP/2 and HTTP/3.
+1. [When to use WebSocket](#1-when-to-use-websocket)
+2. [The opening handshake](#2-the-opening-handshake)
+3. [Messages and frames](#3-messages-and-frames)
+4. [A browser client](#4-a-browser-client)
+5. [Proxies and idle timeouts](#5-proxies-and-idle-timeouts)
+6. [Five application patterns](#6-five-application-patterns)
+7. [What if the reply gets lost?](#7-what-if-the-reply-gets-lost)
+8. [WebSocket in real clients](#8-websocket-in-real-clients)
 
-## What a WebSocket is
+## 1. When to use WebSocket
 
-Compare the three panels below over the same stretch of time. Each holds the same browser and the same server, drawn as two vertical lifelines, and lower means later. Blue opens a connection. After that, an arrow's colour says whose decision it was rather than which way it points: black for a message that exists because the browser asked, orange for one the server sent on its own. That is why every arrow in the left panel is black, including the three that fly server to browser — a response is the server's message but the browser's decision, which is the whole complaint of the panel.
+Suppose you’re watching the price of a stock with the symbol `AAPL`. The server knows when the price changes. Your browser knows when you switch to a different stock. How can each tell the other?
 
-**Left — HTTP polling.** The browser asks, the server answers, six messages arranged as three exchanges, and each server message exists only because a request preceded it. To learn that a price changed, the browser has to ask again — and it has no way to know when asking is worthwhile.
-
-**Middle — Server-Sent Events.** One `GET /events`, answered once with `200 OK` and a `text/event-stream` body the server then keeps writing to. The four messages in the dashed block are the server's own, and no second request is ever sent. They are not four responses, which is why the rule this article opened with survives: they are one response body still being written, and it exists because a request asked for it. This is the half-measure worth knowing from the start — every arrow in the panel runs server to browser, so the browser has no way to answer on that channel. Pattern 1 and the limits both come back to it.
-
-**Right — WebSocket.** Two messages open the connection: a handshake request and a `101 Switching Protocols` reply. After that, the dashed block holds four messages that nobody requested. Three are the server's own initiative — it sent them because something happened, not because it was asked. The fourth, the third arrow down, runs the other way: the browser writing unprompted. That single arrow is the whole of what a WebSocket adds to the middle panel.
+Read each panel from top to bottom. The orange arrows carry price updates. Look for the black arrow **inside** the right-hand box. That is the browser changing the feed while updates are arriving.
 
 ![websocket-vs-http.svg](images/websocket-vs-http.svg)
 
-Two things in that picture are easy to misread.
+| Approach | How prices reach the browser | When it fits |
+| --- | --- | --- |
+| [Hypertext Transfer Protocol (HTTP)](../Protocols.%20HTTP/Readme.md) polling | The browser asks on a timer. A change just after a check waits until the next one. | A delay of a few seconds or minutes is acceptable. |
+| [Server-Sent Events (SSE)](../Protocols.%20SSE/Readme.md) | The server writes text events into one ongoing HTTP response of type `text/event-stream`. The browser can send commands in separate requests. | A read-only dashboard needs prompt updates. |
+| WebSocket | Both sides send text or binary messages on the same channel. | The browser frequently sends commands while the server streams updates. |
 
-The first is what "persistent" means. HTTP/1.1 already reuses a TCP connection for many request-response pairs, so an open connection is not what WebSockets added — and the middle panel shows that even an open, server-driven stream is available over ordinary HTTP. What a WebSocket adds is the right for **either** side to write into the connection unprompted. The left panel would look the same whether or not its six messages shared a connection.
+HTTP/1.1 can reuse one connection for many requests, and SSE lets the server push updates. The deciding question is **how often the browser needs to send something back**. For an occasional button click, SSE and a separate HTTP request can work well.
 
-The second is what the handshake costs. It happens once. A chat session that runs for an hour pays for one handshake; the equivalent in HTTP polling pays for a request every second or two, each with its own header block, whether or not anything changed.
+## 2. The opening handshake
 
-### The words you need
+A **handshake** is the exchange that establishes how the two sides will communicate. For a chat page, the address might be `wss://chat.example.com/chat`. The `wss://` scheme protects traffic with [Transport Layer Security (TLS)](../Protocols.%20HTTPS/Readme.md) and defaults to port 443. Plain `ws://` defaults to port 80.
 
-Five terms recur throughout, and the rest of the article assumes them.
+### The HTTP/1.1 upgrade
 
-* A **connection** is the whole thing: one TCP connection (usually wrapped in TLS) that the handshake converted, living until one side closes it.
-* A **message** is what your application sends and receives — one `send()` call, one `message` event. It is either text or binary.
-* A **frame** is the unit on the wire. One message is carried by one or more frames; the split is invisible to your code.
-* A **control frame** is a frame that says something about the connection rather than carrying application data. There are three: ping, pong, and close.
-* A **subprotocol** is an agreement about what the messages *mean* — that a message is JSON with an `op` field, for example. The WebSocket Protocol carries bytes and takes no position on their meaning, so every application either picks a subprotocol off the shelf or invents one. This is the subject of the fifth pattern below.
-
-The URL scheme is `ws://` or `wss://`. The `wss://` form runs the connection inside [TLS](../Protocols.%20HTTPS/Readme.md), exactly as `https://` does for HTTP. The default ports are the HTTP ones: **80** for `ws://`, **443** for `wss://`.
-
-## How it works: the handshake
-
-A WebSocket connection starts life as a normal HTTP request. That is deliberate: it means a WebSocket server can share a port, a hostname, and a TLS certificate with an ordinary web server, and it means the request travels through infrastructure that was built for HTTP.
-
-Read the diagram below from left to right:
-* Step 1 is the request, an HTTP/1.1 `GET` whose `Upgrade`, `Connection` and `Sec-WebSocket-*` fields make it an upgrade offer rather than a request for a page.
-* Step 2 is what the server does with the `Sec-WebSocket-Key` it received: it joins that value to a fixed GUID written into the specification, hashes the result with SHA-1, and base64-encodes the hash.
-* Step 3 is the reply, status `101` rather than `200`, carrying that computed value back as `Sec-WebSocket-Accept`. The dashed band underneath is the outcome — the same connection, now carrying frames.
+In the diagram, follow the browser’s key from the left panel to the calculation in the middle. The result must match the server’s `Sec-WebSocket-Accept` value on the right.
 
 ![websocket-handshake.svg](images/websocket-handshake.svg)
 
-### What each field is for
+The browser sends a `GET` request with `Connection: Upgrade` and `Upgrade: websocket`. The field `Sec-WebSocket-Version: 13` names the WebSocket version defined in RFC 6455. The server accepts with `101 Switching Protocols` and the required headers. Once the browser validates the response, the same Transmission Control Protocol (TCP) connection carries WebSocket messages. A `200 OK` page in response to this request fails the upgrade.
 
-`Upgrade: websocket` and `Connection: Upgrade` are the HTTP upgrade mechanism itself, and they are why an HTTP server can recognise the request at all.
+The browser generates a fresh 16-byte random value and sends its Base64 text in `Sec-WebSocket-Key`. The server appends a fixed public string to **that text**, computes the SHA-1 hash and Base64-encodes the result. This ties the reply to the request. Anyone who knows the key can compute the reply, so the exchange establishes no user identity.
 
-`Sec-WebSocket-Key` is a fresh random value from the client, and `Sec-WebSocket-Accept` is the server's proof that it understood. The key is **not** a secret and the exchange is **not** authentication: the GUID is a published constant, so anyone can compute the answer. What it rules out is a server that does not speak WebSocket being talked into behaving as though it does. An attacker can make a browser send a crafted `POST` or a form submission to any server; they cannot make an arbitrary server produce a correct `Sec-WebSocket-Accept`. So the browser refuses to send a single frame unless the value matches.
+### What changes with HTTP/2 and HTTP/3?
 
-`Sec-WebSocket-Version: 13` names the protocol version. A server that does not support it answers with an error and lists what it does support.
+These versions can carry multiple independent streams on one connection. When the server advertises support for **Extended CONNECT**, the client can open one stream with `:protocol = websocket`. A successful response such as `:status = 200` opens the tunnel. This handshake omits the HTTP/1.1 upgrade and the key/accept calculation. WebSocket uses just that stream, leaving the others available for HTTP requests.
 
-`Origin` is the page that opened the connection, and it carries more weight than it looks. **The browser does not block a cross-origin WebSocket on your behalf.** A page on `evil.example` may open a connection to your server. Whether your cookies travel with it depends on `SameSite`: a cookie with no `SameSite` attribute is treated as `SameSite=Lax` and is withheld from that cross-site handshake, but a `SameSite=None; Secure` cookie is sent — and then the attacker's page is holding an authenticated socket. What the specification does say is that the server is *informed* of the origin and may reject it with an HTTP error — `403` is its suggestion. That check is yours to write, and forgetting it is the WebSocket version of [cross-site request forgery](../Cross-Site%20Request%20Forgery/Readme.md).
+### What the server needs to check
 
-`Sec-WebSocket-Protocol` offers a list of subprotocol names; the server picks one and echoes it, or omits the field. `Sec-WebSocket-Extensions` offers extensions — in practice `permessage-deflate`, which compresses each message with DEFLATE and marks a compressed message by setting `RSV1`, one of the reserved bits in the frame header that the next section takes apart.
+- **Which origin started the handshake?** A web page’s [origin](../Same-origin%20policy/Readme.md) consists of its scheme, host and port. The browser sends it in a header such as `Origin: https://example.com`. A page on another origin can try to open a socket, and the browser may attach the visitor’s cookies. This is similar to [cross-site request forgery](../Cross-Site%20Request%20Forgery/Readme.md). For a browser-only service, allow only trusted origins and reject the rest, for example with `403 Forbidden`. A non-browser client can supply its own origin.
+- **Who is the user?** Validate the session or other credentials. Check that the user may join the requested room and perform each action. Recheck access when a session expires.
+- **What do the messages mean?** A **subprotocol** is an agreement about the format and meaning of messages. If browser code offers names in `Sec-WebSocket-Protocol`, the server must select one of them for the browser to open the connection. In the diagram both sides agree on `chat`.
 
-### When the handshake fails
+## 3. Messages and frames
 
-Any status other than `101` means there is no WebSocket. This is a useful property rather than an inconvenience: the reply is still an ordinary HTTP response, so a server can answer `401`, `403`, or `404` and a browser will see it as such. The connection simply never becomes a WebSocket, and HTTP semantics continue to apply.
+A **message** is one piece of application data, such as the text `Hello` or a binary audio clip. A **frame** is a unit the protocol sends on the wire. One message can span several data frames.
 
-## How it works: frames
-
-Once the handshake is done, HTTP is finished and a different, much smaller format takes over. There are no header names and no status lines: a frame header is two bytes plus whatever the length and masking need.
-
-The strip at the top of the diagram is one frame, read left to right; the block widths are drawn for legibility and are not to scale. The three panels below it expand the three fields that decide how a frame is read.
+Read the header strip from left to right. The **opcode** identifies the frame type, **FIN** marks the final fragment, and **MASK** tells the receiver whether to apply a masking key. The **payload** is the data the frame carries. The middle panel shows three fragments that make up one message.
 
 ![websocket-frames.svg](images/websocket-frames.svg)
 
-### Text, binary, and the ones you never see
+### What the receiver sees
 
-The **opcode** panel lists all six values in use. Three carry application data — `0x1` for text, `0x2` for binary, `0x0` for a continuation of a message already begun. Three are control frames — `0x8` close, `0x9` ping, `0xA` pong — and your application code normally never sees them, because the runtime handles them for you.
+Suppose the server sends `Hello` in three pieces. Between the second and third, it sends a **Ping** to check whether the browser still responds. Each row is one incoming frame. The prefix `0x` marks a hexadecimal number.
 
-A text frame must be valid UTF-8, and a receiver that finds it is not must fail the connection. This is why a JSON message and a Protocol Buffers message are not interchangeable at this level: the first is text, the second is binary, and the opcode says which.
-
-The **FIN** panel shows fragmentation. A large message may be split across frames: every frame but the last carries `FIN 0`, only the first names the type, and the rest say "continuation". The receiver reassembles them and hands your code one message. Control frames are allowed to be slipped in between two fragments, which is exactly why a ping can be answered while a large upload is still in flight.
-
-The **MASK** panel shows a rule with no symmetry: every frame from a client to a server is masked with a fresh random 32-bit key, and every frame from a server to a client is not. Masking XORs the payload with that key, and since the key travels in the same frame it hides nothing — it is not encryption and it is not integrity protection. Its job is to stop a hostile page from choosing the exact bytes that appear on the wire. Before masking existed, a page could open an upgraded connection and then send bytes shaped like a `GET` request; some proxies in the wild read them as a real request and cached the response, poisoning the cache for everyone behind them. A fresh unpredictable key per frame makes that impossible to aim.
-
-### Closing on purpose
-
-A close is a handshake too. One side sends a Close frame, optionally with a two-byte status code and a short reason; the other side replies with a Close frame of its own and the TCP connection is then torn down. Doing it this way means both ends agree on where the message stream ended, which a bare TCP close does not guarantee when intermediaries are involved.
-
-The status codes worth recognising:
-
-| Code | Meaning | Who you see it from |
+| Frame from the server | FIN | Browser action |
 | --- | --- | --- |
-| `1000` | Normal closure; the connection did its job. | Either side. |
-| `1001` | Going away — a server shutting down, or a browser leaving the page. | Either side. |
-| `1006` | **No Close frame was exchanged at all.** | Never on the wire: a local marker your code sees when the connection died. |
-| `1011` | The server hit an unexpected condition. | Server. |
+| Text (`0x1`) carrying `He` | 0 | Start a text message. |
+| Continuation (`0x0`) carrying `ll` | 0 | Append the bytes. The partial text is now `Hell`. |
+| Ping (`0x9`) | 1 | Reply with a Pong (`0xA`). Leave the unfinished text alone. |
+| Continuation (`0x0`) carrying `o` | 1 | Deliver **one** `message` event containing `Hello`. |
 
-`1006` is the one to remember, because it is the one you will actually meet. It cannot be sent — it is what a runtime reports when the connection vanished without a closing handshake, which is what a dropped network, a killed process, or an intermediary's timeout looks like from the inside. A close code of `1000` means somebody decided; `1006` means nobody did.
+The first data frame declares text or binary (`0x2`). Later fragments use the continuation opcode. A text **message** must be valid UTF-8, a Unicode text encoding. A single character can span two frames. A binary message can carry arbitrary bytes.
 
-## What the browser gives you
+### Reading the header
 
-The browser API is deliberately small, and its shape explains several of the patterns further down.
+The server could also send the entire word in one uncompressed frame. In hexadecimal, that frame is `81 05 48 65 6c 6c 6f`.
+
+- `81` combines `FIN = 1` with the text opcode `0x1`. This frame starts and ends the message.
+- `05` means the data is unmasked and the payload is five bytes long.
+- `48 65 6c 6c 6f` encodes `Hello`.
+
+The seven-bit length field gives the payload size directly up to 125 bytes. Values `126` and `127` put the length in the next two or eight bytes, respectively. The two sides can also negotiate extensions through `Sec-WebSocket-Extensions` during the handshake. For example, `permessage-deflate` uses the reserved bit `RSV1` on the first frame to mark a compressed message.
+
+### Why the client masks frames
+
+Every client frame carries a fresh, unpredictable four-byte key, even over TLS. The client combines the payload with the repeating key using [exclusive OR (XOR)](../Bitwise%20operations/Readme.md). The server reverses that operation with the key in the frame. Frames from the server are unmasked.
+
+Masking keeps a web page from choosing the exact bytes a confused proxy might interpret as an HTTP request. **The key travels with the data.** TLS provides confidentiality and integrity.
+
+### Closing the connection
+
+Ping, Pong and Close (`0x8`) are **control frames**. They cannot be fragmented and carry at most 125 bytes of payload each. To close normally, one side sends Close, optionally with a status code and reason. The other sends Close back if it has not already done so. The underlying connection or stream can then end.
+
+| Code | What it tells you |
+| --- | --- |
+| `1000` | The sender considers the work complete. |
+| `1001` | The sender is going away, for example during a server shutdown. |
+| `1006` | This endpoint received no Close frame. It reports the code locally. Neither side may transmit it. |
+| `1011` | The server encountered an unexpected condition that prevented it from fulfilling the request. |
+
+If the server sent Close just as the network failed, the browser could still report `1006`. The code alone cannot tell you what the server did.
+
+## 4. A browser client
+
+This browser client uses the WebSocket application programming interface (API) to subscribe once and close after three quotes. The address is a placeholder for a service that accepts `quotes.v1` and sends prices as JavaScript Object Notation (JSON) text such as `{"AAPL":189.42}`.
 
 ```javascript
-const ws = new WebSocket("wss://chat.example.com/chat", ["chat.v2"]);
+const quotes = new WebSocket("wss://prices.example.com/feed", "quotes.v1");
+let received = 0;
 
-ws.addEventListener("open",    () => ws.send(JSON.stringify({ op: "subscribe", topic: "AAPL" })));
-ws.addEventListener("message", (event) => render(JSON.parse(event.data)));
-ws.addEventListener("close",   (event) => scheduleReconnect(event.code));   // 1000 = deliberate
-ws.addEventListener("error",   () => {/* no detail is exposed here, by design */});
+quotes.addEventListener("open", () => {
+  quotes.send(JSON.stringify({ op: "subscribe", topic: "AAPL" }));
+});
 
-ws.readyState;      // 0 CONNECTING, 1 OPEN, 2 CLOSING, 3 CLOSED
-ws.bufferedAmount;  // bytes handed to send() that have not reached the network yet
-ws.close(1000, "done");
+quotes.addEventListener("message", (event) => {
+  const quote = JSON.parse(event.data);
+  console.log("AAPL", quote.AAPL);
+  received += 1;
+  if (received === 3) quotes.close(1000, "Sample complete");
+});
+
+quotes.addEventListener("error", () => console.warn("WebSocket error"));
+quotes.addEventListener("close", (event) => {
+  console.log("Closed", event.code, event.wasClean);
+});
 ```
 
-Four details in that snippet matter more than they look.
+The constructor returns while the handshake is still in progress. It accepts the address and optional subprotocols. Browser scripts cannot use it to set arbitrary request headers such as `Authorization`. The `open` handler is the first safe place to send the subscription.
 
-* **The constructor takes a URL and a list of subprotocol names, and nothing else.** There is no way to set a request header, so there is no `Authorization` header on a WebSocket handshake from a browser. Credentials travel as cookies, as a value smuggled into the subprotocol list, as a query parameter, or — most commonly — as the first message after the connection opens. A query parameter is the weakest of these, because URLs end up in logs.
-* **`send()` before the connection is open throws.** Calling it while `readyState` is `CONNECTING` raises an `InvalidStateError`; that is why the example sends its first message from the `open` handler.
-* **`bufferedAmount` is your only backpressure signal.** `send()` never blocks and never fails when the peer is slow; it queues. A producer that ignores `bufferedAmount` and keeps sending to a client on a bad connection grows that queue until the tab runs out of memory.
-* **`error` tells you nothing on purpose.** No status code, no reason. The detail that exists arrives in the subsequent `close` event, and even there a cross-origin failure is deliberately indistinguishable from a network failure so that a page cannot use a WebSocket to probe a private network.
+| `readyState` | What happens if you call `send()` |
+| --- | --- |
+| `CONNECTING` (0) | It throws `InvalidStateError`. Wait for `open`. |
+| `OPEN` (1) | The browser queues the data for transmission. If it cannot buffer the data, it closes the connection. |
+| `CLOSING` (2) or `CLOSED` (3) | The browser silently discards the data. |
 
-Server libraries expose more — they can read headers, send pings explicitly, and see the raw frames — but the browser's constraints are the ones that shape protocol design, because the browser is usually the client you must support.
+**What does a successful send tell you?** The browser’s `bufferedAmount` counts outgoing application bytes still queued for the network. Even zero cannot tell you whether the server processed a message. If the count keeps rising, slow down the sender. In a shared editor, for example, keep only the latest unsent mouse position.
 
-## How it works over the internet
+Incoming traffic is a separate problem. The browser API has no built-in **backpressure** to make a fast producer slow down when the page falls behind. A price service can batch updates or send only the latest price if the user needs just the current value.
 
-Everything above describes two endpoints. A real connection crosses several machines that were designed for short requests, and a connection meant to last for hours gives each of them an opportunity.
+In the `close` handler, `wasClean` tells you whether the connection closed cleanly. A failed handshake can produce `error` followed by `close` with code `1006`. The script gets no HTTP response body or status to diagnose the rejection. Check the server or proxy logs.
 
-Read the row below from left to right; the notes under each hop say what that hop must do for the connection to survive. Not every connection crosses every middle hop, but each one that does can end it.
+## 5. Proxies and idle timeouts
+
+A chat connection that never opens and one that drops after a minute of silence point to different problems. Follow the example path from the browser to the application server. The two boxes at the bottom show where to look first.
 
 ![websocket-over-internet.svg](images/websocket-over-internet.svg)
 
-### Why `wss://` is not only about privacy
+### The connection never opens
 
-`ws://` on port 80 is plaintext, so every intermediary along the way can read the handshake and decide what to do with it — and an intermediary that does not understand `Upgrade` may quietly drop the field, leaving the browser with a plain response and no explanation. `wss://` on port 443 is an opaque TLS tunnel, so the intermediaries have nothing to interfere with. The RFC recorded the consequence in 2011 and it still holds: connections on 443 succeed significantly more often than connections on 80. Encryption is the reason to use `wss://`; reliability is the reason people who do not care about the encryption still use it.
+A **forward proxy** acts for the client. The browser can ask it to open a tunnel with `CONNECT`. A **reverse proxy** sits in front of the server. If it ends TLS, it can read the request and open another connection to the application.
 
-### What an intermediary can do to you
+In HTTP/1.1, `Upgrade` and `Connection` apply to one hop. The reverse proxy must request the upgrade on its own upstream connection. For a dedicated `/chat` endpoint, this NGINX example assumes an upstream named `chat_backend`.
 
-**A forward proxy** — the kind a corporate network configures — does not proxy the WebSocket at all. It receives `CONNECT chat.example.com:443`, opens a tunnel, and relays bytes it cannot read. There is nothing in the tunnel for it to mangle.
-
-**A reverse proxy** is where connections are most often lost, and the failure is specific: the upgrade fields are hop-by-hop, so a proxy that does not deliberately copy `Upgrade` and `Connection` to the upstream server swallows them, the upstream never sees an upgrade offer, and no `101` comes back. NGINX needs this said explicitly:
-
-```text
-location /chat/ {
-    proxy_pass http://backend;
+```nginx
+location = /chat {
+    proxy_pass http://chat_backend;
+    proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection "upgrade";
 }
 ```
 
-Older NGINX also needed `proxy_http_version 1.1;` in that block; since 1.29.7 the two header lines are enough, which is why you will see both forms in the wild.
+### The connection opens, then goes quiet
 
-The same proxy has a second habit. By default NGINX closes the connection when the upstream server has sent nothing for **60 seconds** — a sensible default for requests, a disaster for a chat room that is quiet at night.
+By default, NGINX allows **60 seconds between reads from the upstream server**. A client sending data to a silent server may still hit that limit. An Amazon Web Services (AWS) Application Load Balancer also defaults to 60 seconds, but its idle timer counts time with **no data in either direction**.
 
-**A load balancer** adds the problem that outlives the connection: state. The socket belongs to one process on one instance, and everything that session knows lives in that process's memory. The balancer must keep this connection on that instance for its whole life, and when the instance restarts, every client it was holding disconnects at the same moment — and then tries to reconnect at the same moment. An AWS Application Load Balancer also idles a quiet connection out after **60 seconds** by default. This is the same pinning problem as [sticky sessions](../../distributed%20systems/Sticky%20Sessions/Readme.md), with one difference that makes it sharper: an HTTP session can be rebuilt on a new instance from a cookie, while an open socket cannot be moved at all.
+A server can send a WebSocket **Ping** periodically. An open peer answers with a **Pong**. For a 60-second read timeout, a Ping every 25 seconds is one possible starting point. Check which traffic each intermediary counts and allow time for a delayed reply. The server can also use a missed Pong deadline to detect a broken connection.
 
-The answer to both timeouts is the band headed *What keeps it open* in the diagram: a **ping** frame obliges the other side to answer with a **pong**, and one sent every twenty or thirty seconds resets the idle timer on every hop at once. It does double duty — a ping that goes unanswered is how a server notices a client that vanished without ever sending a Close frame.
+### The server restarts
 
-### On HTTP/2 and HTTP/3
+A load balancer sends an established WebSocket’s traffic to the same backend. Each open connection uses server resources even while idle. If that backend stops, many clients may need to reconnect at once.
 
-HTTP/2 has no `Upgrade` header field and no `101` status, because it multiplexes many streams over one connection and a connection-wide protocol switch has no meaning there. Bootstrapping was redefined: the server advertises `SETTINGS_ENABLE_CONNECT_PROTOCOL`, the client opens one stream with an **Extended CONNECT** request carrying `:protocol = websocket`, and the server answers `:status 200`. There is no `Sec-WebSocket-Key` and no `Sec-WebSocket-Accept` — the `:protocol` pseudo-header replaced them. HTTP/3 uses the same mechanism over a QUIC stream.
+A new connection may reach another backend. [Sticky sessions](../../distributed%20systems/Sticky%20Sessions/Readme.md) route related requests to the same server. They can matter for frameworks that use several HTTP requests to set up or maintain a session. A WebSocket that is already open needs no extra routing cookie for each message.
 
-Everything after that point is identical. The same frames, the same opcodes, the same masking rule, with the stream standing in for the TCP connection. Every pattern below applies unchanged.
+## 6. Five application patterns
 
-## Patterns
-
-These five are what WebSocket applications are actually built from, and they are ordered by how soon a deployment forces each one on you. The first is why you opened a socket at all. The second is what production breaks on first, because the idle timeouts of the previous section start expiring on day one. The third arrives the moment there is a second instance. The fourth arrives only if your client asks the server questions, and plenty of clients never do. The fifth is the one to check before you hand-build any of the other four. The first four each get a diagram; the fifth is a table, because its lesson is which names already exist rather than how something moves.
-
-They share one premise worth stating first. The protocol delivers messages over an open channel and does nothing else — no addressing, no correlation, no delivery guarantee, no session, no ordering across connections. Everything in this section is an application-level convention filling one of those gaps.
+WebSocket preserves message order in each direction on a live connection. Applications decide which events to send, who should receive them and what to do after a disconnect.
 
 ### 1. Server push
 
-The browser names what it cares about once. Every later message is the server's decision.
-
-Read the diagram downward. One `subscribe` message goes up. Three quote messages come back, and the bracket beside them marks the point: they were sent when the price moved, not when anybody asked.
+The price client sends one subscription. Each orange arrow is a separate quote triggered by a price change. With the sample client above, the third quote triggers a normal close.
 
 ![pattern-server-push.svg](images/pattern-server-push.svg)
 
-This is the pattern the protocol was designed for and the one most systems only ever need. Price tickers, dashboards, notification bells, live logs, build progress, and the cursors in a collaborative editor are all this shape.
+Here `subscribe`, `topic` and `AAPL` belong to the price service’s vocabulary. WebSocket carries the text. The service keeps track of which symbols each client follows.
 
-It is also the pattern with a real alternative, and it is the middle panel of the opening figure. If data only ever flows from server to client, **Server-Sent Events** does the same job over plain HTTP, reconnects by itself, and carries a `Last-Event-ID` for resumption — all the things pattern 2 below exists to rebuild by hand here. Choose a WebSocket when the client genuinely needs to send too, or when the message volume makes the per-message overhead matter.
+### 2. Heartbeat, reconnect and resume
 
-### 2. Heartbeat, reconnect, resume
-
-The protocol gives you an open pipe, not a session. Noticing that a peer has died, getting back, and working out what was missed are all the application's job.
-
-The diagram reads downward and has three acts. A ping is answered by a pong. A second ping is not — the network dropped — and the browser's `close` event fires with code `1006`, the abnormal close from earlier. **The lifelines break there on purpose**: everything below the band is a second, brand-new connection, with a full handshake of its own. The browser then sends the last sequence number it saw, and the server replays what came after it.
+A **heartbeat** checks whether the other side still responds. The break in the vertical lines separates two connections. The second handshake opens a new channel. The message carrying `4812` tells the application what the browser already processed.
 
 ![pattern-reconnect.svg](images/pattern-reconnect.svg)
 
-Three parts of that are easy to get wrong.
+- **Detect a failure.** Browser JavaScript cannot send or observe WebSocket Ping and Pong frames directly. A server can use them to test the connection. To test whether the application itself is responding, define a heartbeat message that its code must answer.
+- **Spread out retries.** After an unexpected loss, wait a random interval before reconnecting. The WebSocket specification suggests 0–5 seconds as an example. Increase the delay after repeated failures, up to a limit. This spreads out the load after a restart.
+- **Recover state.** As the client applies events, save a **cursor**, the sequence number of the last event it has fully processed. On reconnect, check credentials again and restore subscriptions. If the server kept the history, it can replay `4813` and `4814`. If the history expired, fetch a **snapshot**, a fresh copy of the current state.
 
-* **Back off.** RFC 6455 asks clients to delay the first reconnect by a random amount — nought to five seconds is its suggestion — and to lengthen the delay after each further failure. The reason is the restart problem from *How it works over the internet*: every client an instance was holding is dropped at the same moment, so they all come back at the same moment, and a fleet that retries immediately and in step turns one instance's failure into an outage.
-* **Resume, or snapshot.** The gap between the last message received and the first of the new connection is yours to close. A server that can replay sends the messages after a cursor; a server that cannot sends a fresh snapshot of the whole state, which is simpler and usually cheaper than keeping a replay log.
-* **Reauthenticate.** The new connection is a new handshake. A token that expired during the outage will not be noticed until you check it.
+The browser’s SSE client, `EventSource`, normally reconnects automatically and sends `Last-Event-ID` when it has a nonempty event identifier. Even there, replay depends on what the server retained. With the browser’s `WebSocket` API the application also has to initiate the reconnect.
 
-Every serious WebSocket API ships this pattern because every one of them has to. Discord's gateway makes the heartbeat mandatory — the client sends opcode `1` at the interval the server names in its Hello event — and hands out a `session_id` plus a running sequence number `s`; a client that drops reconnects with Resume, opcode `6`, carrying the last `s` it saw, and the gateway replays the missed events and marks the end of the replay with a `Resumed` event. That is the diagram above, step for step — but one layer up, and the gap is worth seeing. Discord's `1` and `6` are opcodes of Discord's own JSON envelope, not the protocol's: its heartbeat is an ordinary text message that happens to carry `"op": 1`, not the `0x9` ping frame in the diagram. A socket built to RFC 6455 has a heartbeat already, and Discord still defined its own on top — because a ping frame is answered by the peer's WebSocket library, which proves the transport is alive without proving the application behind it still is. Slack's Socket Mode does not even wait for a failure: it refreshes connections on a schedule and warns roughly ten seconds before dropping one, so a client that cannot reconnect cleanly is broken by design rather than by bad luck.
+### 3. Fan-out across servers
 
-### 3. Fan-out across instances
-
-A socket belongs to exactly one process. When a message has to reach clients spread over several instances, the instance that received it cannot deliver it, because it cannot write to a socket it does not hold.
-
-In the diagram, six browsers hold one socket each: A and B on instance 1, C and D on instance 2, E and F on instance 3. Underneath all three runs a broker that every instance subscribes to. Each instance has the same pair of arrows — one to publish, one to receive — though only the first pair is labelled.
+**Fan-out** means delivering one event to many recipients. A and E are in the same room, but their connections end on different servers. Follow the orange path from A through instance 1 to the broker and back up through instance 3 to E.
 
 ![pattern-fanout.svg](images/pattern-fanout.svg)
 
-A chat message from A therefore travels up to instance 1, out to the broker, back down to all three instances, and down the sockets each one holds. Redis Pub/Sub, Kafka, NATS, and a database's own `LISTEN`/`NOTIFY` all serve here; the requirement is only that one process can publish and every other can read. Adding an instance then changes nothing, which is the whole point.
+A **publish/subscribe broker** forwards a published event to the servers subscribed to that room. Each server then sends it to the right local connections. E and F can share a server without sharing a room.
 
-Two consequences follow. Because a subscription is per instance rather than per client, an instance must still decide which of its own sockets a given message belongs to — so it keeps a local map from topic to sockets. And because the broker is now in the delivery path, its failure is a delivery failure, even though every WebSocket is still perfectly open.
+Socket.IO’s Redis adapter uses this approach for broadcasts. Redis Pub/Sub delivers to active subscribers and has no replay. If instance 3 loses its broker connection, E can miss a message even while its WebSocket stays open. A chat service that needs history can store the messages separately.
 
-This is why every mature framework ships a ready-made version of it. Socket.IO's Redis adapter publishes each broadcast to a Redis channel that the other servers in the cluster receive. ASP.NET Core SignalR calls the same component a backplane and states the failure it prevents without hedging: add a server and it holds connections the other servers know nothing about, so a message meant for all clients reaches only the clients of the server that sent it. Both documents also record the pinning half of the problem — both require sticky sessions on a server farm, for the reason *How it works over the internet* gave. SignalR's exception is worth reading, though, because it is this article's subject: a client configured to use WebSockets *only*, with the negotiation step skipped, does not need them. The stickiness SignalR usually demands is owed to that negotiation and to its long-polling fallback, not to the socket. A plain WebSocket still has to stay on the instance that holds it — an open socket cannot be moved — but it never needs an affinity cookie to find its way back to one, because it never makes a second request.
+### 4. Request and reply
 
-### 4. Request and reply over one socket
-
-A WebSocket delivers messages, not pairs. Send two requests and two replies come back, but nothing in the protocol says which answers which. HTTP pairs them for you — in HTTP/1.1 by response order, in HTTP/2 by stream — and a WebSocket has neither mechanism, so replies may arrive in any order with nothing at the transport level to sort them out.
-
-In the diagram the browser sends request `7` and then request `8` without waiting. The server answers `8` first. The bracket marks that reversal, and the `id` in each message, not its position, is what pairs it with a request.
+The browser asks about order `991` and then asks for a price. The server finishes the price lookup first. Match the replies by their request identifiers (`id`), following `8` back to the second request and `7` to the first.
 
 ![pattern-request-response.svg](images/pattern-request-response.svg)
 
-It is also the one pattern here you can decline outright. Discord describes its gateway as a connection for receiving events and says most of what an app wants to *do* should go to an ordinary HTTP API instead — the gateway takes a short list of commands, presence and voice state among them, and nothing else; keeping requests on HTTP costs a second connection and buys back status codes, caching, and retry semantics you would otherwise rebuild inside messages. Reach for this pattern when the request genuinely belongs on the socket — because it is frequent, because it is part of an ordered stream, or because the reply is a subscription rather than a value.
+The requests arrived in the order `7, 8`. The server **sent** the replies in the order `8, 7`, so that is how the browser received them. Keep pending requests by identifier and set a deadline for each. JSON-RPC 2.0 uses the same matching rule for remote procedure calls. In that protocol a request without an `id` is a notification and gets no reply.
 
-When you do, the client keeps a table of the ids it is waiting on and resolves each one when its reply arrives. It also needs a timeout per entry, because a reply that never comes produces no event at all. This is not an exotic convention: **JSON-RPC 2.0** is built on exactly it — the response `id` must equal the request `id`, batch responses may come back in any order, and a request sent with no `id` is a one-way notification that gets no answer. The `graphql-transport-ws` subprotocol does the same, and says so plainly: its `id` exists to connect server responses with the client's requests, so several subscriptions can stay active at once with their messages interleaved on one connection.
+If a lookup is independent of the live updates, it can stay on HTTP. For example, a trading page could fetch an order by number over HTTP and use the WebSocket only for the changing prices.
 
-### 5. Put a real subprotocol on top
+### 5. Agree on a subprotocol
 
-The four patterns above are all conventions layered on a protocol that has none. You do not have to invent those conventions: several are standardised, registered with IANA, and named in `Sec-WebSocket-Protocol` during the handshake so that client and server agree before the first message.
+Before defining a message format, check whether an existing subprotocol fits. The name selected during the handshake tells both ends how to interpret the first message.
 
-| Subprotocol name | What it gives you |
+| Name offered by the client | What the agreement provides |
 | --- | --- |
-| `mqtt` | Topics, subscriptions, and quality-of-service levels. The MQTT specification requires that packets travel in **binary** frames and that a client offer `mqtt` and a server return it; it also warns that one WebSocket frame may hold several MQTT packets, or part of one. |
-| `v12.stomp` | A text, frame-based messaging protocol. `SUBSCRIBE` registers interest in a destination and must carry an `id`; `MESSAGE` frames deliver to that subscription; a `heart-beat` header on `CONNECT` negotiates the heartbeat half of pattern 2 for you. |
-| `wamp` | Pub/sub and routed remote procedure calls over one connection — patterns 1 and 4 together, as a specification. |
-| `xmpp`, `sip`, `amqp`, `coap`, `jmap` | WebSocket transports for existing protocols, so an existing server speaks to a browser without a gateway. |
+| `mqtt` | MQTT clients subscribe to topics. Control packets travel in binary WebSocket frames. A frame can hold several packets or part of one. |
+| `v12.stomp` | The Simple Text Oriented Messaging Protocol (STOMP) gives each subscription an identifier and lets both ends negotiate heartbeats. |
+| `graphql-transport-ws` | GraphQL operations have identifiers so results from several active subscriptions can be interleaved. |
+| `wamp.2.json` | The Web Application Messaging Protocol (WAMP) supports publish/subscribe and routed procedure calls with JSON messages. |
 
-The registry holds several dozen more. The reason to reach for one is not conformance for its own sake: it is that pattern 2's reconnect-and-resume and pattern 4's correlation are easy to design badly, and a tested client library that already implements them is worth more than a bespoke message envelope.
+For a private protocol, a name like `quotes.v1` lets a client and server agree on a particular version. Define how to handle retries and missed events as part of that agreement.
 
-If you do invent your own, version it — put the version in the subprotocol name, as `v12.stomp` does. The handshake is the only moment when both sides can still disagree cheaply.
+## 7. What if the reply gets lost?
 
-## Where it is actually used
+Suppose the browser sends `{"op":"post","postId":"m42","text":"Are you there?"}`. The send queue drains, the connection drops and no reply arrives. Two different outcomes look identical to the sender.
 
-The five patterns above are what you build *on* a WebSocket. This section asks the question that comes before them: whether a WebSocket is the right transport for your client at all. The unit here is no longer a mechanism but a client, which is why the same products come round again — above, they were evidence that a pattern is unavoidable; here, they are the answer.
-
-A chat room has been the running example since the first paragraph, so it is worth being exact about what real chat systems do. The honest answer is not one answer: the same product frequently speaks WebSocket in one client and something else entirely in another, and the line between them is almost always the browser.
-
-### In a browser, the answer is yes
-
-| Product | What its browser client connects to |
+| What happened on the server | What a blind retry could do |
 | --- | --- |
-| **Discord** | `wss://gateway.discord.gg/?v=10&encoding=json`. The Gateway is a WebSocket by definition, carrying JSON or binary ETF; its heartbeat and Resume flow are pattern 2. |
-| **Signal** | Signal-Server maps two WebSocket paths: `/v1/websocket/` carries the message stream, `/v1/websocket/provisioning/` links a new device. |
-| **WhatsApp Web** | `wss://web.whatsapp.com/ws/chat`, an ordinary `wss://` endpoint that completes the RFC 6455 handshake. WhatsApp documents no part of this; the endpoint comes from a reverse-engineered client, and it is the one row here not taken from the vendor. |
-| **Telegram on the web** | MTProto over WebSocket. Telegram's transport page recommends it for browser clients over HTTP for its "full-duplex stream logic", requires transport obfuscation, and requires `Sec-WebSocket-Protocol: binary` in the handshake. |
+| The post never arrived. | Create the missing message. |
+| The server saved the post, but its reply was lost. | Create a duplicate message. |
 
-That last row is worth a second look, because it is the handshake section and the subprotocol pattern meeting in production. `binary` is **not** in the IANA subprotocol registry, which is exactly what `Sec-WebSocket-Protocol` is for: the field is a private agreement between one client and one server that happens to have a public registry attached, not a lookup into that registry.
+Give each new post a unique identifier and reuse it for retries of **that same post**. The server can save the message and its identifier together in one transaction, enforcing uniqueness for that sender. After saving, it returns an **acknowledgement**, for example `{"saved":"m42","seq":4813}`. If the same sender retries the same post, the server returns the original result.
 
-Slack is the instructive absence. It documents a WebSocket API in more detail than anyone else here — **Socket Mode**, which opens up to ten connections at once and has the app acknowledge each event by echoing its `envelope_id`, pattern 4 with the roles reversed — and none of it belongs in the table above, because that socket is held by a *third-party app* receiving events, not by anybody's browser tab. Slack's own reason for offering it is a developer who cannot expose a public HTTP endpoint to receive webhooks on. A vendor's best-documented WebSocket is not automatically its browser client's, which is why the question this section asks is what a given client connects to rather than which products "use WebSockets".
+This makes the operation **idempotent**. Repeating it has the same effect as doing it once. The two identifiers answer different questions.
 
-### On a phone, the answer is usually no
+- `m42` lets the server answer “Have I already saved this post from this sender?”
+- `4813` tells a reader where the post belongs in the room’s history. A reader who has processed through `4812` needs this event next.
 
-Read the diagram as two rows over the same product. The top row is the browser tab: one `wss://` handshake, then frames in both directions for as long as the tab is open. The bottom row is the phone: the app's own socket while it is in the foreground, and — below the dashed line, where the app has gone to the background and the socket is gone — a message routed instead through the platform's push service, Apple's Push Notification service (APNs) or Firebase Cloud Messaging (FCM). Both lifelines cross that line: the phone and the server survive, the socket between them does not.
+A saved post can still be unread. If the interface shows “seen”, the application needs separate evidence from the recipient.
+
+## 8. WebSocket in real clients
+
+The same service can use different connections for different jobs. Identify **which client** opens the socket and **what it carries**.
+
+| Client or interface | What the WebSocket carries |
+| --- | --- |
+| Telegram browser clients | Telegram recommends WebSocket for its MTProto transport in browsers. Its handshake uses `Sec-WebSocket-Protocol: binary`. Here `binary` is the agreed name of a subprotocol. |
+| Discord Gateway apps | The Gateway sends events. An app sends heartbeats at the interval in `Hello`. A valid session and the last event sequence let the app request a replay with `Resume`. |
+| Slack apps using Socket Mode | Slack sends events to an integration over a WebSocket. The app acknowledges each event by returning its `envelope_id` and handles periodic reconnects. |
+| Signal Server | Separate WebSocket paths handle authenticated connections and device provisioning. |
+| Third-party WhatsApp clients | The whatsmeow and Baileys libraries both use `wss://web.whatsapp.com/ws/chat`. Their configuration alone tells us nothing about the official phone app’s transport. |
+
+Discord’s heartbeat illustrates the difference between layers. In its JSON format, `"op": 1` is an application command carried inside a message. A WebSocket Ping has opcode `0x9` in the frame header. The browser can answer a Ping without running your message handler.
+
+### A phone can use both WebSocket and push
+
+An active phone app can open a WebSocket, just like a browser tab. Compare the live connection above the dashed line with the separate route a notification can take below it.
 
 ![where-websockets-run.svg](images/where-websockets-run.svg)
 
-Three things push a native mobile app away from a WebSocket, in the order they bite.
+Apple provides `URLSessionWebSocketTask` for native apps. But iOS can suspend background work, and Android’s Doze mode can restrict network access. A chat service can ask the Apple Push Notification service (APNs) or Firebase Cloud Messaging (FCM) to notify the device. When the app becomes active, it can reconnect and fetch events after its saved cursor, even if a notification was delayed or lost.
 
-#### **The upgrade is a browser's problem, not an app's**
-
-Everything in *How it works: the handshake* exists for two reasons — a browser cannot open a raw socket, and an intermediary will not forward what it does not recognise. A native app has neither constraint. It opens a TCP connection and writes whatever framing it likes, with no `GET`, no `101`, and no obligation to mask every frame it sends.
-
-Native clients generally take that freedom. WhatsApp's own encryption white paper describes the channel between a client and a WhatsApp chat server as Noise Pipes — Curve25519, AES-GCM and SHA256 from the Noise Protocol Framework, "for long running interactive connections" — and never mentions WebSocket anywhere. Telegram documents five MTProto transports and singles out WebSocket as the one to implement *for browser clients*; a client that is not a browser picks from the others, TCP among them.
-
-#### **The operating system takes the socket away**
-
-This is the reason that survives every other argument. A phone does not let a backgrounded app keep a connection open.
-
-Android's Doze suspends network access once a device has been idle for a while, and App Standby defers background network activity for an app the user has not touched — an app in that state may get network access about once a day. Google's guidance follows directly: an app that needs messaging with a backend service should use FCM rather than maintain its own persistent network connection, and a high-priority FCM message is what wakes the app and temporarily restores its network access. Apple's energy guide describes the same shape from the other side: the system suspends an app that is not performing important work, and a backgrounded app gets only a few seconds to finish what it was doing.
-
-A message arriving while the app is not in front therefore cannot be a frame on a socket the process no longer holds. It is a platform push notification, delivered by APNs or FCM, and the app's own connection — if it opens one at all — comes back when the user does.
-
-#### **A held socket costs radio, battery, and server memory**
-
-Pattern 2's ping every twenty or thirty seconds is the right answer to a reverse proxy's idle timeout and an expensive habit on a battery, where each ping wakes the radio. The server side of the same bill is in *Limits worth knowing*: an idle socket still costs its buffers and its session state. A push service is the trade that removes both — one connection held by the operating system and shared by every app on the device, rather than one per app.
-
-### What the slogan should say
-
-So the accurate version of "chat uses WebSockets" is narrower and more useful than the slogan. **A chat client running in a browser tab uses a WebSocket. A chat client that is a native mobile app usually runs its own protocol over its own socket, and hands everything that happens while it is closed to the platform's push service.** The WebSocket's job in those products is to be the browser's way in — which is precisely the job RFC 6455 was written to do.
-
-## Limits worth knowing
-
-* **There is no delivery guarantee.** `send()` returning does not mean the peer received anything. It does not even mean the bytes left the machine; `bufferedAmount` tells you that much and no more. If a message matters, acknowledge it at the application level.
-* **Ordering holds within a connection and nowhere else.** Frames arrive in the order they were sent, because TCP says so. Across a reconnect, ordering is whatever your resume logic makes it.
-* **Open connections are the capacity limit.** A server's cost is no longer requests per second but sockets held, each with its buffers and its session state, whether or not it is carrying traffic. Idle connections are not free.
-* **A restart drops every client at once.** There is no graceful handover of an open socket to a new process. A rolling deploy is a synchronised mass reconnection, which is why pattern 2's randomised backoff is not optional at scale.
-* **Not every problem needs one.** If the client never sends, Server-Sent Events is less machinery for the same result. If updates are rare and staleness is acceptable, polling is less machinery still. A WebSocket earns its complexity when traffic is genuinely two-way, or frequent enough that per-message HTTP overhead dominates. And if the client is a native mobile app rather than a browser, *Where it is actually used* gives a third reason to look elsewhere.
-* **Nothing about it is authenticated by default.** The handshake is an HTTP request, so it carries whatever HTTP authentication you attach to it — and nothing more. The `Sec-WebSocket-Key` exchange proves the peer speaks WebSocket, not who it is. Checking `Origin` and validating a token are both your server's work.
+**WebSocket carries live messages.** The application decides what counts as saved, how to recognise a retry and where to pick up after a gap.
 
 ## Check your understanding
 
-1. HTTP/1.1 already keeps a TCP connection open across several requests. What did WebSockets actually add?
+1. A dashboard streams prices and has a refresh button. Does the button alone justify WebSocket?
 
    <details>
    <summary>Answer</summary>
 
-   The server's right to send without being asked. Connection reuse was already there; what was missing was any way for the server to speak first, which is why the pre-WebSocket workarounds were all shapes of polling.
+   No. SSE can stream the prices while the button uses a separate HTTP request. WebSocket becomes useful when both sides frequently send on the live channel.
 
    </details>
 
-2. A server replies to the handshake with `200 OK` and a body that says `{"ok": true}`. What does the browser do?
+2. HTTP/1.1 already reuses connections. What does WebSocket add?
 
    <details>
    <summary>Answer</summary>
 
-   It does not open a WebSocket and never sends a frame. Only `101 Switching Protocols` opens one; any other status leaves the exchange as ordinary HTTP. The `close` event fires and `readyState` becomes `CLOSED`.
+   After the handshake either side can send messages independently. A new price or a change of subscription can travel over the same channel.
 
    </details>
 
-3. `Sec-WebSocket-Key` is random and `Sec-WebSocket-Accept` is derived from it. Does that authenticate anything?
+3. A server returns `200 OK`. Did the WebSocket open?
 
    <details>
    <summary>Answer</summary>
 
-   No. The GUID that goes into the hash is a published constant, so anyone can compute the answer. It proves only that the peer implements WebSocket, which stops an attacker tricking a non-WebSocket server into behaving like one. Identity is a separate problem.
+   Check the handshake. An HTTP/1.1 upgrade requires `101` and valid headers. A successful Extended CONNECT on an HTTP/2 or HTTP/3 stream can return `200`.
 
    </details>
 
-4. Why must a client mask its frames when a server must not?
+4. Why check both the origin and the session when `Sec-WebSocket-Accept` is correct?
 
    <details>
    <summary>Answer</summary>
 
-   Because the threat is one-directional. A hostile page can choose the bytes a client sends, and before masking existed, bytes shaped like a `GET` request could be read as one by a proxy and poison its cache. A fresh unpredictable key per frame removes the attacker's control over what appears on the wire. A server is not under a hostile page's control, so it has nothing to defend against.
+   The accept value is computed from public inputs. The server checks whether it trusts the page’s origin. The session identifies the user, whose permissions still need checking.
 
    </details>
 
-5. Your connection dies every sixty seconds in production, but never locally. Where do you look first?
+5. A Ping arrives between two fragments of a text character. What reaches browser JavaScript?
 
    <details>
    <summary>Answer</summary>
 
-   An idle timeout on an intermediary that is not there locally: NGINX closes after 60 s with no upstream data, and an AWS Application Load Balancer idles a quiet connection out after 60 s. The fix is a ping every twenty or thirty seconds, which resets the timer on every hop.
+   The browser handles the Ping and reassembles the data frames. If the complete text is valid UTF-8, the page gets one message event for that message.
 
    </details>
 
-6. Your `close` handler receives code `1006`. What happened, and what did not?
+6. Why does a client still mask frames over `wss://`?
 
    <details>
    <summary>Answer</summary>
 
-   The connection ended without either side sending a Close frame — a dropped network, a killed process, or an intermediary's timeout. `1006` is never transmitted; it is a local marker. What did not happen is a decision: a closing handshake would have produced `1000` or `1001`.
+   All client frames require masking to limit a page’s control over the bytes a proxy sees. The masking key is in the frame. TLS protects the traffic.
 
    </details>
 
-7. Your very first `send()` throws. Later, on a slow client, nothing throws at all but the tab's memory climbs. What are you looking at?
+7. The browser reports `1006`. Could the server have sent Close?
 
    <details>
    <summary>Answer</summary>
 
-   Two things the browser API leaves entirely to you. `send()` throws an `InvalidStateError` while `readyState` is still `CONNECTING`, which is why the first message belongs in the `open` handler rather than on the line after the constructor. And `send()` never throws and never blocks when the peer is slow — it queues, and `bufferedAmount` is the only signal that the queue is growing. Ignore it and it grows until the tab runs out of memory.
+   Yes. The frame may have been lost. The browser received no Close frame and reports `1006` locally.
 
    </details>
 
-8. A rolling deploy restarts every instance in a fleet in turn. What does that look like from the fleet's side, and what keeps it from becoming an outage?
+8. Why can `send()` throw just after construction, then appear to succeed while the outgoing queue grows?
 
    <details>
    <summary>Answer</summary>
 
-   Every client an instance held disconnects at the same instant, because an open socket cannot be handed over. They all try to reconnect together. Randomised backoff — RFC 6455 suggests a random initial delay of nought to five seconds, lengthening after each failure — is what spreads that burst out.
+   The first call can run during `CONNECTING`. Once open, the browser queues data. A rising `bufferedAmount` means the sender is outpacing transmission.
 
    </details>
 
-9. Client A is connected to instance 1 and client E to instance 3. A sends a chat message that E must see. Why is a pub/sub broker involved at all?
+9. A client sends every ten seconds, yet NGINX drops the connection after a quiet minute. What would you check?
 
    <details>
    <summary>Answer</summary>
 
-   Because a socket lives in exactly one process. Instance 1 physically cannot write to a socket that instance 3 holds. Publishing to something every instance subscribes to is what turns one instance's message into a delivery on all of them, and it is what lets you add an instance without changing anything else.
+   Check when NGINX last read from the upstream server. Client traffic alone may leave that timer running. Server Ping frames or a suitable read timeout can help.
 
    </details>
 
-10. A client sends two requests without waiting and gets two replies. Can it assume the first reply answers the first request?
+10. Thousands of clients lose their connections during a restart. What should they do before requesting missed events?
 
     <details>
     <summary>Answer</summary>
 
-    No. The protocol preserves the order frames were sent in, but says nothing about the order a server chooses to answer in, and the second request may well be the quicker one. Pairing must come from an `id` carried in the messages, as JSON-RPC and GraphQL over WebSocket both do.
+    Spread retries out with a random initial delay and increasing backoff. Open a new connection, confirm access and resume from the last event each client applied.
 
     </details>
 
-11. You are about to design a message envelope with an `id` field, a heartbeat, and a resume cursor. What is worth checking first?
+11. E’s WebSocket stayed open, but E missed a room message from A. How could this happen?
 
     <details>
     <summary>Answer</summary>
 
-    Whether a registered subprotocol already does it. `v12.stomp` negotiates heartbeats through a `heart-beat` header on `CONNECT` and gives every subscription a mandatory `id`; `mqtt` brings topics and quality-of-service levels; `wamp` brings pub/sub and routed calls. Naming one in `Sec-WebSocket-Protocol` means both sides agree during the handshake, before the first message — and a tested client library has already got pattern 4's correlation and pattern 2's reconnect right. If you do invent your own, put a version in the name, as `v12.stomp` does.
+    The two clients may be on different servers. If E’s server was disconnected from Redis Pub/Sub, it missed the broadcast. Recovery requires another source of history.
 
     </details>
 
-12. You need live updates for a read-only dashboard. Why might a WebSocket be the wrong choice?
+12. Request `8` gets a reply before request `7`. Did WebSocket reorder the replies?
 
     <details>
     <summary>Answer</summary>
 
-    Because nothing flows upward. Server-Sent Events runs over plain HTTP, reconnects by itself, and carries a `Last-Event-ID` for resumption — the automatic version of pattern 2. Choosing a WebSocket there means building reconnection, resumption, and heartbeats by hand for a channel whose second direction is never used.
+    The server may have sent reply `8` first. Match the identifiers to the pending requests. Ordering applies separately to each direction.
 
     </details>
 
-13. WhatsApp Web reaches the server over an ordinary `wss://` WebSocket, but WhatsApp's own white paper describes the phone app's link to the chat server as Noise Pipes over a long-running connection and never mentions WebSocket. Why the difference?
+13. A browser offers only `quotes.v1`. Can the server omit the subprotocol and send JSON anyway?
 
     <details>
     <summary>Answer</summary>
 
-    Because the handshake exists to get a two-way stream out of a browser. A browser cannot open a raw socket and an intermediary will not forward what it does not recognise, so a browser client has to upgrade an HTTP request. A native app has neither constraint, so it opens its own socket and picks its own framing rather than paying for a `101` and a masking rule it does not need. The operating system settles it either way: Android's Doze suspends network access on an idle device — Google's own guidance is to use FCM rather than maintain a persistent connection — and iOS suspends a backgrounded app, so anything arriving while the app is closed is a platform push notification, not a frame.
+    The browser will fail the handshake. If the client offers subprotocols, the server must select one of the offered names.
+
+    </details>
+
+14. A chat post may have been saved before the connection failed. Why retry with `m42` instead of a new identifier?
+
+    <details>
+    <summary>Answer</summary>
+
+    The server can recognise the same sender’s retry and return the saved result. A new identifier would look like a new post.
+
+    </details>
+
+15. Why fetch chat history when a phone already receives push notifications?
+
+    <details>
+    <summary>Answer</summary>
+
+    The operating system can suspend the app, and notifications can be delayed or missed. A saved cursor lets the app recover the messages it still needs.
 
     </details>
 
 # Sources
 
-- [RFC 6455 — The WebSocket Protocol](https://datatracker.ietf.org/doc/html/rfc6455)
-- [RFC 6455, full text](https://www.rfc-editor.org/rfc/rfc6455.txt) — the handshake and the `Sec-WebSocket-Accept` computation with its GUID (§1.3, §4), the `ws`/`wss` schemes and their default ports 80 and 443 (§3), the independence from HTTP and the note that port 443 succeeds more often (§1.7–1.8), the base framing protocol with FIN, RSV, opcode, MASK and the 126/127 length escapes (§5.2), client-to-server masking (§5.3), control frames, ping, pong and the 125-byte limit (§5.5), the closing handshake and the defined status codes 1000, 1001, 1006 and 1011 (§5.5.1, §7.4.1), proxy usage with `CONNECT` (§4.1), randomised backoff after an abnormal closure (§7.2.3), `Origin` checking and the `403` response (§10.2), and the cache-poisoning experiment that masking exists to prevent (§10.3).
-- [RFC 8441 — Bootstrapping WebSockets with HTTP/2](https://www.rfc-editor.org/rfc/rfc8441.txt) — why `Upgrade` and `101` cannot work over HTTP/2, `SETTINGS_ENABLE_CONNECT_PROTOCOL`, the Extended CONNECT request with `:protocol = websocket`, the `:status 200` reply, and the explicit statement that `Sec-WebSocket-Key` and `Sec-WebSocket-Accept` are superseded (§§1, 3, 5, 5.1).
-- [RFC 9220 — Bootstrapping WebSockets with HTTP/3](https://www.rfc-editor.org/rfc/rfc9220.txt) — the same mechanism over an HTTP/3 stream, with identical pseudo-header semantics.
-- [RFC 7692 — Compression Extensions for WebSocket](https://www.rfc-editor.org/rfc/rfc7692.txt) — `permessage-deflate`, its negotiation through `Sec-WebSocket-Extensions`, and its use of the `RSV1` bit to mark a compressed message (§§4, 5, 6).
-- [WHATWG WebSockets Standard](https://websockets.spec.whatwg.org/) — the `WebSocket(url, protocols)` constructor and its scheme rules, the `CONNECTING`/`OPEN`/`CLOSING`/`CLOSED` values 0–3, `send()` throwing `InvalidStateError` while connecting, what `bufferedAmount` counts, the `close(code, reason)` restrictions, and the requirement that a user agent must not let a script tell an unresolvable host, an unroutable server and an abruptly closed connection apart, because "allowing a script to distinguish these cases would allow a script to probe the user's local network in preparation for an attack".
-- [MDN — The WebSocket interface](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket) — the `open`, `message`, `close` and `error` events.
-- [MDN — The WebSocket() constructor](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/WebSocket) — the accepted URL schemes, and that the `protocols` values are those of the `Sec-WebSocket-Protocol` field, taken from the IANA registry or agreed privately between client and server.
-- [MDN — Using HTTP cookies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies) — the `SameSite` attribute's `Strict`, `Lax` and `None` values, and that "if no SameSite attribute is set, the cookie is treated as Lax by default", which is why a cross-site WebSocket handshake carries a `SameSite=None; Secure` cookie but not a default one.
-- [NGINX — WebSocket proxying](https://nginx.org/en/docs/http/websocket.html) — the required `Upgrade` and `Connection` header rewriting, the 60-second default before a connection with no upstream data is closed, and the suggestion to send periodic ping frames instead of raising the timeout.
-- [AWS — Application Load Balancers](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/application-load-balancers.html) — the `idle_timeout.timeout_seconds` attribute and its 60-second default.
-- [IANA — WebSocket Protocol Registries](https://www.iana.org/assignments/websocket/websocket.xhtml) — the registered opcodes, the close-code ranges, and the subprotocol names including `mqtt`, `v12.stomp`, `wamp`, `xmpp`, `sip`, `amqp`, `coap` and `jmap`. The registry has `bbf-usp-protocol`, `bfcp`, `bidib` and `binary.ircv3.net`, but no entry named `binary`, which is the name Telegram requires.
-- [MQTT Version 5.0 (OASIS standard)](https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html) — §6: control packets must travel in binary frames, a client must offer `mqtt` and a server must return it, and packets are not aligned to WebSocket frame boundaries.
-- [STOMP 1.2 specification](https://stomp.github.io/stomp-specification-1.2.html) — a frame-based protocol over a reliable two-way stream, `SUBSCRIBE` with its mandatory `id`, `MESSAGE` delivery, and the `heart-beat` header negotiated on `CONNECT`.
-- [JSON-RPC 2.0 specification](https://www.jsonrpc.org/specification) — the response `id` must equal the request `id`, batch responses may be returned in any order and must be matched by `id`, and a request without an `id` is a notification.
-- [The `graphql-transport-ws` protocol](https://github.com/enisdenjo/graphql-ws/blob/master/PROTOCOL.md) — the subprotocol name, and the `id` that exists to connect server responses with the client's requests so that several operations can stay active with their messages interleaved.
-- [MDN — Using server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events) — that the connection is restarted by default when it closes, and that "this is a one-way connection, so you can't send events from a client to a server". This is the alternative weighed in pattern 1 and in the limits.
-- [WHATWG HTML Standard — server-sent events](https://html.spec.whatwg.org/multipage/server-sent-events.html) — clients reconnect on their own, and a reconnect carries the last event ID string in a `Last-Event-ID` request header, which is the resumption that pattern 2 has to build by hand.
-- [Telegram — MTProto transport protocols](https://core.telegram.org/mtproto/transports) — the five transports (TCP, WebSocket, WebSocket over HTTPS, HTTP, HTTPS), the recommendation of WebSocket over HTTP "when implementing browser clients, … thanks to its full-duplex stream logic similar to TCP's", the requirement that transport obfuscation be used with it, and the required `Sec-WebSocket-Protocol: binary` handshake header.
-- [WhatsApp Encryption Overview, technical white paper version 9, 25 February 2026](https://www.whatsapp.com/security/WhatsApp-Security-Whitepaper.pdf) — the Transport Security section: communication between clients and WhatsApp chat servers is "layered within a separate encrypted channel using Noise Pipes with Curve25519, AES-GCM, and SHA256 from the Noise Protocol Framework for long running interactive connections". WebSocket is not mentioned in the document.
-- [Discord — Gateway](https://docs.discord.com/developers/events/gateway) — the Gateway as a WebSocket connection for receiving events, the `wss://gateway.discord.gg/?v=10&encoding=json` form with its version and encoding parameters, JSON or binary ETF, the mandatory Heartbeat (opcode `1`) at the `heartbeat_interval` given in Hello, and the Resume flow: cache `session_id` and the last Dispatch sequence number `s`, send Resume (opcode `6`), and the Gateway replays the missed events in order, ending with `Resumed`. The page also states that most resource updates should use the HTTP API rather than the Gateway API, which is the basis for declining pattern 4.
-- [Discord — Gateway Events](https://docs.discord.com/developers/events/gateway-events) — the complete set of Gateway Send Events, the eight commands an app may send up the socket: Identify, Resume, Heartbeat, Request Guild Members, Request Soundboard Sounds, Request Channel Info, Update Voice State and Update Presence. Everything else an app does goes over HTTP. These are opcodes of Discord's own JSON envelope, not RFC 6455 frame opcodes.
-- [Slack — Using Socket Mode](https://docs.slack.dev/apis/events-api/using-socket-mode/) — the `hello` message on connect, that "connections refresh regularly" with a disconnect warning roughly ten seconds ahead and a `refresh_requested` message, up to ten simultaneous connections, and the requirement to acknowledge each event by returning its `envelope_id`. Also that Socket Mode exists so an app can use the Events API "*without* exposing a public HTTP Request URL", for developers behind a corporate firewall — which is why it is an app-facing WebSocket and not Slack's browser client, the point made after the table.
-- [Signal-Server — `WhisperServerService.java`](https://github.com/signalapp/Signal-Server/blob/main/service/src/main/java/org/whispersystems/textsecuregcm/WhisperServerService.java) — the two WebSocket servlet paths `/v1/websocket/` and `/v1/websocket/provisioning/`, mapped through `WebSocketResourceProviderFactory`.
-- [Android — Optimize for Doze and App Standby](https://developer.android.com/training/monitoring-device-state/doze-standby) — that Doze "suspends network access", that App Standby defers background network activity and may allow an idle app network access about once a day, that high-priority FCM messages wake an app and grant it temporary network access, and the recommendation to "use FCM if possible, rather than maintaining your own persistent network connection".
-- [Apple — Energy Efficiency Guide for iOS Apps: Work Less in the Background](https://developer.apple.com/library/archive/documentation/Performance/Conceptual/EnergyGuide-iOS/WorkLessInTheBackground.html) — that the system may suspend an app not performing important work, and that a backgrounded app gets only a few seconds before it must request more time.
-- [Microsoft — ASP.NET Core SignalR production hosting and scaling](https://learn.microsoft.com/en-us/aspnet/core/signalr/scale) — that a server farm requires sticky sessions "in all other scenarios (including when the Redis backplane is used)", and the three exceptions it lists, one of which is that all clients are configured to use WebSockets **only** with `SkipNegotiation` enabled; that a persistent connection consumes memory and a connection slot whether or not it is busy; and the scale-out statement that adding a server gives it connections the other servers do not know about, so a message meant for all clients reaches only the ones on the sending server; the Redis backplane forwards it to the rest.
-- [Socket.IO — Redis adapter](https://socket.io/docs/v4/redis-adapter/) — that every packet sent to multiple clients is delivered to matching clients on the current server and also published to a Redis channel received by the other Socket.IO servers of the cluster; and, in its FAQ, that sticky sessions are still required with the adapter in place, because reaching a server unaware of the session produces an HTTP 400.
-- [whatsmeow — `socket/constants.go`](https://github.com/tulir/whatsmeow/blob/main/socket/constants.go) — `URL = "wss://web.whatsapp.com/ws/chat"`, commented as the websocket URL for the multidevice protocol, with `Origin = "https://web.whatsapp.com"`. This is a third-party reverse-engineered client, not a WhatsApp publication, and it is the only non-vendor source in *Where it is actually used*; it is cited because WhatsApp documents no part of its web transport.
-- [Server-Sent Events — polling, SSE, and WebSocket comparison](../Protocols.%20SSE/images/sse-vs-polling.svg)
-- [System Design: stateful chat architecture](../../system%20design/12.%20Chat%20System/images/high-level-statefull-arch.svg)
-- [System Design: chat high-level design](../../system%20design/12.%20Chat%20System/images/high-level-design.svg)
-- [System Design: CDN comparison](../../system%20design/18.%20Google%20Maps/images/cdn-vs-no-cdn.svg)
-- [System Design: Google Drive high-level design](../../system%20design/15.%20Google%20Drive/images/high-level-design.svg)
-- [System Design: message synchronization](../../system%20design/12.%20Chat%20System/images/message-synchronization.svg)
+**WebSocket and HTTP**
+
+- [RFC 6455 — The WebSocket Protocol](https://www.rfc-editor.org/rfc/rfc6455.html)
+- [RFC 8441 — WebSocket over HTTP/2](https://www.rfc-editor.org/rfc/rfc8441.html) and [RFC 9220 — WebSocket over HTTP/3](https://www.rfc-editor.org/rfc/rfc9220.html)
+- [RFC 7692 — Compression extensions for WebSocket](https://www.rfc-editor.org/rfc/rfc7692.html)
+- [RFC 9112 — HTTP/1.1 connection persistence](https://www.rfc-editor.org/rfc/rfc9112.html#section-9.3) and [RFC 9110 — CONNECT tunnels](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.6)
+- [RFC 6202 — HTTP polling and streaming](https://www.rfc-editor.org/rfc/rfc6202.html) and [HTML Standard — Server-sent events](https://html.spec.whatwg.org/multipage/server-sent-events.html)
+
+**Browser behaviour and deployment**
+
+- [WebSockets Standard — Handshake, browser API and close events](https://websockets.spec.whatwg.org/)
+- [MDN — WebSocket and backpressure](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket) and [WebSocket.send()](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/send)
+- [RFC 6454 — The web origin concept](https://www.rfc-editor.org/rfc/rfc6454.html) and [OWASP — WebSocket security](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html)
+- [NGINX — WebSocket proxying](https://nginx.org/en/docs/http/websocket.html) and [upstream read timeout](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_read_timeout)
+- [AWS Application Load Balancer — Idle timeout](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-load-balancer-attributes.html) and [target selection](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html)
+- [Microsoft — Hosting and scaling SignalR](https://learn.microsoft.com/en-us/aspnet/core/signalr/scale)
+- [Python websockets — Keepalive](https://websockets.readthedocs.io/en/stable/topics/keepalive.html) and [handling slow clients](https://websockets.readthedocs.io/en/stable/topics/broadcast.html)
+
+**Application protocols and delivery**
+
+- [Socket.IO — Delivery guarantees](https://socket.io/docs/v4/delivery-guarantees/), [state recovery](https://socket.io/docs/v4/connection-state-recovery/) and [Redis adapter](https://socket.io/docs/v4/redis-adapter/)
+- [Redis — Pub/Sub delivery semantics](https://redis.io/docs/latest/develop/pubsub/)
+- [Amazon Builders’ Library — Making retries safe with idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/)
+- [IANA — WebSocket protocol registries](https://www.iana.org/assignments/websocket/websocket.xhtml) and [JSON-RPC 2.0](https://www.jsonrpc.org/specification)
+- [MQTT 5.0, section 6 — WebSocket transport](https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html) and [STOMP 1.2](https://stomp.github.io/stomp-specification-1.2.html)
+- [GraphQL over WebSocket](https://github.com/enisdenjo/graphql-ws/blob/master/PROTOCOL.md) and [WAMP — WebSocket transport and message formats](https://wamp-proto.org/wamp_latest_ietf.html)
+
+**Clients and platforms**
+
+- [Telegram — MTProto transports](https://core.telegram.org/mtproto/transports), [Discord — Gateway](https://docs.discord.com/developers/events/gateway) and [Slack — Socket Mode](https://docs.slack.dev/apis/events-api/using-socket-mode/)
+- [Signal Server — WebSocket endpoint mappings](https://github.com/signalapp/Signal-Server/blob/main/service/src/main/java/org/whispersystems/textsecuregcm/WhisperServerService.java)
+- [whatsmeow — WebSocket address](https://github.com/tulir/whatsmeow/blob/main/socket/constants.go) and [Baileys — Default connection settings](https://raw.githubusercontent.com/WhiskeySockets/Baileys/master/packages/baileys/src/Defaults/index.ts)
+- [Apple — WebSocket in URLSession](https://developer.apple.com/videos/play/wwdc2019/712/), [background execution](https://developer.apple.com/library/archive/documentation/Performance/Conceptual/EnergyGuide-iOS/WorkLessInTheBackground.html) and [remote notifications](https://developer.apple.com/library/archive/documentation/NetworkingInternet/Conceptual/RemoteNotificationsPG/CreatingtheNotificationPayload.html)
+- [Android — Doze, App Standby and Firebase Cloud Messaging](https://developer.android.com/training/monitoring-device-state/doze-standby)
+
+**Related diagrams**
+
+- [Polling and SSE](../Protocols.%20SSE/images/sse-vs-polling.svg), [chat connections](../../system%20design/12.%20Chat%20System/images/high-level-statefull-arch.svg) and [chat architecture](../../system%20design/12.%20Chat%20System/images/high-level-design.svg)
+- [Message synchronisation](../../system%20design/12.%20Chat%20System/images/message-synchronization.svg), [content delivery](../../system%20design/18.%20Google%20Maps/images/cdn-vs-no-cdn.svg) and [Google Drive architecture](../../system%20design/15.%20Google%20Drive/images/high-level-design.svg)
