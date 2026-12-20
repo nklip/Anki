@@ -34,6 +34,7 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
  * [NAS](./NAS/Readme.md) - network-attached storage: one box that shares files by name over NFS or SMB, its own file system, Amazon EFS, and why shared files still need coordinated writers
  * [NLP](./NLP/Readme.md) - how computers interpret a restaurant review and where large language models fit into NLP today
  * [Non-functional requirements and how to test them](./Non-functional%20requirements%20and%20how%20to%20test%20them/Readme.md) - functional versus quality requirements, measurable targets, testing methods, and production examples
+ * [OWASP](./OWASP/Readme.md) - the OWASP Top 10 for web applications (2025 edition, current in 2026), with online bookshop examples and a comparison of authentication and authorization
  * [p50 vs p95](./p50%20vs%20p95/Readme.md) - typical and slow-tail request latency, percentile cutoffs, and automatic measurement with k6 and Prometheus
  * [Preemptive multitasking](./Preemptive%20multitasking/Readme.md) - how a timer interrupt and time slices let the OS pause any thread, what a context switch saves, why cooperative multitasking froze 16-bit Windows, and how Java virtual threads and Go goroutines differ
  * [Primary Key vs Candidate Key](./Primary%20Key%20vs%20Candidate%20Key/Readme.md) - unique and minimal column sets, superkeys and alternate keys, and how PostgreSQL declares each key

@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc">
+  <title id="title">How two OWASP projects help a shop protect Maya’s order</title>
+  <desc id="desc">Maya placed the order. She and Leo are both signed in. If the shop checks only that a customer has signed in, both can see the order. The OWASP Top 10 calls this Broken Access Control. Following the Authorization Cheat Sheet, the shop checks ownership on every request. Maya keeps access and Leo is denied.</desc>
+
+  <!-- Shared typography and outcome symbols for the two customer columns. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #162e43; text-anchor: start; }
+      .source { font-size: 32px; font-weight: 700; fill: #235685; }
+      .heading { font-size: 64px; font-weight: 700; }
+      .intro { font-size: 40px; fill: #3d566a; }
+      .column { font-size: 38px; font-weight: 700; }
+      .name { font-size: 40px; font-weight: 700; text-anchor: middle; }
+      .role { font-size: 30px; text-anchor: middle; fill: #425b6f; }
+      .project { font-size: 31px; font-weight: 700; }
+      .topic { font-size: 42px; font-weight: 700; }
+      .rule { font-size: 36px; }
+      .result { font-size: 35px; font-weight: 700; text-anchor: middle; }
+      .allowed { fill: #096453; }
+      .risk { fill: #a43926; }
+      .protected { fill: #195584; }
+    </style>
+    <g id="visible">
+      <path d="M-45 0 Q0 -57 45 0 Q0 57 -45 0 Z" fill="#fff" stroke-width="6" stroke-linejoin="round"/>
+      <circle r="16" stroke="none"/>
+      <circle cx="5" cy="-5" r="5" fill="#fff" stroke="none"/>
+    </g>
+    <g id="locked" stroke="#195584" stroke-width="6">
+      <path d="M-20 -7 V-18 A20 20 0 0 1 20 -18 V-7" fill="none"/>
+      <rect x="-32" y="-8" width="64" height="48" rx="9" fill="#fff"/>
+      <circle cy="12" r="7" fill="#195584" stroke="none"/>
+      <path d="M0 16 V25" stroke-linecap="round"/>
+    </g>
+  </defs>
+
+  <!-- The parcel represents the same order throughout the comparison. -->
+  <rect width="1200" height="1000" fill="#fff"/>
+  <g id="order">
+    <text class="source" x="55" y="62">Open Worldwide Application Security Project (OWASP)</text>
+    <text class="heading" x="52" y="151">Who can see Maya’s order?</text>
+    <text class="intro" x="55" y="217">Both customers are signed in to the shop.</text>
+    <g id="parcel" transform="translate(1055 138)" stroke="#634225" stroke-width="4" stroke-linejoin="round">
+      <path d="M-85 -44 L0 -82 L85 -44 L0 -5 Z" fill="#ffe2ae"/>
+      <path d="M-85 -44 L0 -5 V88 L-85 47 Z" fill="#efbb76"/>
+      <path d="M85 -44 L0 -5 V88 L85 47 Z" fill="#dba260"/>
+      <path d="M-52 -59 L-30 -69 L56 -31 V6 L34 16 V-21 Z" fill="#fff3d9" stroke-width="3"/>
+      <path d="M-68 -11 L-23 10 V41 L-68 20 Z" fill="#fff" stroke-width="3"/>
+      <path d="M-59 2 L-32 15 M-59 11 L-42 19" fill="none" stroke-width="3" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- Fixed column centers let the reader compare one customer vertically. -->
+  <g id="columns">
+    <path d="M52 263 H1148" stroke="#c9d6e0" stroke-width="3"/>
+    <text x="80" y="354" class="column">What the shop checks</text>
+    <text x="758" y="330" class="name">Maya</text>
+    <text x="758" y="373" class="role">Buyer</text>
+    <text x="1015" y="330" class="name">Leo</text>
+    <text x="1015" y="373" class="role">Other customer</text>
+  </g>
+
+  <!-- The first row shows the risk when signing in is the only check. -->
+  <g id="broken-access-control">
+    <rect x="44" y="404" width="1112" height="263" rx="24" fill="#fff4ee"/>
+    <path d="M630 432 V639 M886 432 V639" fill="none" stroke="#e9cfc1" stroke-width="2"/>
+    <text x="80" y="459" class="project risk">OWASP Top 10</text>
+    <text x="80" y="521" class="topic">Broken Access Control</text>
+    <text x="80" y="582" class="rule">
+      <tspan x="80">The shop shows the order to</tspan>
+      <tspan x="80" dy="46">any signed-in customer.</tspan>
+    </text>
+    <use href="#visible" x="758" y="503" stroke="#096453" fill="#096453"/>
+    <text x="758" y="603" class="result allowed">Can view</text>
+    <use href="#visible" x="1015" y="503" stroke="#a43926" fill="#a43926"/>
+    <text x="1015" y="603" class="result risk">Can view</text>
+  </g>
+
+  <!-- The second row changes the rule while keeping both users and the order fixed. -->
+  <g id="authorization-check">
+    <rect x="44" y="691" width="1112" height="265" rx="24" fill="#edf6fc"/>
+    <path d="M630 719 V928 M886 719 V928" fill="none" stroke="#c7dce9" stroke-width="2"/>
+    <text x="80" y="746" class="project protected">OWASP Authorization Cheat Sheet</text>
+    <text x="80" y="808" class="topic">Check every request</text>
+    <text x="80" y="869" class="rule">
+      <tspan x="80">Did this customer place</tspan>
+      <tspan x="80" dy="46">the order?</tspan>
+    </text>
+    <use href="#visible" x="758" y="790" stroke="#096453" fill="#096453"/>
+    <text x="758" y="890" class="result allowed">Can view</text>
+    <use href="#locked" x="1015" y="790"/>
+    <text x="1015" y="890" class="result protected">Denied</text>
+  </g>
+</svg>
