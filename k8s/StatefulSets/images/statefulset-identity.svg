@@ -1,29 +1,174 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="463" viewBox="0 0 960 463" role="img" aria-labelledby="title desc">
-<title id="title">StatefulSet identity survives a Pod replacement</title>
-<desc id="desc">An old db-0 Pod is replaced by a new db-0 Pod. Both use the same persistent volume claim, which refers to persistent storage.</desc>
-<!-- Shared typography; all labels remain editable text. -->
-<defs><style>text { font-family: Arial, Helvetica, sans-serif; fill: #18324b; } .title { font-size: 28px; font-weight: 700; } .subtitle { font-size: 18px; fill: #52677b; } .heading { font-size: 21px; font-weight: 700; } .body { font-size: 18px; } .small { font-size: 16px; fill: #52677b; } .connector { fill: none; stroke: #52677b; stroke-width: 2.5; stroke-linejoin: round; }</style></defs>
-<!-- Canvas and lesson heading. -->
-<rect width="960" height="463" fill="#ffffff"/>
-<text x="32" y="43" class="title" text-anchor="start">StatefulSet identity survives a Pod replacement</text>
-<text x="32" y="75" class="subtitle" text-anchor="start">The name and per-instance storage remain associated; the Pod object is new.</text>
-<!-- Before and after: stable name does not mean the same running Pod or IP. -->
-<rect id="old-pod" x="32" y="131" width="250" height="100" rx="12" fill="#fff7ed" stroke="#e4b78a" stroke-width="1.5"/>
-<text x="157.0" y="162" class="heading" text-anchor="middle">Before: db-0</text>
-<text x="157.0" y="191" class="body" text-anchor="middle">Old Pod object</text>
-<rect id="replacement-pod" x="678" y="131" width="250" height="100" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.5"/>
-<text x="803.0" y="162" class="heading" text-anchor="middle">After: db-0</text>
-<text x="803.0" y="191" class="body" text-anchor="middle">New Pod; IP may change</text>
-<text x="480" y="157" class="body" text-anchor="middle">Controller replaces Pod</text>
-<path id="pod-replacement-shaft" class="connector" data-connector="true" d="M 282 193 L 670 193"/>
-<polygon id="pod-replacement-head" points="678,193 668,198 668,188" fill="#52677b"/>
-<!-- Both states use the same claim; routed connectors remain outside text. -->
-<rect id="persistent-claim" x="332" y="309" width="296" height="79" rx="12" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.5"/>
-<text x="480.0" y="340" class="heading" text-anchor="middle">Same storage claim</text>
-<text x="480.0" y="369" class="body" text-anchor="middle">PVC for db-0</text>
-<path id="old-pod-storage-shaft" class="connector" data-connector="true" d="M 157 231 L 157 349 L 324 349"/>
-<polygon id="old-pod-storage-head" points="332,349 322,354 322,344" fill="#52677b"/>
-<path id="new-pod-storage-shaft" class="connector" data-connector="true" d="M 803 231 L 803 349 L 636 349"/>
-<polygon id="new-pod-storage-head" points="628,349 638,344 638,354" fill="#52677b"/>
-<text x="480" y="431" class="small" text-anchor="middle">PVC = PersistentVolumeClaim. Application replication and backups are separate.</text>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1500" height="1250" viewBox="0 0 1500 1250" role="img" aria-labelledby="title desc">
+  <title id="title">How Deployments and StatefulSets manage Pods</title>
+  <desc id="desc">A shop runs its web servers and database in separate groups of Pods. The web Deployment creates and scales a ReplicaSet that keeps two web Pods running. Either can retrieve a cart from the database. The db StatefulSet owns db-0 and db-1 directly, without a ReplicaSet. Solid branches show ownership. Dashed lines show how separately configured Services select Pods by label. The web Service routes to either ready web Pod. Clients in the same namespace use db-0.db to reach Pod db-0 through the name provided by the headless Service db. Deleting db-0 leaves the requested replica count at two, so the StatefulSet creates a new db-0. Its IP address can change. The shop configures one storage claim per member. The new db-0 reuses data-db-0 and the files on its volume. The other member keeps data-db-1.</desc>
+
+  <!-- Ownership uses solid branches with dots. Dashes are Service selectors. Only the replacement example uses arrows. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #18324b; }
+      .title { font-size: 49px; font-weight: 700; }
+      .subtitle { font-size: 30px; fill: #425c73; }
+      .workload { font-size: 38px; font-weight: 700; fill: #ffffff; }
+      .purpose { font-size: 28px; fill: #ffffff; }
+      .heading { font-size: 32px; font-weight: 700; }
+      .label { font-size: 28px; font-weight: 700; }
+      .body { font-size: 28px; }
+      .detail { font-size: 26px; fill: #425c73; }
+      .name { font-size: 26px; }
+      .suffix { font-weight: 700; }
+      .web { fill: #2357a0; }
+      .db { fill: #086b64; }
+      .web-branch { fill: none; stroke: #3468ae; stroke-width: 4; }
+      .db-branch { fill: none; stroke: #0e8076; stroke-width: 4; }
+      .web-pod { fill: #f5f9ff; stroke: #7ca4d9; stroke-width: 2.5; }
+      .db-pod { fill: #f0fbf8; stroke: #5eaba1; stroke-width: 2.5; }
+      .selector { fill: none; stroke: #61788b; stroke-width: 3.5; stroke-dasharray: 9 7; }
+      .service { fill: #f4f6fa; stroke: #b2c3d1; stroke-width: 2; }
+      .connector { fill: none; stroke: #425c73; stroke-width: 4; stroke-linejoin: round; }
+    </style>
+
+    <!-- A container inside a Pod, a Service with two endpoints, and persistent storage. -->
+    <g id="container" fill="none" stroke="#36556e" stroke-width="2.6" stroke-linejoin="round">
+      <path d="M0 -17 L16 -9 V9 L0 18 L-16 9 V-9 Z" fill="#ffffff"/>
+      <path d="M-16 -9 L0 0 L16 -9 M0 0 V18 M-8 -13 L8 -5"/>
+    </g>
+    <g id="service-endpoints" stroke="#425c73" stroke-width="3" fill="#ffffff" stroke-linejoin="round">
+      <path d="M-14 -8 V0 H14 V-8 M0 0 V10" fill="none"/>
+      <circle cx="-14" cy="-11" r="5"/>
+      <circle cx="14" cy="-11" r="5"/>
+      <circle cy="12" r="6"/>
+    </g>
+    <g id="volume" fill="#ffffff" stroke="#086b64" stroke-width="3">
+      <path d="M-25 -22 V22 C-25 35 25 35 25 22 V-22 Z"/>
+      <ellipse cy="-22" rx="25" ry="10"/>
+      <path d="M-25 -7 C-25 6 25 6 25 -7 M-25 8 C-25 21 25 21 25 8" fill="none"/>
+    </g>
+  </defs>
+
+  <!-- Both groups of Pods belong to one shop. Each has its own owner and Service. -->
+  <rect id="background" width="1500" height="1250" fill="#ffffff"/>
+  <text class="title" x="44" y="66" text-anchor="start">How Deployments and StatefulSets manage Pods</text>
+  <text class="subtitle" x="44" y="115" text-anchor="start">A shop runs two web Pods and two database Pods. Each Pod runs containers on a worker node.</text>
+  <path d="M750 152 V844" stroke="#d6e1eb" stroke-width="2"/>
+
+  <!-- The Deployment manages the active ReplicaSet. Its name is the prefix of both generated Pod names. -->
+  <g id="web-ownership" text-anchor="middle">
+    <rect id="deployment" class="web" x="44" y="152" width="682" height="116" rx="18"/>
+    <text class="workload" x="385" y="201">Deployment web</text>
+    <text class="purpose" x="385" y="242">Rolls out updates to interchangeable web Pods.</text>
+    <path id="deployment-owns-replicaset" class="web-branch" data-connector="true" d="M385 268 V324"/>
+    <text class="detail web" x="406" y="305" text-anchor="start">creates and scales</text>
+
+    <rect id="replicaset" x="87" y="324" width="596" height="133" rx="16" fill="#e9f2ff" stroke="#7ca4d9" stroke-width="2.5"/>
+    <circle class="web" cx="385" cy="324" r="6"/>
+    <text class="heading web" x="385" y="363">ReplicaSet web-7c9d94bf6d</text>
+    <text class="body" x="385" y="401">Keeps two web Pods running.</text>
+    <text class="body" x="385" y="436">Each replacement gets a new name.</text>
+    <path id="replicaset-owns-pods" class="web-branch" data-connector="true"
+          d="M385 457 V478 M209 522 V492 Q209 478 223 478 H547 Q561 478 561 492 V522"/>
+    <text class="detail web" x="385" y="509">owns both Pods</text>
+  </g>
+
+  <!-- The uninterrupted branches go directly from the StatefulSet to the numbered Pods. -->
+  <g id="db-ownership" text-anchor="middle">
+    <rect id="statefulset" class="db" x="774" y="152" width="682" height="116" rx="18"/>
+    <text class="workload" x="1115" y="201">StatefulSet db</text>
+    <text class="purpose" x="1115" y="242">Preserves each database member’s identity.</text>
+    <path id="statefulset-owns-pods" class="db-branch" data-connector="true"
+          d="M1115 268 V300 M939 522 V314 Q939 300 953 300 H1277 Q1291 300 1291 314 V522"/>
+    <text class="label db" x="1115" y="355">Owns its Pods directly</text>
+    <text class="body" x="1115" y="391">without a ReplicaSet.</text>
+    <text class="body" x="1115" y="447">The number in db-0</text>
+    <text class="body" x="1115" y="482">identifies the member.</text>
+  </g>
+
+  <!-- The labels in each pair of Pods match the selector of the Service below. -->
+  <g id="web-pods" text-anchor="middle">
+    <g id="web-pod-a">
+      <rect class="web-pod" x="44" y="522" width="330" height="143" rx="16"/>
+      <circle class="web" cx="209" cy="522" r="6"/>
+      <use xlink:href="#container" x="142" y="558"/>
+      <text class="label" x="235" y="568">Web Pod</text>
+      <text class="name web" x="209" y="611">web-7c9d94bf6d-<tspan class="suffix">tk6j7</tspan></text>
+      <text class="detail" x="209" y="647">app=web</text>
+    </g>
+    <g id="web-pod-b">
+      <rect class="web-pod" x="396" y="522" width="330" height="143" rx="16"/>
+      <circle class="web" cx="561" cy="522" r="6"/>
+      <use xlink:href="#container" x="494" y="558"/>
+      <text class="label" x="587" y="568">Web Pod</text>
+      <text class="name web" x="561" y="611">web-7c9d94bf6d-<tspan class="suffix">q8m5x</tspan></text>
+      <text class="detail" x="561" y="647">app=web</text>
+    </g>
+  </g>
+  <g id="db-pods" text-anchor="middle">
+    <g id="db-pod-0">
+      <rect class="db-pod" x="774" y="522" width="330" height="143" rx="16"/>
+      <circle class="db" cx="939" cy="522" r="6"/>
+      <use xlink:href="#container" x="838" y="558"/>
+      <text class="label" x="964" y="568">Database Pod</text>
+      <text class="heading db" x="939" y="611">db-0</text>
+      <text class="detail" x="939" y="647">app=db</text>
+    </g>
+    <g id="db-pod-1">
+      <rect class="db-pod" x="1126" y="522" width="330" height="143" rx="16"/>
+      <circle class="db" cx="1291" cy="522" r="6"/>
+      <use xlink:href="#container" x="1190" y="558"/>
+      <text class="label" x="1316" y="568">Database Pod</text>
+      <text class="heading db" x="1291" y="611">db-1</text>
+      <text class="detail" x="1291" y="647">app=db</text>
+    </g>
+  </g>
+
+  <!-- Service selection is independent of Pod ownership. Names are relative to the clients' namespace. -->
+  <g id="services" text-anchor="middle">
+    <path id="web-service-selector" class="selector" data-connector="true" d="M209 665 V738 M561 665 V738"/>
+    <text class="detail" x="385" y="711">selects by label app=web</text>
+    <rect id="web-service" class="service" x="44" y="738" width="682" height="106" rx="16"/>
+    <use xlink:href="#service-endpoints" x="267" y="774"/>
+    <text class="heading" x="411" y="785">Service web</text>
+    <text class="body" x="385" y="822">Clients connect to web to reach either ready Pod.</text>
+
+    <path id="db-service-selector" class="selector" data-connector="true" d="M939 665 V738 M1291 665 V738"/>
+    <text class="detail" x="1115" y="711">selects by label app=db</text>
+    <rect id="headless-service" class="service" x="774" y="738" width="682" height="106" rx="16"/>
+    <use xlink:href="#service-endpoints" x="929" y="774"/>
+    <text class="heading" x="1141" y="785">Headless Service db</text>
+    <text class="body" x="1115" y="822">Clients look up db-0.db for the IP address of db-0.</text>
+  </g>
+
+  <!-- Two points in time for member zero. The same DNS name resolves to different example addresses. -->
+  <g id="db-0-replacement">
+    <path d="M44 878 H1456" stroke="#b9cad7" stroke-width="2"/>
+    <text class="heading" x="44" y="928" text-anchor="start">What if db-0 is deleted?</text>
+    <text class="body" x="1456" y="928" text-anchor="end">The StatefulSet still requests two replicas, so it creates a new db-0.</text>
+    <g text-anchor="middle">
+      <rect id="old-pod" x="44" y="960" width="400" height="104" rx="16" fill="#fff7ed" stroke="#dba16a" stroke-width="2"/>
+      <text class="heading" x="244" y="1002">Old Pod db-0</text>
+      <text class="body" x="244" y="1042">db-0.db at 10.42.0.8</text>
+
+      <rect id="replacement-pod" x="1056" y="960" width="400" height="104" rx="16" fill="#f0fbf8" stroke="#5eaba1" stroke-width="2"/>
+      <text class="heading db" x="1256" y="1002">New Pod db-0</text>
+      <text class="body" x="1256" y="1042">db-0.db at 10.42.1.6</text>
+
+      <!-- Each shaft extends 3 units into the triangle base. Tips stop on the outside of the target stroke. -->
+      <text class="label" x="750" y="1003">The IP address can change</text>
+      <path id="pod-replacement-shaft" class="connector" data-connector="true" d="M445 1030 H1038"/>
+      <polygon id="pod-replacement-head" points="1055,1030 1035,1019 1035,1041" fill="#425c73"/>
+
+      <!-- The claim is outside both Pod boxes because it persists across replacement. -->
+      <rect id="persistent-claim" x="471" y="1090" width="558" height="104" rx="16" fill="#e3f5f0" stroke="#5eaba1" stroke-width="2"/>
+      <use xlink:href="#volume" x="532" y="1142"/>
+      <text class="heading" x="789" y="1133">Storage claim data-db-0</text>
+      <text class="body" x="789" y="1171">Files on this volume survive.</text>
+      <path id="old-pod-storage-shaft" class="connector" data-connector="true" d="M244 1065 V1126 Q244 1142 260 1142 H453"/>
+      <polygon id="old-pod-storage-head" points="470,1142 450,1131 450,1153" fill="#425c73"/>
+      <text class="detail" x="357" y="1121">used</text>
+      <path id="new-pod-storage-shaft" class="connector" data-connector="true" d="M1256 1065 V1126 Q1256 1142 1240 1142 H1047"/>
+      <polygon id="new-pod-storage-head" points="1030,1142 1050,1131 1050,1153" fill="#425c73"/>
+      <text class="detail" x="1143" y="1121">reuses</text>
+      <text class="detail" x="750" y="1232">The shop’s template requests a volume per member. The PersistentVolumeClaim (PVC) for db-1 is data-db-1.</text>
+    </g>
+  </g>
 </svg>
