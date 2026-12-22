@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="write-skew-title write-skew-desc">
+  <title id="write-skew-title">Write skew at Repeatable Read in PostgreSQL</title>
+  <desc id="write-skew-desc">At least one doctor must stay on call. Alice and Bob both read the roster while both are on call. Alice takes herself off call and still sees Bob on call. Bob takes himself off call and still sees Alice on call. The transactions change different rows, so both can commit. The final roster has no doctor on call.</desc>
+
+  <!-- Blue and orange identify the two transactions. Every status also has a text label. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #0f172a; }
+      .title { font-size: 43px; font-weight: 700; }
+      .rule { font-size: 31px; fill: #475569; }
+      .heading { font-size: 33px; font-weight: 700; }
+      .body { font-size: 28px; }
+      .name { font-size: 29px; font-weight: 700; }
+      .status { font-size: 26px; font-weight: 700; text-anchor: middle; }
+      .on { fill: #0f766e; }
+      .off { fill: #475569; }
+      .alice { fill: #1d4ed8; }
+      .bob { fill: #c2410c; }
+      .count { font-size: 31px; font-weight: 700; text-anchor: middle; }
+      .empty { fill: #b91c1c; }
+      .arrow-shaft { fill: none; stroke: #64748b; stroke-width: 5; }
+      .arrow-head { fill: #64748b; }
+    </style>
+  </defs>
+
+  <!-- The rule applies to the whole roster, with one row per doctor. -->
+  <rect width="1200" height="1000" fill="#fff"/>
+  <text x="38" y="60" class="title">Write skew at Repeatable Read in PostgreSQL</text>
+  <text x="38" y="108" class="rule">At least one doctor must stay on call.</text>
+
+  <!-- The first and last rosters use the same name and status positions. -->
+  <g id="initial-roster">
+    <rect x="38" y="140" width="1124" height="154" rx="14" fill="#f1f5f9"/>
+    <text x="70" y="193" class="heading">Both doctors check the roster before either leaves</text>
+    <text x="1128" y="193" class="heading on" text-anchor="end">2 on call</text>
+    <rect x="70" y="213" width="478" height="64" rx="10" fill="#fff"/>
+    <text x="92" y="256" class="name">Alice</text>
+    <rect x="372" y="221" width="154" height="48" rx="24" fill="#ccfbf1"/>
+    <text x="449" y="254" class="status on">On call</text>
+    <rect x="652" y="213" width="478" height="64" rx="10" fill="#fff"/>
+    <text x="674" y="256" class="name">Bob</text>
+    <rect x="954" y="221" width="154" height="48" rx="24" fill="#ccfbf1"/>
+    <text x="1031" y="254" class="status on">On call</text>
+  </g>
+
+  <!-- Each view starts with both rows. The shafts stop just inside the arrowhead bases. -->
+  <g id="snapshot-arrows">
+    <path d="M309 294 V327 M891 294 V327" class="arrow-shaft" data-connector="true"/>
+    <path d="M295 324 H323 L309 349 Z M877 324 H905 L891 349 Z" class="arrow-head"/>
+  </g>
+
+  <!-- Keep the rows in the same order in both views so the differing writes line up. -->
+  <g id="alice-transaction">
+    <rect x="38" y="350" width="542" height="344" rx="14" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
+    <text x="70" y="401" class="heading alice">Alice’s transaction</text>
+    <text x="70" y="444" class="body">
+      <tspan x="70">Alice sees Bob on call.</tspan>
+      <tspan x="70" dy="36">She updates only her row.</tspan>
+    </text>
+    <rect x="70" y="502" width="478" height="126" rx="10" fill="#fff"/>
+    <path d="M90 565 H528" stroke="#cbd5e1" stroke-width="2"/>
+    <text x="92" y="544" class="name">Alice</text>
+    <rect x="372" y="511" width="154" height="46" rx="23" fill="#e2e8f0"/>
+    <text x="449" y="543" class="status off">Off call</text>
+    <text x="92" y="607" class="name">Bob</text>
+    <rect x="372" y="574" width="154" height="46" rx="23" fill="#ccfbf1"/>
+    <text x="449" y="606" class="status on">On call</text>
+    <text x="309" y="672" class="count alice">1 on call in Alice’s view</text>
+  </g>
+
+  <!-- Bob's snapshot still includes Alice even after he changes his own row. -->
+  <g id="bob-transaction">
+    <rect x="620" y="350" width="542" height="344" rx="14" fill="#fff7ed" stroke="#fdba74" stroke-width="2"/>
+    <text x="652" y="401" class="heading bob">Bob’s transaction</text>
+    <text x="652" y="444" class="body">
+      <tspan x="652">Bob sees Alice on call.</tspan>
+      <tspan x="652" dy="36">He updates only his row.</tspan>
+    </text>
+    <rect x="652" y="502" width="478" height="126" rx="10" fill="#fff"/>
+    <path d="M672 565 H1110" stroke="#cbd5e1" stroke-width="2"/>
+    <text x="674" y="544" class="name">Alice</text>
+    <rect x="954" y="511" width="154" height="46" rx="23" fill="#ccfbf1"/>
+    <text x="1031" y="543" class="status on">On call</text>
+    <text x="674" y="607" class="name">Bob</text>
+    <rect x="954" y="574" width="154" height="46" rx="23" fill="#e2e8f0"/>
+    <text x="1031" y="606" class="status off">Off call</text>
+    <text x="891" y="672" class="count bob">1 on call in Bob’s view</text>
+  </g>
+
+  <!-- Both tips meet the shared final roster. Each transaction contributes one write. -->
+  <g id="commit-arrows">
+    <path d="M309 695 V728 M891 695 V728" class="arrow-shaft" data-connector="true"/>
+    <path d="M295 725 H323 L309 750 Z M877 725 H905 L891 750 Z" class="arrow-head"/>
+  </g>
+
+  <!-- The final count exposes the rule violation even without color. -->
+  <g id="committed-roster">
+    <rect x="38" y="750" width="1124" height="212" rx="14" fill="#fef2f2"/>
+    <text x="70" y="803" class="heading empty">After both transactions commit</text>
+    <text x="1128" y="803" class="heading empty" text-anchor="end">0 on call</text>
+    <rect x="70" y="823" width="478" height="64" rx="10" fill="#fff"/>
+    <text x="92" y="866" class="name">Alice</text>
+    <rect x="372" y="831" width="154" height="48" rx="24" fill="#e2e8f0"/>
+    <text x="449" y="864" class="status off">Off call</text>
+    <rect x="652" y="823" width="478" height="64" rx="10" fill="#fff"/>
+    <text x="674" y="866" class="name">Bob</text>
+    <rect x="954" y="831" width="154" height="48" rx="24" fill="#e2e8f0"/>
+    <text x="1031" y="864" class="status off">Off call</text>
+    <text x="70" y="932" class="body">Both updates can commit because they change different rows.</text>
+  </g>
+</svg>

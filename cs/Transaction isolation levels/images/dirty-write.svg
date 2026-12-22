@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="dirty-write-title dirty-write-desc">
+  <title id="dirty-write-title">Why a dirty write makes rollback harder</title>
+  <desc id="dirty-write-desc">Transaction A changes a price from 100 to 80 without committing. Read each column from top to bottom. On the left, B overwrites the uncommitted 80 with 90 and commits. If A then rolls back, restoring 100 would erase B’s committed change. On the right, PostgreSQL at Read Committed makes B wait. A rolls back to 100, then B writes 90 and commits.</desc>
+
+  <!-- Blue identifies A and orange identifies B in both timelines. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #0f172a; }
+      .title { font-size: 40px; font-weight: 700; }
+      .subtitle { font-size: 28px; fill: #475569; }
+      .initial { font-size: 31px; font-weight: 700; fill: #1d4ed8; }
+      .lane { font-size: 29px; font-weight: 700; text-anchor: middle; }
+      .time { font-size: 23px; text-anchor: middle; fill: #475569; }
+      .step { font-size: 26px; font-weight: 700; text-anchor: middle; fill: #fff; }
+      .a-box { fill: #eff6ff; stroke: #93c5fd; stroke-width: 2; }
+      .b-box { fill: #fff7ed; stroke: #fdba74; stroke-width: 2; }
+      .a-event { font-size: 29px; font-weight: 700; fill: #1d4ed8; }
+      .b-event { font-size: 29px; font-weight: 700; fill: #c2410c; }
+      .detail { font-size: 25px; }
+      .risk { fill: #b91c1c; }
+      .safe { fill: #0f766e; }
+      .outcome { font-size: 29px; font-weight: 700; }
+    </style>
+  </defs>
+
+  <!-- Both paths start with the same uncommitted change to one price. -->
+  <rect width="1200" height="1000" fill="#fff"/>
+  <text x="38" y="58" class="title">Why a dirty write makes rollback harder</text>
+  <text x="38" y="102" class="subtitle">A dirty write replaces a value before its writer commits or rolls back.</text>
+  <g id="starting-price">
+    <rect x="38" y="133" width="1124" height="122" rx="12" class="a-box"/>
+    <text x="64" y="182" class="initial">Transaction A changes the price from 100 to 80</text>
+    <text x="64" y="224" class="detail">A has not committed. Transaction B wants to set the same price to 90.</text>
+  </g>
+
+  <!-- Numbers give the order within each column. Gaps keep the rail clear of the circles. -->
+  <g id="time-rail">
+    <text x="55" y="318" class="time">Time</text>
+    <path id="time-arrow-shaft" data-connector="true" d="M55 342 V380 M55 436 V522 M55 578 V664 M55 720 V762" stroke="#94a3b8" stroke-width="4" fill="none"/>
+    <!-- The shaft ends just inside the triangle base, away from its tip. -->
+    <path id="time-arrow-head" d="M44 759 H66 L55 779 Z" fill="#94a3b8"/>
+    <circle cx="55" cy="408" r="24" fill="#475569"/>
+    <text x="55" y="417" class="step">1</text>
+    <circle cx="55" cy="550" r="24" fill="#475569"/>
+    <text x="55" y="559" class="step">2</text>
+    <circle cx="55" cy="692" r="24" fill="#475569"/>
+    <text x="55" y="701" class="step">3</text>
+  </g>
+
+  <!-- Hypothetical path: the overwrite itself is dirty, before either transaction ends. -->
+  <g id="dirty-write-path">
+    <text x="367" y="318" class="lane risk">If dirty writes were allowed</text>
+    <rect id="dirty-overwrite" x="112" y="350" width="510" height="116" rx="12" class="b-box"/>
+    <text x="136" y="397" class="b-event">B overwrites 80 with 90</text>
+    <text x="136" y="436" class="detail">A’s change is still uncommitted.</text>
+
+    <rect id="early-commit" x="112" y="492" width="510" height="116" rx="12" class="b-box"/>
+    <text x="136" y="539" class="b-event">B commits</text>
+    <text x="136" y="578" class="detail">B’s price of 90 is now committed.</text>
+
+    <rect id="late-rollback" x="112" y="634" width="510" height="116" rx="12" class="a-box"/>
+    <text x="136" y="681" class="a-event">A rolls back</text>
+    <text x="136" y="720" class="detail">Only A’s change should be undone.</text>
+  </g>
+
+  <!-- PostgreSQL serializes these two updates to the same row. -->
+  <g id="waiting-writer-path">
+    <text x="907" y="318" class="lane safe">PostgreSQL at Read Committed</text>
+    <rect id="blocked-write" x="652" y="350" width="510" height="116" rx="12" class="b-box"/>
+    <text x="676" y="397" class="b-event">B tries to write 90 and waits</text>
+    <text x="676" y="436" class="detail">A still holds the lock on the row.</text>
+
+    <rect id="first-rollback" x="652" y="492" width="510" height="116" rx="12" class="a-box"/>
+    <text x="676" y="539" class="a-event">A rolls back</text>
+    <text x="676" y="578" class="detail">The original price of 100 returns.</text>
+
+    <rect id="later-commit" x="652" y="634" width="510" height="116" rx="12" class="b-box"/>
+    <text x="676" y="681" class="b-event">B writes 90 and commits</text>
+    <text x="676" y="720" class="detail">B can update the unlocked row.</text>
+  </g>
+
+  <!-- The left panel describes the risk of a naive undo, not a guaranteed final price. -->
+  <g id="rollback-outcomes">
+    <rect x="112" y="790" width="510" height="172" rx="12" fill="#fef2f2"/>
+    <text x="136" y="839" class="outcome risk">Rollback could erase B’s work</text>
+    <text x="136" y="883" class="detail">
+      <tspan x="136">Restoring 100 would overwrite</tspan>
+      <tspan x="136" dy="35">the 90 that B already committed.</tspan>
+    </text>
+    <rect x="652" y="790" width="510" height="172" rx="12" fill="#f0fdfa"/>
+    <text x="676" y="839" class="outcome safe">The final price is 90</text>
+    <text x="676" y="883" class="detail">
+      <tspan x="676">A finishes rolling back before B</tspan>
+      <tspan x="676" dy="35">changes the price.</tspan>
+    </text>
+  </g>
+</svg>

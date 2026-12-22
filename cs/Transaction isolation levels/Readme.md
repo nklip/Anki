@@ -5,10 +5,9 @@
 **A transaction’s isolation level determines what it can see of other transactions’ work and which combinations of changes can commit.** Suppose you read a balance of `100`, then another transaction withdraws `20` and commits. If you read the balance again in the same transaction, will you see `100` or `80`? The answer depends on the isolation level and how the database implements it.
 
 1. [The four SQL isolation levels](#1-the-four-sql-isolation-levels)
-2. [Three ways reads can go wrong](#2-three-ways-reads-can-go-wrong)
-3. [Lost updates on one row](#3-lost-updates-on-one-row)
-4. [Write skew across rows](#4-write-skew-across-rows)
-5. [Snapshots and locks in real databases](#5-snapshots-and-locks-in-real-databases)
+2. [Read issues](#2-read-issues)
+3. [Write issues](#3-write-issues)
+4. [Snapshots and locks in real databases](#4-snapshots-and-locks-in-real-databases)
 
 ## 1. The four SQL isolation levels
 
@@ -27,7 +26,7 @@ In the opening example, seeing `100` and then `80` for the same account is a **n
 
 **Serializable** gives a broader guarantee. A **serial order** means running whole transactions one at a time. When all transactions use Serializable, they can overlap, but the committed transactions must produce the same reads and writes as in some serial order. A result that fits no serial order is a **serialization anomaly**.
 
-## 2. Three ways reads can go wrong
+## 2. Read issues
 
 Read each timeline from top to bottom. A uses only `SELECT` and stays in one transaction throughout each example. B is the writer.
 
@@ -49,7 +48,34 @@ A searches for orders with `amount >= 100`. That condition is called a **predica
 
 ![phantom-read.svg](images/phantom-read.svg)
 
-## 3. Lost updates on one row
+## 3. Write issues
+
+**Serializable** is the only level that prevents all three write issues across **PostgreSQL 18**, **MySQL 8.4 InnoDB**, and **SQL Server** in the examples below. At Repeatable Read, the result depends on the database.
+
+| Isolation level | Dirty write | Lost update (stock) | Write skew (roster) |
+| --- | --- | --- | --- |
+| **Read Uncommitted** | Prevented | Possible | Possible |
+| **Read Committed** | Prevented | Possible | Possible |
+| **Repeatable Read** | Prevented | Prevented in PostgreSQL and SQL Server only | Prevented in SQL Server only |
+| **Serializable** | Prevented | Prevented | Prevented |
+
+Both transactions use the same isolation level. In the stock and roster examples, each transaction reads with an ordinary `SELECT`, makes a decision, then updates one row by primary key. For MySQL, assume `autocommit = 0` so the read and write stay in one transaction.
+
+Oracle’s `SERIALIZABLE` mode can still allow write skew, as section 4 explains.
+
+### Dirty write
+
+A **dirty write** happens when B overwrites A’s change **before A commits or rolls back**. Suppose A changes a price from `100` to `80`. B wants to set the price to `90` without first reading what A wrote.
+
+At **Read Uncommitted**, MySQL and SQL Server can let B read the uncommitted `80`. If B tries to overwrite it, all three databases make B wait or reject the write.
+
+Read each column from top to bottom. On the left, imagine the database lets B write immediately. On the right, PostgreSQL 18 at Read Committed makes B wait for A to finish.
+
+![dirty-write.svg](images/dirty-write.svg)
+
+The dirty write happens at **step 1 on the left**. By the time A rolls back, B has committed `90`. Simply restoring `100` would erase B’s work. On the right, A can safely roll back because B hasn’t written yet.
+
+### Lost update
 
 A **lost update** is a write anomaly. It happens when a transaction calculates a new value from an earlier read and overwrites a change another transaction made in the meantime.
 
@@ -57,9 +83,9 @@ A shop has ten items in stock. A sells one and B sells two. Both transactions re
 
 ![lost-update.svg](images/lost-update.svg)
 
-A **dirty write** would overwrite a change that was still uncommitted. Here B overwrote a *committed* change.
+Here A had **already committed** when B wrote `8`. Waiting for A to finish prevents a dirty write, but B’s calculation can still be out of date.
 
-### Which levels prevent this lost update?
+#### **Which levels prevent this lost update?**
 
 Each sale runs in a single transaction. A and B both read `10` with an ordinary `SELECT` before either tries to write.
 
@@ -73,7 +99,7 @@ At **Repeatable Read**, the outcome depends on the database.
 
 **Serializable** prevents this lost update. A and B cannot both commit replacements calculated from `10`. Once both sales succeed, including any necessary retry, either serial order leaves `7` items.
 
-### How to reserve stock safely
+#### **How to reserve stock safely**
 
 In PostgreSQL at Read Committed, B can reserve two units by putting the stock check and subtraction in one statement. The primary key `id` identifies the item.
 
@@ -88,9 +114,11 @@ If A is still updating the row, B waits. Once A commits `9`, PostgreSQL checks `
 
 If the decision needs several statements, PostgreSQL’s `SELECT ... FOR UPDATE` can lock the inventory row while the application uses it. Keep the read, decision, and update in the same transaction so the lock covers all three.
 
-## 4. Write skew across rows
+### Write skew across rows
 
-A shift must have **at least one doctor on call**. Alice and Bob are both on call. Each may leave only if the other is still available. Under **snapshot isolation**, each transaction reads from a stable view of committed data and sees its own writes. Follow what happens when both doctors check before either updates the roster.
+In **write skew**, two concurrent transactions each rely on data the other changes. They update different rows and together break a rule that each would preserve on its own.
+
+A shift needs **at least one doctor on call**. Alice and Bob are the only two on call. Each may leave if the other stays. Both check the roster before either updates it.
 
 | Event | Alice’s transaction | Bob’s transaction |
 | --- | --- | --- |
@@ -98,13 +126,21 @@ A shift must have **at least one doctor on call**. Alice and Bob are both on cal
 | Act on that reading | Takes Alice off call | Takes Bob off call |
 | Commit | Saves Alice’s row | Saves Bob’s row |
 
-Both updates can commit under PostgreSQL Repeatable Read. Nobody is on call. This is **write skew**. Each transaction changed a different row, but its decision depended on the row the other transaction changed. Even locking each doctor’s own row would leave that dependency unprotected.
+PostgreSQL 18 uses **snapshot isolation** at Repeatable Read. Each transaction sees a stable view of committed data plus its own changes. Compare the two views in the middle of the diagram with the final roster at the bottom.
+
+![write-skew.svg](images/write-skew.svg)
+
+Alice still sees Bob on call, and Bob still sees Alice on call. A lock on Alice’s row doesn’t stop Bob from updating his own row. Both transactions can commit, leaving nobody on call.
+
+At **Repeatable Read**, MySQL InnoDB also allows this outcome because an ordinary `SELECT` leaves both rows unlocked.
+
+At the same level in **SQL Server**, each transaction holds shared locks on both doctors’ rows until it ends. Each blocks the other’s update, so both doctors cannot leave. These locks protect the existing rows the transactions read. New rows can still appear in a repeated search.
 
 Try the two serial orders. If Alice goes first, Bob sees that Alice is off call and stays. If Bob goes first, Alice stays. Neither order leaves the shift empty.
 
 When both transactions use PostgreSQL Serializable, the database detects this conflict and rejects one transaction with error code `40001` (`serialization_failure`). The application must **retry the whole transaction**, including the roster check. On a fresh read after the other doctor commits, the remaining doctor stays on call.
 
-## 5. Snapshots and locks in real databases
+## 4. Snapshots and locks in real databases
 
 A **snapshot** lets a query read the data as it stood at a particular time. A **lock** can make a competing operation wait. Databases use both techniques. For a report, the practical question is whether its *next query* will still describe the same moment.
 
@@ -175,7 +211,16 @@ COMMIT;
 
    </details>
 
-5. A report repeats an order search at Repeatable Read. Could an order inserted and committed between the searches appear in the second result on SQL Server? What about PostgreSQL?
+5. At Repeatable Read, which of the three databases prevents both the lost stock update and the empty roster?
+
+   <details>
+   <summary>Answer</summary>
+
+   SQL Server holds shared locks on the rows each transaction reads. PostgreSQL prevents the lost stock update but allows the empty roster. MySQL InnoDB allows both outcomes with ordinary reads.
+
+   </details>
+
+6. A report repeats an order search at Repeatable Read. Could an order inserted and committed between the searches appear in the second result on SQL Server? What about PostgreSQL?
 
    <details>
    <summary>Answer</summary>
@@ -184,7 +229,7 @@ COMMIT;
 
    </details>
 
-6. A new order commits between an Oracle report’s count and sum. Which mode gives both queries the same snapshot and prevents the report from changing orders? When must the report request it?
+7. A new order commits between an Oracle report’s count and sum. Which mode gives both queries the same snapshot and prevents the report from changing orders? When must the report request it?
 
    <details>
    <summary>Answer</summary>
@@ -205,7 +250,9 @@ COMMIT;
 - [Microsoft — SET TRANSACTION ISOLATION LEVEL](https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql?view=sql-server-ver17)
 - [Microsoft — Transaction locking and row versioning guide, “Update locks”](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide?view=sql-server-ver17#update-locks)
 - [Microsoft — SQL Server deadlocks guide](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-deadlocks-guide?view=sql-server-ver17)
+- [MySQL 8.4 — InnoDB Transaction Isolation Levels](https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html)
 - [MySQL 8.4 — InnoDB Consistent Nonlocking Reads](https://dev.mysql.com/doc/refman/8.4/en/innodb-consistent-read.html)
+- [MySQL 8.4 — Locks Set by Different SQL Statements in InnoDB](https://dev.mysql.com/doc/refman/8.4/en/innodb-locks-set.html)
 - [Oracle AI Database 26ai — Data Concurrency and Consistency](https://docs.oracle.com/en/database/oracle/oracle-database/26/cncpt/data-concurrency-and-consistency.html)
 - [Oracle AI Database 26ai — SQL Processing for Application Developers, “Serializable Transactions and Referential Integrity”](https://docs.oracle.com/en/database/oracle/oracle-database/26/adfns/sql-processing-for-application-developers.html)
 - [Oracle AI Database 26ai — SET TRANSACTION](https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SET-TRANSACTION.html)
