@@ -4,57 +4,86 @@
 
 **A StatefulSet, generally available since Kubernetes 1.9, gives each replica a stable identity across Pod replacements.**
 
-A **Pod** groups one or more containers that run together. A **replica** is one copy of an application. A web shop can run two separate groups of Pods.
+A **Pod** groups containers that run together. A **replica** is one copy of an application. A web shop shows what stays stable, how Pods change, and why sticky sessions need no StatefulSet.
 
-- **Web servers.** The **Deployment** `web` uses a **ReplicaSet** to keep two Pods running. Both read carts from the same database, so either can serve a shopper.
-- **Database.** The **StatefulSet** `db` manages `db-0` and `db-1` directly. Each member needs a stable name so its peer can find it after a failure.
+1. [Stable identity](#1-stable-identity)
+2. [Ordered changes](#2-ordered-changes)
+3. [Sticky sessions](#3-sticky-sessions)
 
-Solid branches show Pod ownership. A **Service** helps clients reach Pods. Dashed lines show how each Service selects Pods by label, such as `app=db`.
+## 1. Stable identity
+
+The shop’s **Deployment** `web` uses a **ReplicaSet** to keep two interchangeable web Pods running. Its **StatefulSet** `db` manages `db-0` and `db-1` directly.
+
+Solid branches show ownership. A **Service** helps clients reach **ready** Pods: their containers run and pass any readiness checks. Dashed lines show each Service selecting Pods by label, such as `app=db`.
 
 ![statefulset-identity.svg](images/statefulset-identity.svg)
 
-## Why does a deleted `db-0` come back?
+Delete `db-0`, and the StatefulSet, still at `replicas: 2`, creates a new `db-0`. Its machine and Internet Protocol (IP) address can change. Three things stay.
 
-With `replicas: 2`, the StatefulSet replaces the missing `db-0`. The number, or *ordinal*, stays the same even if the machine and Internet Protocol (IP) address change.
+- **Ordinal.** The number in the name.
+- **Storage.** `volumeClaimTemplates` creates a **PersistentVolumeClaim (PVC)**, a storage request, per member. The new `db-0` reuses `data-db-0` and its files.
+- **Address.** A **headless Service** (`clusterIP: None`) named `db`, set as `serviceName: db`, gives each Pod a Domain Name System (DNS) name. In the same namespace (a group of Kubernetes resources), `db-0.db` resolves to the new Pod’s IP once it is ready.
 
-The StatefulSet uses the `data` template in `volumeClaimTemplates` to create a storage request called a **PersistentVolumeClaim (PVC)** per member. The new `db-0` reuses `data-db-0` to reopen files on its **persistent volume**, which outlives the Pod.
+Use a StatefulSet when it matters *which member* a replacement becomes.
 
-## Why is the address `db-0.db`?
+- **MySQL.** `db-0` accepts writes and `db-1` copies them from `db-0.db`. If `db-0` is replaced, `db-1` reconnects by name. Replication needs separate setup.
+- **ZooKeeper.** Each server’s id is its ordinal plus one, so a new `zk-1` rejoins as server 2.
 
-A **headless Service** has no shared IP address (`clusterIP: None`). Create one named `db` and set `serviceName: db` on the StatefulSet.
+## 2. Ordered changes
 
-In `db-0.db`, `db-0` names the Pod and `db` names the Service. Within the same namespace (a group of Kubernetes resources), the Domain Name System (DNS) can return the new Pod’s IP address once it is ready.
-
-## In what order do the Pods change?
-
-By default, the Pods change one at a time.
+By default, Pods change one at a time.
 
 - **Start up.** `db-1` starts once `db-0` is ready.
-- **Roll out an update.** Kubernetes updates `db-1`, waits for it to be ready, then updates `db-0`.
-- **Scale down.** Setting `replicas: 1` removes `db-1`, leaving only `db-0`.
+- **Update.** `db-1` is updated and ready before `db-0` changes.
+- **Scale down.** `replicas: 1` removes `db-1`.
 
-You can set `podManagementPolicy: Parallel` to let Pods start or stop together during scaling.
+`podManagementPolicy: Parallel` lets Pods start or stop together when scaling.
 
-## What happens to the claims?
+Scaling down or deleting the StatefulSet keeps claims by default (its **retention policy**), so a new `db-1` reuses `data-db-1`. Deleting a claim triggers the volume’s **reclaim policy**. A volume created on demand defaults to `Delete`, which destroys its files.
 
-The StatefulSet’s **retention policy** controls whether scaling down or deleting the StatefulSet also deletes claims. By default, it keeps them, so `db-1` can reuse `data-db-1` when you scale back up. If a claim is deleted, the volume’s **reclaim policy** determines what happens to the storage.
+## 3. Sticky sessions
 
-## When is a StatefulSet a good fit?
+Two different things are “sticky”.
 
-Use one when it matters *which member* a replacement becomes.
+- **Sticky identity:** which *name* a replacement Pod gets. A StatefulSet provides it.
+- **Sticky session:** which *Pod* gets a client’s next connection. A Service provides it, so the shop keeps its Deployment.
 
-- **MySQL.** The shop configures `db-0` to accept writes and `db-1` to copy them from `db-0.db`. If `db-0` is replaced, `db-1` can reconnect by name. Replication and backups need separate setup.
-- **ZooKeeper.** A startup script can assign each server its Pod’s ordinal plus one. In a StatefulSet named `zk`, a new `zk-1` then rejoins as server 2.
+With `sessionAffinity: ClientIP`, the `web` Service tries to send new connections from one source IP to the same ready Pod. That suits in-cluster clients. A browser often arrives through a proxying load balancer, so the Service sees the balancer’s IP. Stickiness is then set on the balancer, usually with its own cookie.
 
-## Do sticky sessions need a StatefulSet?
+The diagram tries a StatefulSet for the web Pods. The headless Service `peers` only gives Pods DNS names. The regular `web` Service still does sticky routing. The app, not the Service, reads its session cookie to find your cart.
 
-**No.** The shop can keep its **Deployment**. With `sessionAffinity: ClientIP`, the `web` Service tries to send new connections from one IP to the same ready Pod. The app uses a cookie to find your cart.
-
-What if a **StatefulSet** replaced the web **Deployment**? Two Services select Pods labeled `app=web`. The headless Service (`serviceName: peers`) provides Pod DNS names. The regular `web` Service handles **sticky sessions**.
-
-A new `web-0` keeps the name (**sticky identity**) but starts with fresh memory. Either Pod can load your cart from the shared database.
+A new `web-0` keeps its name but starts with fresh memory. Only a cart saved in the shared database survives.
 
 ![sticky-sessions.svg](images/sticky-sessions.svg)
+
+## Check your understanding
+
+1. `db-0` is replaced on another machine. What does it keep?
+
+   <details>
+   <summary>Answer</summary>
+
+   Its name, its claim `data-db-0`, and the address `db-0.db`.
+
+   </details>
+
+2. You scale `db` from 2 to 1. Which Pod leaves, and is its claim kept?
+
+   <details>
+   <summary>Answer</summary>
+
+   `db-1` leaves. Yes, by default.
+
+   </details>
+
+3. The web Pods need sticky sessions. Does that call for a StatefulSet?
+
+   <details>
+   <summary>Answer</summary>
+
+   No. The Service’s `sessionAffinity` does it. A StatefulSet keeps names, not memory.
+
+   </details>
 
 # Sources
 
@@ -65,7 +94,10 @@ A new `web-0` keeps the name (**sticky identity**) but starts with fresh memory.
 - [Kubernetes — Service selectors and headless Services](https://kubernetes.io/docs/concepts/services-networking/service/)
 - [Kubernetes — DNS names for Pods and Services](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
 - [Kubernetes — Service session affinity](https://kubernetes.io/docs/reference/networking/virtual-ips/#session-affinity)
+- [Kubernetes — Which source IP address a Service sees](https://kubernetes.io/docs/tutorials/services/source-ip/)
+- [Kubernetes Gateway API — Cookie-based session persistence at a proxy](https://gateway-api.sigs.k8s.io/geps/gep-1619/)
 - [Kubernetes — What changes when a Pod is replaced](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-lifetime)
+- [Kubernetes — When a Pod counts as ready](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-conditions)
 - [Kubernetes — PersistentVolumes, claims, and reclaim policies](https://kubernetes.io/docs/concepts/storage/persistent-volumes/)
 - [Kubernetes — Configuring database replication in a StatefulSet](https://kubernetes.io/docs/tasks/run-application/run-replicated-stateful-application/)
 - [Kubernetes — ZooKeeper server identities and hostnames](https://kubernetes.io/docs/tutorials/stateful-application/zookeeper/)
