@@ -15,9 +15,9 @@ Solid branches show Pod ownership. A **Service** helps clients reach Pods. Dashe
 
 ## Why does a deleted `db-0` come back?
 
-The StatefulSet still specifies `replicas: 2`. It creates a new `db-0` because member 0 is missing. The number, or *ordinal*, stays the same even if the machine and Internet Protocol (IP) address change.
+With `replicas: 2`, the StatefulSet replaces the missing `db-0`. The number, or *ordinal*, stays the same even if the machine and Internet Protocol (IP) address change.
 
-The shop defines a template named `data` in `volumeClaimTemplates`. The StatefulSet creates a storage request called a **PersistentVolumeClaim (PVC)** for each member. The new `db-0` reuses its claim `data-db-0` to reopen files on its **persistent volume**, which outlives the Pod.
+The StatefulSet uses the `data` template in `volumeClaimTemplates` to create a storage request called a **PersistentVolumeClaim (PVC)** per member. The new `db-0` reuses `data-db-0` to reopen files on its **persistent volume**, which outlives the Pod.
 
 ## Why is the address `db-0.db`?
 
@@ -29,9 +29,9 @@ In `db-0.db`, `db-0` names the Pod and `db` names the Service. Within the same n
 
 By default, the Pods change one at a time.
 
-- **Start up.** Kubernetes waits for `db-0` to be ready before starting `db-1`.
-- **Scale down.** Setting `replicas: 1` removes `db-1`. With `db-0` running, the requested count is met.
-- **Roll out an update.** With two replicas, Kubernetes updates `db-1`, waits for it to be ready, then updates `db-0`.
+- **Start up.** `db-1` starts once `db-0` is ready.
+- **Roll out an update.** Kubernetes updates `db-1`, waits for it to be ready, then updates `db-0`.
+- **Scale down.** Setting `replicas: 1` removes `db-1`, leaving only `db-0`.
 
 You can set `podManagementPolicy: Parallel` to let Pods start or stop together during scaling.
 
@@ -48,9 +48,13 @@ Use one when it matters *which member* a replacement becomes.
 
 ## Do sticky sessions need a StatefulSet?
 
-**No.** A **sticky identity** lets a new Pod take over as `db-0`. A **sticky session** affects which Pod gets the next connection. With `sessionAffinity: ClientIP`, the `web` Service tries to send connections from the same client IP to the same available Pod.
+**No.** The shop can keep its **Deployment**. With `sessionAffinity: ClientIP`, the `web` Service tries to send new connections from one IP to the same ready Pod. The app uses a cookie to find your cart.
 
-A cart kept only in a web Pod’s memory disappears with that Pod. The shop saves carts in the database, so either web Pod can retrieve yours. The shop can use a **Deployment** with or without sticky sessions.
+What if a **StatefulSet** replaced the web **Deployment**? Two Services select Pods labeled `app=web`. The headless Service (`serviceName: peers`) provides Pod DNS names. The regular `web` Service handles **sticky sessions**.
+
+A new `web-0` keeps the name (**sticky identity**) but starts with fresh memory. Either Pod can load your cart from the shared database.
+
+![sticky-sessions.svg](images/sticky-sessions.svg)
 
 # Sources
 
@@ -61,6 +65,7 @@ A cart kept only in a web Pod’s memory disappears with that Pod. The shop save
 - [Kubernetes — Service selectors and headless Services](https://kubernetes.io/docs/concepts/services-networking/service/)
 - [Kubernetes — DNS names for Pods and Services](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
 - [Kubernetes — Service session affinity](https://kubernetes.io/docs/reference/networking/virtual-ips/#session-affinity)
+- [Kubernetes — What changes when a Pod is replaced](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-lifetime)
 - [Kubernetes — PersistentVolumes, claims, and reclaim policies](https://kubernetes.io/docs/concepts/storage/persistent-volumes/)
 - [Kubernetes — Configuring database replication in a StatefulSet](https://kubernetes.io/docs/tasks/run-application/run-replicated-stateful-application/)
 - [Kubernetes — ZooKeeper server identities and hostnames](https://kubernetes.io/docs/tutorials/stateful-application/zookeeper/)
