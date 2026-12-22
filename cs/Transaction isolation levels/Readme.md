@@ -14,25 +14,22 @@
 
 A **transaction** groups operations into one unit. Imagine inserting an order and its line items. `COMMIT` saves the changes together, and `ROLLBACK` discards them together. That all-or-nothing property is **atomicity**. Whether a report can see the unfinished order is a question of **isolation**. These are two of the four transaction properties known as ACID (atomicity, consistency, isolation, and durability). [ACID vs BASE](../ACID%20vs%20BASE/Readme.md)
 
-Read down a column to see which outcomes a SQL isolation level can allow. The three read-anomaly rows show the standard’s minimum guarantees. Where an outcome is **possible**, a database may still prevent it.
+Each row shows one SQL isolation level. Read across it to see which **read anomalies** it prevents. **Possible** means the SQL standard allows the anomaly. A database may offer stronger guarantees.
 
-| What can another transaction cause? | Read Uncommitted | Read Committed | Repeatable Read | Serializable |
-| --- | --- | --- | --- | --- |
-| **Dirty read** — I see a value before its writer commits. | Possible | Prevented | Prevented | Prevented |
-| **Non-repeatable read** — I reread a row and see a change someone else committed. | Possible | Possible | Prevented | Prevented |
-| **Phantom read** — I repeat a search and a different set of rows matches. | Possible | Possible | Possible | Prevented |
-| **Lost update** — I write a value calculated from an earlier read and overwrite another transaction’s committed change to the same row. | Possible | Possible | Depends on the database | Prevented |
-| **Serialization anomaly** — the committed result is impossible in any serial order. | Possible | Possible | Possible | Prevented |
+| Isolation level | Dirty read | Non-repeatable read | Phantom read |
+| --- | --- | --- | --- |
+| **Read Uncommitted** | Possible | Possible | Possible |
+| **Read Committed** | Prevented | Possible | Possible |
+| **Repeatable Read** | Prevented | Prevented | Possible |
+| **Serializable** | Prevented | Prevented | Prevented |
 
-The lost-update row assumes each buyer reads the stock and writes its replacement in one transaction. At Repeatable Read, PostgreSQL 18 rejects the second buyer’s update if the first buyer committed a change to that row after the second buyer took its snapshot. In MySQL 8.4 InnoDB, an ordinary `SELECT` leaves the row unlocked, so the second buyer’s `SET stock = 8` can overwrite the first buyer’s committed `9`.
+In the opening example, seeing `100` and then `80` for the same account is a **non-repeatable read**. Read Committed allows it. Repeatable Read and Serializable prevent it.
 
-A **serial order** means running whole transactions one at a time. Serializable transactions can overlap in time. Their reads and writes must still make sense in at least one serial order. The on-call example below shows how to test that by hand.
+**Serializable** gives a broader guarantee. A **serial order** means running whole transactions one at a time. When all transactions use Serializable, they can overlap, but the committed transactions must produce the same reads and writes as in some serial order. A result that fits no serial order is a **serialization anomaly**.
 
 ## 2. Three ways reads can go wrong
 
-A can encounter all three anomalies using only `SELECT`. A **lost update** also starts with a read, but it occurs when a later write based on that read overwrites someone else’s change. The stock example in the next section shows how.
-
-Read each timeline from top to bottom. A is the reader and B is the writer. A stays in one transaction throughout each example.
+Read each timeline from top to bottom. A uses only `SELECT` and stays in one transaction throughout each example. B is the writer.
 
 ### Dirty read
 
@@ -54,11 +51,29 @@ A searches for orders with `amount >= 100`. That condition is called a **predica
 
 ## 3. Lost updates on one row
 
-A shop has ten items in stock. A sells one and B sells two. Both transactions read `10` and calculate the replacement stock in the application. A writes `9` and commits. B then writes `8` and commits. Stock should be `7`. B’s write has erased A’s sale from the count. This is a **lost update**.
+A **lost update** is a write anomaly. It happens when a transaction calculates a new value from an earlier read and overwrites a change another transaction made in the meantime.
+
+A shop has ten items in stock. A sells one and B sells two. Both transactions read `10` and calculate the replacement stock in the application. A writes `9` and commits. B then writes `8` and commits. Stock should be `7`. B’s write has erased A’s sale from the count.
 
 ![lost-update.svg](images/lost-update.svg)
 
-A **dirty write** would overwrite a change that was still uncommitted. Here B overwrote a *committed* change. Read Committed can allow this because the earlier read of `10` was valid. The error came from reusing it to calculate a later write.
+A **dirty write** would overwrite a change that was still uncommitted. Here B overwrote a *committed* change.
+
+### Which levels prevent this lost update?
+
+Each sale runs in a single transaction. A and B both read `10` with an ordinary `SELECT` before either tries to write.
+
+**Read Uncommitted** and **Read Committed** can both allow the overwrite. The stock really was `10` when A and B read it. The error came when B reused `10` after A had changed the stock to `9`.
+
+At **Repeatable Read**, the outcome depends on the database.
+
+- **PostgreSQL 18** rejects B’s update with error `40001` if A commits `9` after B’s first read. B must retry the whole transaction. It now reads `9` and calculates `7`.
+- **MySQL 8.4 InnoDB** leaves the row unlocked after the read. Even after A commits `9`, B can still read `10` from its original view of the data. B’s `SET stock = 8` can overwrite the committed `9`.
+- **SQL Server** holds a **shared lock** on the stock row for each transaction until it ends. Both can read, but neither can write while the other holds that lock. If both try to write, each can end up waiting for the other. This is a **deadlock**. SQL Server rolls back one transaction so the other can proceed.
+
+**Serializable** prevents this lost update. A and B cannot both commit replacements calculated from `10`. Once both sales succeed, including any necessary retry, either serial order leaves `7` items.
+
+### How to reserve stock safely
 
 In PostgreSQL at Read Committed, B can reserve two units by putting the stock check and subtraction in one statement. The primary key `id` identifies the item.
 
@@ -103,11 +118,15 @@ At Read Committed, the `READ_COMMITTED_SNAPSHOT` database option determines how 
 
 ### Oracle
 
-Oracle AI Database 26 offers **Read Committed (the default)**, Serializable, and a read-only transaction mode. Follow each row of the diagram from left to right. Under Read Committed, a new query picks up the committed withdrawal. Under Serializable or Read Only, both queries share the transaction’s starting view and read `100`.
+Oracle AI Database 26ai offers **Read Committed (the default)**, Serializable, and a read-only transaction mode. Follow each row of the diagram from left to right. Under Read Committed, a new query picks up the committed withdrawal. Under Serializable or Read Only, both queries share the transaction’s starting view and read `100`.
 
 ![read-consistency-scope.svg](images/read-consistency-scope.svg)
 
-Oracle Serializable also sees its own changes. Trying to update a row another transaction changed and committed after the snapshot began can raise `ORA-08177`. Checks across rows need separate care. Oracle documents an example in which one transaction checks that a parent row exists and inserts a child, while another checks for children and deletes the parent. When the relationship is enforced only by those application checks, both transactions can commit and leave an orphaned child.
+An Oracle `SERIALIZABLE` transaction also sees its own changes. Trying to update a row that another transaction changed and committed after the snapshot began can raise `ORA-08177`.
+
+**Oracle’s `SERIALIZABLE` mode can still allow write skew.** Suppose only the application checks that every child row has a parent. A finds the parent. B finds no children. A inserts a child and B deletes the parent. Both can commit, leaving the child without a parent.
+
+That outcome violates the SQL standard’s serializability guarantee. If A went first, B would find the child and keep the parent. If B went first, A would find no parent and skip the insert.
 
 For an Oracle report that counts orders and totals their amounts, use `SET TRANSACTION READ ONLY` as the first statement of the transaction. Both queries then describe the same set of orders, even if a new order commits between them. The reporting transaction cannot modify the orders.
 
@@ -165,12 +184,12 @@ COMMIT;
 
    </details>
 
-6. A new order commits between an Oracle report’s count and sum. Which mode lets both queries describe the original set of orders, and when must the report request it?
+6. A new order commits between an Oracle report’s count and sum. Which mode gives both queries the same snapshot and prevents the report from changing orders? When must the report request it?
 
    <details>
    <summary>Answer</summary>
 
-   Use `SET TRANSACTION READ ONLY` as the first statement. Both queries then use one transaction-wide snapshot. At Oracle’s default Read Committed level, the sum can include an order that the count missed.
+   Use `SET TRANSACTION READ ONLY` as the first statement of the transaction. The report sees one snapshot and cannot modify orders. Oracle’s `SERIALIZABLE` mode also gives both queries the same snapshot, but it permits writes.
 
    </details>
 
@@ -184,7 +203,9 @@ COMMIT;
 - [Berenson et al. — A Critique of ANSI SQL Isolation Levels](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr-95-51.pdf)
 - [Ports and Grittner — Serializable Snapshot Isolation in PostgreSQL, §2.1.1, on-call example](https://danports.net/papers/ssi-vldb12.pdf)
 - [Microsoft — SET TRANSACTION ISOLATION LEVEL](https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql?view=sql-server-ver17)
+- [Microsoft — Transaction locking and row versioning guide, “Update locks”](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide?view=sql-server-ver17#update-locks)
+- [Microsoft — SQL Server deadlocks guide](https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-deadlocks-guide?view=sql-server-ver17)
 - [MySQL 8.4 — InnoDB Consistent Nonlocking Reads](https://dev.mysql.com/doc/refman/8.4/en/innodb-consistent-read.html)
-- [Oracle AI Database 26 — Data Concurrency and Consistency](https://docs.oracle.com/en/database/oracle/oracle-database/26/cncpt/data-concurrency-and-consistency.html)
-- [Oracle AI Database 26 — SQL Processing for Application Developers, “Serializable Transactions and Referential Integrity”](https://docs.oracle.com/en/database/oracle/oracle-database/26/adfns/sql-processing-for-application-developers.html)
-- [Oracle AI Database 26 — SET TRANSACTION](https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SET-TRANSACTION.html)
+- [Oracle AI Database 26ai — Data Concurrency and Consistency](https://docs.oracle.com/en/database/oracle/oracle-database/26/cncpt/data-concurrency-and-consistency.html)
+- [Oracle AI Database 26ai — SQL Processing for Application Developers, “Serializable Transactions and Referential Integrity”](https://docs.oracle.com/en/database/oracle/oracle-database/26/adfns/sql-processing-for-application-developers.html)
+- [Oracle AI Database 26ai — SET TRANSACTION](https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SET-TRANSACTION.html)

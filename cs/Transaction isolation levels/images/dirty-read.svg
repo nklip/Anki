@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="666" viewBox="0 0 1080 666" role="img" aria-labelledby="dirty-read-title dirty-read-desc">
-<title id="dirty-read-title">Dirty read: using a value that never commits</title>
+<title id="dirty-read-title">Dirty read: A sees B’s uncommitted change</title>
 <desc id="dirty-read-desc">Dirty read shown as three steps from top to bottom. The committed balance initially equals 100. Transaction B writes balance 80 without committing. Transaction A reads and uses the uncommitted value 80. B rolls back, restoring balance 100. A has used a value that never became committed data.</desc>
 <!-- Shared typography and semantic colors; each event is an explicit chronological step. -->
 <defs>
@@ -21,8 +21,8 @@
 <!-- Canvas, lesson, and the state before either transaction acts. -->
 <rect width="1080" height="666" fill="#ffffff"/>
 
-<text x="32" y="48" class="title" >Dirty read: using a value that never commits</text>
-<text x="32" y="82" class="subtitle" >A reads B’s unfinished change before B decides to keep it.</text>
+<text x="32" y="48" class="title" >Dirty read: A sees B’s uncommitted change</text>
+<text x="32" y="82" class="subtitle" >A reads 80 before B decides whether to commit or roll back.</text>
 <rect x="32" y="105" width="1016" height="53" rx="10" fill="#f1f5f9"/>
 <text x="52" y="139" class="initial" >Starting committed balance = 100</text>
 <!-- Lane labels distinguish the two transactions; time advances down the numbered rail. -->
