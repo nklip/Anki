@@ -20,6 +20,7 @@ Every card lives in its own folder as `Readme.md`, with its diagrams in a siblin
  * [Data structures. Ring buffer](./Data%20structures.%20Ring%20buffer/Readme.md) - fixed-array slot reuse, wraparound, queue operations, and full/empty handling
  * [Data structures. Trie](./Data%20structures.%20Trie/Readme.md) - what a trie is, word endings and prefix lookup, time and space complexity, and practical uses
  * [Design Patterns](./Design%20Patterns/Readme.md) - concise explanations of nine patterns and terms, including Decorator versus Wrapper
+ * [Docker](./Docker/Readme.md) - how Docker runs two containers from one image and keeps their file changes separate
  * [Docker. Best practices](./Docker.%20Best%20practices/Readme.md) - choosing base images, separating build and runtime stages, reusing cached work, and testing rebuilt images
  * [Encoded vs Encrypted](./Encoded%20vs%20Encrypted/Readme.md) - Base64 versus confidentiality, symmetric and asymmetric encryption, and what digital signatures verify
  * [Functional programming](./Functional%20programming/Readme.md) - core functional ideas and three Java examples that calculate the same checkout total in functional, imperative, and object-oriented styles

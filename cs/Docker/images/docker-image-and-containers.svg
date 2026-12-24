@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="667" viewBox="0 0 800 667" role="img" aria-labelledby="title description">
+  <title id="title">One Docker image, two containers</title>
+  <desc id="description">The café website image contains a file named status.txt with the word Open. Docker starts two containers from this image. Editing the file in container A changes its value to Closed. Container B and the image still contain Open.</desc>
+
+  <!-- Shared type and file outline keep all three views of status.txt comparable. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #253b4c; text-anchor: middle; }
+      .heading { font-size: 38px; font-weight: bold; fill: #172b3a; }
+      .panel-title { font-size: 31px; font-weight: bold; }
+      .detail { font-size: 25px; }
+      .code { font-family: Menlo, Consolas, monospace; font-size: 24px; }
+      .value { font-size: 34px; font-weight: bold; }
+      .blue { fill: #175b8e; }
+      .green { fill: #17604b; }
+      .amber { fill: #93400d; }
+      .summary { font-size: 27px; font-weight: bold; fill: #172b3a; }
+    </style>
+    <g id="file" fill="none" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M0 0 H29 L44 15 V56 H0 Z M29 0 V15 H44"/>
+      <path d="M10 26 H34 M10 36 H34 M10 46 H24"/>
+    </g>
+  </defs>
+
+  <!-- Read from the shared image down to the two independent containers. -->
+  <rect width="800" height="667" fill="#f8fafc"/>
+  <text class="heading" x="400" y="55">One Docker image, two containers</text>
+
+  <!-- The stacked layers and the source file belong to the same read-only image. -->
+  <g id="website-image">
+    <rect x="32" y="85" width="736" height="154" rx="22" fill="#eaf3fb" stroke="#6290b5" stroke-width="2"/>
+    <g id="image-layers" stroke="#175b8e" stroke-width="3.5" stroke-linejoin="round">
+      <path d="M66 178 L108 158 L150 178 L108 198 Z" fill="#8abde2"/>
+      <path d="M66 161 L108 141 L150 161 L108 181 Z" fill="#c2e1f5"/>
+      <path d="M66 144 L108 124 L150 144 L108 164 Z" fill="#ffffff"/>
+    </g>
+    <text class="panel-title blue" x="286" y="153">Café website</text>
+    <text class="detail" x="286" y="191">Read-only image</text>
+    <rect x="434" y="107" width="312" height="110" rx="14" fill="#ffffff" stroke="#9cbdd5" stroke-width="2"/>
+    <use href="#file" x="473" y="134" stroke="#175b8e"/>
+    <text class="code" x="626" y="151">status.txt</text>
+    <text class="value blue" x="626" y="194">Open</text>
+  </g>
+
+  <!-- Each shaft ends two pixels inside its head. Both tips meet the outer panel strokes. -->
+  <g id="run-commands" fill="#41627c">
+    <path id="run-a-shaft" d="M112 240 V309" stroke="#41627c" stroke-width="5" data-connector="true"/>
+    <polygon points="100,307 124,307 112,329"/>
+    <path id="run-b-shaft" d="M492 240 V309" stroke="#41627c" stroke-width="5" data-connector="true"/>
+    <polygon points="480,307 504,307 492,329"/>
+    <text class="code" x="235" y="292">docker run</text>
+    <text class="code" x="615" y="292">docker run</text>
+  </g>
+
+  <!-- Only A has a local edit. Its filename stays aligned with the original in B. -->
+  <g id="container-a">
+    <rect x="32" y="330" width="356" height="241" rx="22" fill="#fff2e3" stroke="#c68c50" stroke-width="2"/>
+    <text class="panel-title amber" x="210" y="378">Container A</text>
+    <text class="detail" x="210" y="414">Reads the edited file</text>
+    <rect x="54" y="439" width="312" height="110" rx="14" fill="#ffffff" stroke="#e0b88c" stroke-width="2"/>
+    <use href="#file" x="93" y="466" stroke="#93400d"/>
+    <text class="code" x="246" y="483">status.txt</text>
+    <text class="value amber" x="246" y="526">Closed</text>
+  </g>
+
+  <!-- B reads the original value from the image. -->
+  <g id="container-b">
+    <rect x="412" y="330" width="356" height="241" rx="22" fill="#eaf6ee" stroke="#6f9a7b" stroke-width="2"/>
+    <text class="panel-title green" x="590" y="378">Container B</text>
+    <text class="detail" x="590" y="414">Reads the original file</text>
+    <rect x="434" y="439" width="312" height="110" rx="14" fill="#ffffff" stroke="#a3c8b2" stroke-width="2"/>
+    <use href="#file" x="473" y="466" stroke="#17604b"/>
+    <text class="code" x="626" y="483">status.txt</text>
+    <text class="value green" x="626" y="526">Open</text>
+  </g>
+
+  <!-- Relate the two observed values to the unchanged source image. -->
+  <text class="summary" x="400" y="629">Only A sees the edit. The image stays the same.</text>
+</svg>
