@@ -81,7 +81,7 @@
     <text x="1210" y="739" class="amount center">20 + 3 = 23</text>
   </g>
 
-  <!-- Calls reach the object boundary. The dashed return carries the result back to the caller. -->
+  <!-- The cart's 3-unit border starts at x=702.5. Call tips and the dashed return meet that edge. -->
   <g id="cart-calls-and-state">
     <rect x="45" y="811" width="1410" height="408" rx="22" fill="#f8efe2"/>
     <text x="83" y="871" class="heading brown">Object-oriented</text>
@@ -92,19 +92,19 @@
     <text x="742" y="949" class="strong brown">Inside the Cart object</text>
 
     <text x="98" y="1007" class="code">cart.addBook(8)</text>
-    <path class="arrow" d="M451 996 H696"/>
+    <path class="arrow" d="M451 996 H696.5"/>
     <text x="742" y="1007" class="label">Private list grows from [] to [8].</text>
 
     <text x="98" y="1056" class="code">cart.addBook(12)</text>
-    <path class="arrow" d="M451 1045 H696"/>
+    <path class="arrow" d="M451 1045 H696.5"/>
     <text x="742" y="1056" class="label">List grows from [8] to [8, 12].</text>
 
     <text x="98" y="1105" class="code">cart.total(3)</text>
-    <path class="arrow" d="M451 1094 H696"/>
+    <path class="arrow" d="M451 1094 H696.5"/>
     <text x="742" y="1105" class="label">Method adds 8 + 12 + 3.</text>
 
     <text x="98" y="1162" class="strong brown">Receives $23</text>
-    <path class="arrow return" d="M702 1150 H457"/>
+    <path class="arrow return" d="M702.5 1150 H457"/>
     <text x="742" y="1162" class="label">Returns 23. List stays [8, 12].</text>
   </g>
 </svg>

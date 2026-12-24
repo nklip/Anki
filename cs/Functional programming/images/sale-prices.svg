@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc">
+  <title id="title">Which book gets the $8 sale price?</title>
+  <desc id="desc">Each row follows a book through a Java stream from left to right. The filter skips book A at $8 and keeps B at $10 and C at $12. The map operation subtracts $2 from each qualifying price. The result of toList is [8, 10], with $8 coming from book B.</desc>
+
+  <!-- Reuse the book cover and page edges. Letters identify the same books across the rows. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; text-anchor: start; fill: #19313d; }
+      .title { font-size: 60px; font-weight: 700; }
+      .intro { font-size: 38px; }
+      .heading { font-size: 42px; font-weight: 700; }
+      .code { font-family: Menlo, Consolas, monospace; font-size: 40px; font-weight: 700; }
+      .label { font-size: 35px; }
+      .amount { font-size: 44px; font-weight: 700; }
+      .decision { font-size: 37px; font-weight: 700; }
+      .calculation { font-size: 38px; }
+      .center { text-anchor: middle; }
+      .blue { fill: #264d71; }
+      .green { fill: #105b4c; }
+      .brown { fill: #77471d; }
+      .letter { text-anchor: middle; font-size: 42px; font-weight: 700; fill: #fff; }
+      .pass { fill: #fff; stroke: #73a495; stroke-width: 2; }
+      .arrow { fill: none; stroke: #405963; stroke-width: 4; marker-end: url(#head); }
+    </style>
+    <g id="book">
+      <rect width="84" height="108" rx="10" fill="#264d71"/>
+      <path d="M16 0 V90" stroke="#89b3cc" stroke-width="4"/>
+      <path d="M80 91 H12 A6 6 0 0 0 12 103 H80 Z" fill="#fff"/>
+      <path d="M16 97 H80" stroke="#b0c7d6" stroke-width="2"/>
+    </g>
+    <!-- Each tip projects six units past its shaft and meets the near edge of the border. -->
+    <marker id="head" markerWidth="19" markerHeight="18" viewBox="0 0 19 18" refX="13" refY="9" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L19 9 L0 18 Z" fill="#405963"/>
+    </marker>
+  </defs>
+
+  <!-- Column labels pair each Java operation with the rule applied to one book. -->
+  <rect width="1200" height="1000" fill="#fcfcf9"/>
+  <text x="44" y="78" class="title">Which book gets the $8 sale price?</text>
+  <text x="46" y="138" class="intro">Only books priced at $10 or more get $2 off.</text>
+  <g id="column-headings">
+    <rect x="36" y="178" width="1128" height="594" rx="22" fill="#e9f1f7"/>
+    <text x="193" y="246" class="heading center blue">Book prices</text>
+    <text x="193" y="299" class="label center">[8, 10, 12]</text>
+    <text x="557" y="246" class="code center green">filter</text>
+    <text x="557" y="299" class="label center">At least $10?</text>
+    <text x="966" y="246" class="code center green">map</text>
+    <text x="966" y="299" class="label center">Subtract $2</text>
+    <path d="M70 330 H1130 M70 476 H1130 M70 620 H1130" fill="none" stroke="#c2d0db" stroke-width="2"/>
+  </g>
+
+  <!-- A stops at the filter. Its row has no connector to the map operation. -->
+  <g id="book-a">
+    <use href="#book" x="88" y="349"/>
+    <text x="138" y="410" class="letter">A</text>
+    <text x="251" y="418" class="amount center">$8</text>
+    <path class="arrow" d="M316 403 H402"/>
+    <rect x="409" y="361" width="296" height="84" rx="16" fill="#f8efe2" stroke="#bc976a" stroke-width="2"/>
+    <text x="557" y="416" class="decision center brown">No, skip A</text>
+    <text x="966" y="415" class="label center brown">No sale price</text>
+  </g>
+
+  <!-- B meets the threshold exactly. Its discounted price matches A's original price. -->
+  <g id="book-b">
+    <use href="#book" x="88" y="494"/>
+    <text x="138" y="555" class="letter">B</text>
+    <text x="251" y="563" class="amount center">$10</text>
+    <path class="arrow" d="M316 548 H402"/>
+    <rect x="409" y="506" width="296" height="84" rx="16" class="pass"/>
+    <text x="557" y="561" class="decision center green">Yes, keep B</text>
+    <path class="arrow" d="M706 548 H801"/>
+    <rect x="808" y="506" width="316" height="84" rx="16" class="pass"/>
+    <text x="966" y="561" class="calculation center">$10 − $2 = <tspan class="green" font-weight="700">$8</tspan></text>
+  </g>
+
+  <!-- C follows B in the source and in the result. -->
+  <g id="book-c">
+    <use href="#book" x="88" y="642"/>
+    <text x="138" y="703" class="letter">C</text>
+    <text x="251" y="711" class="amount center">$12</text>
+    <path class="arrow" d="M316 696 H402"/>
+    <rect x="409" y="654" width="296" height="84" rx="16" class="pass"/>
+    <text x="557" y="709" class="decision center green">Yes, keep C</text>
+    <path class="arrow" d="M706 696 H801"/>
+    <rect x="808" y="654" width="316" height="84" rx="16" class="pass"/>
+    <text x="966" y="709" class="calculation center">$12 − $2 = <tspan class="green" font-weight="700">$10</tspan></text>
+  </g>
+
+  <!-- The result preserves the order of the two books that passed the filter. -->
+  <g id="sale-prices">
+    <rect x="36" y="798" width="1128" height="166" rx="22" fill="#e6f3ed"/>
+    <text x="76" y="865" class="code green">toList()</text>
+    <text x="76" y="923" class="label">Collect the prices of B and C in order.</text>
+    <path class="arrow" d="M705 881 H801"/>
+    <rect x="808" y="831" width="316" height="100" rx="16" class="pass"/>
+    <text x="966" y="896" class="amount center green">[8, 10]</text>
+  </g>
+</svg>
