@@ -26,7 +26,8 @@ Each topic has its own folder, with diagrams in its `images/` directory.
  * [Presigned URLs](./Presigned%20URLs/Readme.md) — S3 versus CloudFront signatures, private origins, cache behavior, expiration, uploads, and revocation.
  * [RabbitMQ](./RabbitMQ/Readme.md) — exchanges and queues, acknowledgements, retries, replication, Kafka comparison, and real production examples.
  * [Raft](./Raft/Readme.md) — why etcd, Consul and KRaft need it, terms and the three server states, leader election, log replication and repair, the voting rule that keeps committed entries, and its limits.
- * [Redis](./Redis/Readme.md) — internals, deployments, common patterns, and CDN data placement.
+ * [Redis](./Redis/Readme.md) — data types, atomicity, memory and durability, deployments, and when to use Redis, a CDN, or durable storage.
+ * [Redis. Patterns](./Redis.%20Patterns/Readme.md) — eight ways an online shop uses Redis for cache-aside, shared sessions, rate limits, leaderboards, Pub/Sub, background jobs with Streams, idempotent retries, and short leases.
  * [Sharding](./Sharding/Readme.md) — sharding explained through PostgreSQL: partitions and shards, horizontal versus vertical partitioning, splitting by range, hash or directory, rebalancing, request routing, cross-shard costs, declarative partitioning, postgres_fdw, Citus, and application-level sharding.
  * [Sticky Sessions](./Sticky%20Sessions/Readme.md) — pinning mechanisms, their costs, and the stateless alternative.
  * [Transactions. Saga](./Transactions.%20Saga/Readme.md) — a $1 transfer between two PostgreSQL databases in SQL steps, compensation, orchestration with a Java orchestrator, choreography, timeouts and safe retries, the outbox, recovery, and comparison with TCC.
