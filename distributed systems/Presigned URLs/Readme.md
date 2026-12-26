@@ -1,382 +1,281 @@
-# Presigned URLs: S3 versus CDN
+# Presigned URLs
 
 <sub>[Back to Distributed Systems](../Readme.md#content)</sub>
 
-**A signed URL carries a time-limited permission to request a resource. An S3 presigned URL is validated by S3; a CDN signed URL is validated by the content delivery network before it serves the file.** Your application decides who deserves access and issues the URL. The client transfers the file through the service named in that URL, so your application need not relay the file bytes.
+A **presigned URL** lets someone upload or download a file for a limited time without needing their own cloud credentials. Your application checks the user’s permission and signs a link. The signature lets the service verify what your application approved. The file travels directly between that service and the client.
 
-This article uses **Amazon CloudFront** as the concrete CDN example. Other CDNs have their own signing formats and rules. We will compare the two trust models, explain private S3 access behind CloudFront, and separate access expiration from cache freshness. Then we will examine reuse and revocation, choose upload and download designs, and diagnose common failures. You can [check your understanding](#check-your-understanding) at the end.
+**Amazon S3 checks a signed request. Amazon CloudFront checks a signed access policy before serving a file, even from cache.** Follow a course video from upload to playback to see which link to issue, when it expires and why a request might fail.
 
-## The problem: private files without relaying every byte
+1. [Choosing who serves the file](#1-choosing-who-serves-the-file)
+2. [What the S3 signature covers](#2-what-the-s3-signature-covers)
+3. [A direct upload that prevents overwrites](#3-a-direct-upload-that-prevents-overwrites)
+4. [How CloudFront protects cached files](#4-how-cloudfront-protects-cached-files)
+5. [Link expiration and cache freshness](#5-link-expiration-and-cache-freshness)
+6. [Reuse and revocation](#6-reuse-and-revocation)
+7. [Diagnosing failed requests](#7-diagnosing-failed-requests)
 
-Imagine a course website. An instructor uploads a video; a paying student watches it. The application knows who the instructor and student are, but the storage service does not understand the website's login session or purchase records. The course website, resource names, and times below are illustrative teaching examples, not a production deployment.
+## 1. Choosing who serves the file
 
-A signed URL bridges that gap. The backend checks the user's permission, chooses the resource and restrictions, and returns a URL that the receiving service can verify. For a video upload, that can avoid sending the entire file through an application server just to forward it to storage.
+Maya paid for course 42. When she presses Play, the course backend checks her enrollment and looks up the file for that lesson. Why look it up? If the backend signs any file path Maya supplies, she could request a video from course 43.
 
-Some vocabulary makes the distinction clearer:
+Amazon Simple Storage Service (**S3**) stores files as **objects** in a **bucket**. The object’s **key** is its name within the bucket, such as `courses/42/intro.mp4`. Amazon CloudFront is a **content delivery network (CDN)**. Its servers, called **edge locations**, can keep copies near viewers. The service that supplies the original file is the **origin**, here a private S3 bucket.
 
-- **S3**, Amazon Simple Storage Service, is part of Amazon Web Services (**AWS**). It stores objects in buckets. An **object key** is the object's name within a bucket, such as `courses/42/intro.mp4`.
-- A **CDN** distributes content through servers called **edge locations**. Its **origin** is the service from which it obtains content, such as S3. The **viewer** is the client requesting the file.
-- A CloudFront **distribution** is the configuration connecting viewer-facing domains, caching rules, and origins.
-- An AWS **principal** is the identity behind a request, such as the backend's AWS role. Its permissions determine which actions it may perform.
-- **Origin Access Control (OAC)** lets CloudFront sign requests to a private origin. An S3 **bucket policy** defines access rules for that bucket. Together, they can allow CloudFront to read private files from S3.
-- A **signature** lets the receiver verify signed information and its authorized signer. It does not hide the URL's contents; use HTTPS for transport encryption.
-- A **bearer token** grants access to whoever presents it and meets its restrictions. A signed URL normally behaves this way: it is not inherently tied to the person to whom you sent it.
+| What the course site needs | What the backend can issue | Where the bytes go |
+|---|---|---|
+| An instructor uploads a recording | S3 presigned `PUT` | Instructor → S3 |
+| Maya downloads her personal certificate | S3 presigned `GET` | S3 → Maya |
+| Many students watch the same video | CloudFront signed URL | CloudFront → viewers, with a shared cached copy when available |
 
-The two sequences show successful downloads. Read from top to bottom: the client asks the backend for access, the backend creates and returns a URL, and the client uses it to fetch the file. Each participant has a vertical dashed line, called a **lifeline**; boxes on that line show work performed there.
+Here `GET` reads a file and `PUT` writes one. Both are methods of the Hypertext Transfer Protocol (HTTP). This site sends uploads straight to S3. CloudFront can also forward `PUT` if the distribution and origin allow it.
 
-**S3 download.** The backend's software development kit (SDK) creates the URL locally using available AWS credentials. S3 validates the request when the client uses that URL and returns the file directly to the client.
+## 2. What the S3 signature covers
+
+Read the arrows from top to bottom. For a direct download, Maya’s browser makes two requests. The backend returns the signed link. S3 returns the video.
 
 ![s3-presigned-url-sequence.svg](images/s3-presigned-url-sequence.svg)
 
-**CloudFront download.** The backend creates the URL with its private key; CloudFront validates it with the trusted public key. The lower part shows alternatives: serve a fresh cached copy, or fetch from private S3 with a separate OAC-signed request and return the file through CloudFront.
+The backend uses a **role**, an identity in Amazon Web Services (AWS). AWS Identity and Access Management (IAM) controls what the role can do. With the role’s credentials, the backend’s software development kit (**SDK**) signs the URL locally.
 
-![cloudfront-signed-url-sequence.svg](images/cloudfront-signed-url-sequence.svg)
+**S3 checks permissions when the client uses the link.** A backend with only `s3:GetObject` can generate an upload URL. S3 will verify the signature but deny the write because the role lacks `s3:PutObject`.
 
-## The comparison at a glance
+### Reading the link
 
-| Question | S3 presigned URL | CloudFront signed URL |
-|---|---|---|
-| Where does the client send the request? | An S3 endpoint | A CloudFront distribution domain or its configured custom domain |
-| Who signs it? | A signer using AWS credentials, commonly a backend role | A signer holding a private key whose public key CloudFront trusts |
-| What is signed? | An S3 request: method, object path, query parameters, and signed headers | A policy describing the resource URL and access conditions |
-| Who validates the client's signature? | S3 | CloudFront at the edge |
-| What grants access to the S3 object? | The signing principal's effective AWS permissions | Separately configured origin access, such as OAC and an S3 bucket policy |
-| Where can a download come from? | S3 directly | A reusable CDN cache entry, or an origin fetch through CloudFront |
-| Typical use | Direct uploads; direct downloads of private objects | Restricted downloads and streaming through a CDN |
-| What limits its lifetime? | Requested expiry, credential lifetime, and applicable policies | Signed policy time limits and continued trust in the signing key |
-
-These mechanisms can serve different parts of the same application. An S3 upload URL and a CloudFront download URL can ultimately refer to the same stored object.
-
-## An S3 presigned URL is bound to a request
-
-**AWS Identity and Access Management (IAM)** defines which actions a principal, such as a backend role, may perform. A presigned `GET` requires the signing principal to have the relevant read permission; a presigned `PUT` requires write permission. Generating a URL does not create permissions that the signer lacks.
-
-With **AWS Signature Version 4 (SigV4)**, the signer derives a signing key from its AWS secret access key. It signs a normalized representation of the request. S3 reconstructs the expected signature and evaluates the request's permissions when the URL is used.
-
-The signed method matters. A URL made for `PUT` is not also a `GET` permission. The object key, host, query parameters other than the signature itself, and headers listed in `X-Amz-SignedHeaders` participate in that signature. For example, if `Content-Type` was included in the signed headers, the upload must send that signed value.
-
-This schematic URL is deliberately incomplete and nonfunctional; the line breaks and placeholders are for teaching:
+Suppose the backend signs at noon on July 1, 2026, in Coordinated Universal Time (UTC). Both URL examples use placeholders and line breaks.
 
 ```text
 https://course-files.s3.us-east-1.amazonaws.com/courses/42/intro.mp4
 ?X-Amz-Algorithm=AWS4-HMAC-SHA256
-&X-Amz-Credential=<access-key-id-and-encoded-scope>
-&X-Amz-Date=<signing-time>
+&X-Amz-Credential=<key-id-and-encoded-scope>
+&X-Amz-Date=20260701T120000Z
 &X-Amz-Expires=300
 &X-Amz-SignedHeaders=host
-&X-Amz-Security-Token=<temporary-session-token>
+&X-Amz-Security-Token=<session-token>
 &X-Amz-Signature=<signature>
 ```
 
-`300` requests five minutes of validity. The credential scope identifies the date, region, and service. Temporary session credentials also require the session token. The secret access key is not placed in the URL. The HTTP method is part of the signed request even though it is not shown as a separate query parameter.
+- `X-Amz-Expires=300` requests **five minutes from signing**. If Maya clicks at 12:04, she has one minute left to start a request.
+- `X-Amz-Credential` identifies the access key and its scope (date, region and service). Temporary credentials also require the session token. The secret access key stays with the signer.
+- AWS Signature Version 4 (**SigV4**) covers the method, path, query parameters except the signature itself, and the headers named in `X-Amz-SignedHeaders`. Only `host` is listed here. Changing `GET` to `PUT` breaks the signature even though the method never appears in the URL.
 
-**Presigning computes a signature; it does not reserve a successful operation.** With credentials already available, an SDK can construct the URL locally. Obtaining or refreshing credentials may involve network calls. The actual S3 operation happens when the client uses the URL, and can still fail because permissions, credentials, or the object are unsuitable.
+## 3. A direct upload that prevents overwrites
 
-### An upload URL does not validate the file for your application
+Suppose the instructor uploads a recording and loses the connection before seeing a response. Will retrying overwrite a successful upload?
 
-A normal presigned upload can use `UNSIGNED-PAYLOAD`, meaning its signature does not commit to the exact uploaded bytes. A signed `Content-Type: video/mp4` constrains that header; it does not prove the file is a valid video. S3 supports checksums for integrity verification, but application validation remains a separate concern.
+An ordinary presigned `PUT` can replace the object at its key. Random keys keep separate uploads apart, but retries use the **same key**. Signing the `If-None-Match: *` header makes S3 accept the write only if there is no current object at that key.
 
-For the course example, a sensible design is to choose a fresh upload key on the backend and validate the stored upload before making it available to students. An ordinary `PUT` to an existing key replaces the current object at that key. A fresh key avoids unintentionally targeting another upload, but does **not** make the URL single-use: the same valid upload request may be repeated.
+### The backend chooses the destination
 
-## CloudFront signs access to a resource URL
+After checking that the instructor can edit course 42, the backend creates a five-minute URL with Boto3, the AWS SDK for Python. This example assumes a bucket named `course-files` in `us-east-1` and role credentials with write access to `incoming/42/`.
 
-A **cache behavior** applies a CloudFront distribution's settings to matching paths. Configure the behavior for private files to require signed URLs or signed cookies and to trust a **key group** containing your public key.
+```python
+from uuid import uuid4
 
-The backend retains the corresponding private key and signs an access policy. CloudFront uses the public key to verify it. This key pair is separate from the AWS credentials used to sign S3 requests. A CloudFront public key identifier is not an IAM access key identifier.
+import boto3
+from botocore.config import Config
 
-CloudFront offers two policy forms:
+s3 = boto3.client("s3", region_name="us-east-1",
+                  config=Config(signature_version="s3v4"))
+key = f"incoming/42/{uuid4()}.mp4"
+url = s3.generate_presigned_url(
+    "put_object",
+    Params={"Bucket": "course-files", "Key": key,
+            "ContentType": "video/mp4", "IfNoneMatch": "*"},
+    ExpiresIn=300,
+)
+```
 
-- A **canned policy** is the compact choice for a resource URL and expiration time. CloudFront reconstructs the policy from the URL information.
-- A **custom policy** travels in the URL and can add a start time, an Internet Protocol (IP) address restriction, and a wildcard resource pattern. Narrow any wildcard to the intended files. Its `IpAddress` condition supports IPv4 addresses, not IPv6. **Do not enable IPv6 on a distribution using this condition.** If other content needs IPv6 support, AWS suggests using separate distributions.
+### The client sends the file
 
-This is an incomplete canned-policy URL for the same example file:
+The backend saves `key` and returns `url` with the required header values. Here `X-Amz-SignedHeaders` lists `content-type`, `host` and `if-none-match`. Given the URL in `UPLOAD_URL`, `curl` supplies the host automatically and `--upload-file` selects `PUT`.
+
+```bash
+curl --fail-with-body --upload-file intro.mp4 \
+  --header 'Content-Type: video/mp4' \
+  --header 'If-None-Match: *' \
+  "$UPLOAD_URL"
+```
+
+If the first write succeeds, a repeat while the object exists returns **`412 Precondition Failed`**. The backend can check the stored object before asking the instructor to try again. If the object is deleted while the URL is still valid, the condition can pass again.
+
+**A successful write does not prove the file is a video.** With `UNSIGNED-PAYLOAD`, the signature covers the declared type but leaves the bytes unspecified. A text file labeled `video/mp4` could pass. S3 can verify a checksum to detect transfer errors. Inspect the recording before publishing it under `courses/42/`.
+
+For a large recording, **multipart upload** lets the client retry only a failed part. The backend can initiate the upload, presign each `UploadPart` with its upload ID and part number, then complete the upload after all parts arrive. A regular `PutObject` URL cannot authorize these separate operations.
+
+## 4. How CloudFront protects cached files
+
+When Maya plays the published video, her browser is the **viewer**. A CloudFront **distribution** connects a domain such as `media.example.com` to an origin. Its **cache behaviors** are rules selected by path. CloudFront applies the first matching rule. For `courses/*`, require signed URLs or signed cookies and trust a **key group** containing the backend’s public key.
+
+The backend signs the access policy with the matching private key. This key pair is separate from the role credentials used for S3. Follow the two branches after CloudFront verifies the policy. Only the lower branch needs a request to S3, which CloudFront signs using **Origin Access Control (OAC)**.
+
+![cloudfront-signed-url-sequence.svg](images/cloudfront-signed-url-sequence.svg)
+
+### What the viewer presents
+
+A **canned policy** covers one resource URL until a deadline. Here `Expires` expresses the same 12:05 UTC deadline on July 1, 2026 as an absolute Unix timestamp in seconds.
 
 ```text
 https://media.example.com/courses/42/intro.mp4
-?Expires=<expiration-as-Unix-seconds>
-&Signature=<signed-policy>
-&Key-Pair-Id=<trusted-public-key-id>
+?Expires=1782907500
+&Signature=<policy-signature>
+&Key-Pair-Id=<public-key-id>
+&Hash-Algorithm=SHA256
 ```
 
-`media.example.com` must be configured for the distribution. With a custom policy, an encoded `Policy` parameter carries the conditions instead of the canned form's `Expires`. Let a supported library construct the final URL and encoding.
+CloudFront reconstructs the policy from the resource and deadline. `Key-Pair-Id` identifies the public key used to verify the signature. Swapping the hostname in an S3 link cannot produce this policy signature. It also changes the host that SigV4 covered.
 
-**The policy describes resource access; it is not S3's method-bound request signature.** CloudFront can forward uploads when HTTP methods and origin permissions are configured for them. The common pairing of S3 for uploads and CloudFront for downloads is an architecture choice, not a rule that CDNs cannot upload. A download-only design should restrict allowed methods and origin permissions accordingly.
+A **custom policy** travels in the `Policy` parameter in place of `Expires`. It can add a start time, a wildcard path or a source address restriction. The `IpAddress` condition supports IPv4 only. Leave IPv6 disabled on that distribution when using it.
 
-## Private S3 behind CloudFront has two authorization checks
+For a player that fetches hundreds of video segments, **signed cookies** can carry one policy covering the lesson’s files. A player that sends the cookies can use ordinary segment URLs. CloudFront checks each segment request.
 
-Viewer authorization answers, “May this request use CloudFront?” Origin authorization answers, “May CloudFront read this private S3 object?” They use different signatures and protect different connections.
+### Who may read the private bucket
 
-The CloudFront sequence above showed the cache hit and cache miss branches for a successful download; this flowchart also shows the **Reject** path for invalid or expired requests. It assumes a protected CloudFront path and OAC configured to always sign requests to a regular S3 bucket origin.
+Follow the red arrow for an expired link and the green arrow for an authorized cache hit. Neither path reaches S3.
 
 ![cloudfront-authorization-and-cache.svg](images/cloudfront-authorization-and-cache.svg)
 
-CloudFront rejects an invalid signature or policy before serving cached content. An authorized request can use a fresh, reusable cache entry. If an origin fetch is needed, OAC signs a separate request to S3 with SigV4. An S3 bucket policy grants the CloudFront service principal the required access, scoped to the intended distribution.
+- **Viewer access.** CloudFront checks the link’s signature and policy before looking up the file. Finding a fresh matching copy is a **cache hit**. S3 receives no request on that path.
+- **Origin access.** A **cache miss** may require a fetch from S3. Here OAC always signs that request with SigV4. A bucket policy grants the CloudFront service `s3:GetObject` only for this distribution. The viewer needs only the CloudFront link.
 
-Keep the origin private so that an unsigned direct S3 URL does not bypass the viewer restriction. **OAC alone does not make a CloudFront path private to viewers**; the viewer-facing cache behavior also needs its access restriction. Conversely, a CloudFront signed URL does not by itself grant CloudFront permission to read S3.
+OAC alone leaves the viewer rules unchanged. A publicly readable bucket would also let viewers bypass CloudFront entirely by going directly to S3.
 
-In this setup, the client receives a CloudFront URL. You do not need to give it a second S3 presigned URL for the origin fetch.
+## 5. Link expiration and cache freshness
 
-### Why changing the hostname is not enough
-
-Replacing the S3 hostname in an S3 presigned URL with a CDN hostname does not turn it into a CloudFront signed URL. The formats and trust models differ, and S3's signature includes the host.
-
-There is also a design consequence: **forwarding an S3 token to an origin cannot substitute for authorization before a cache hit**. If a CDN serves a cached response without asking S3, S3 cannot evaluate that viewer's current request. Use CloudFront's viewer restriction for private cached delivery.
-
-## A five-minute URL can access a file cached for an hour
-
-**URL expiration** limits admission of new requests. **Cache freshness**, often expressed as a time to live (TTL), controls reuse of stored responses. These are independent decisions.
-
-In this example, the original URL expires at 12:05 and the cached copy remains fresh until 13:00. Compare the requests before and after the URL deadline:
+**Link expiration** determines whether a new request can start. A cached response’s **time to live (TTL)** determines how long CloudFront can treat it as fresh. Suppose Maya’s URL expires at 12:05 and the video stays fresh at this edge until 13:00. Compare the old link at 12:06 with a renewed link at 12:07.
 
 ![url-expiration-versus-cache.svg](images/url-expiration-versus-cache.svg)
 
-A new authorized URL can reuse the same cached representation. The URL's expiry does not require deleting that representation. CloudFront removes its signature-related query parameters before forwarding the URL to the origin; content parameters, such as a language or image size, need an appropriate cache policy when they change the response.
+A **cache key** identifies which response to serve. Links with different signatures can share a cache key, so a renewed link can reuse the same video. If an origin varies the content by a query parameter such as `lang`, include it in the cache key so viewers get the right language.
 
-Cache duration depends on CloudFront settings and response headers such as `Cache-Control`. A cache entry may also be evicted early. The diagram assumes it remains present and fresh; it does not promise an hour of residence.
+CloudFront’s cache settings and response headers such as `Cache-Control` govern freshness. A copy can be evicted early.
 
-Both S3 and CloudFront check URL expiration when an HTTP request arrives. A download started before expiry can continue afterward. A retry, resumed download, or later range request is a new request and needs valid authorization. Expiry cannot recall bytes already downloaded or stored by the client.
+### What if playback is already underway?
 
-### Requested lifetime can differ from usable lifetime
+S3 and CloudFront check expiration when each request arrives. A download started at 12:04 can finish after 12:05. Seeking to a later point may trigger a new `Range` request for part of the video. At 12:06 that request needs a new link. Expiration cannot erase bytes already downloaded.
 
-For S3 SigV4 presigned URLs, SDKs and the command-line interface allow a requested lifetime of up to **seven days**. Temporary signing credentials can expire sooner. If a backend session expires in twenty minutes, asking for a one-hour URL does not make that session last an hour. Policies can also reject requests sooner, for example by limiting `s3:signatureAge`.
+### How long can S3 honor the link?
 
-CloudFront signed policies do not inherit that S3 seven-day limit. Their time conditions and signing-key trust apply at the viewer layer. That remains true when the file happens to be stored in S3: the origin request is separately authorized.
+SigV4 allows up to seven days through an SDK, but temporary credentials can expire sooner. If a one-hour link uses a role session with 20 minutes left, it has at most 20 minutes. A bucket policy can shorten that window further by limiting `s3:signatureAge`. CloudFront viewer policies have their own deadlines even when S3 stores the video.
 
-## Reuse, revocation, and leaked links
+## 6. Reuse and revocation
 
-**Neither mechanism inherently provides one-time access.** A URL can be reused while it satisfies the relevant checks. If the application needs a single-use invitation or download entitlement, it needs additional state and an enforcement point that checks it. A one-time application link that merely reveals a reusable signed URL does not make the underlying URL single-use.
+Treat a signed link as a **bearer token**. Anyone with a copy can reuse it while the request meets its conditions. Use HTTPS and redact the query string from logs. For auditing, record who requested the link, the object, operation and deadline.
 
-Revocation also differs from ending a website session:
+Logging out or canceling a subscription leaves Maya’s existing link intact. Keep lifetimes short and recheck enrollment before renewing.
 
-- **S3:** removing the signing principal's relevant permission or invalidating the signing credentials can stop affected requests. These actions also affect other matching requests or URLs using those credentials.
-- **CloudFront:** removing a public key from the relevant trust configuration invalidates signatures relying on that trust once the change is deployed. This affects other URLs signed with that key. Simply starting to sign new URLs with another key leaves old ones usable while their key remains trusted.
-- **Application logout:** in the basic designs here, it does not change an already issued URL's signature, expiry, or service-side authorization. Choose a short usable lifetime and recheck entitlement before renewal when that behavior is required.
+A one-time invitation can still reveal a reusable URL. To enforce a single download, the service authorizing it must check and mark the grant as used in one operation. Decide how to handle retries and range requests.
 
-Treat URLs as temporary credentials. Use HTTPS, restrict who receives them, and redact signatures from application logs and analytics. Signing does not stop an authorized recipient from copying a working link or downloaded file. For CloudFront, origin-side permission changes also cannot be relied on to block a fresh cache hit, because that request may never reach S3.
-
-## Choosing a design for the course website
-
-These are design choices for the example, rather than requirements of either service:
-
-| Need | Suitable starting point | Reason |
-|---|---|---|
-| Instructor uploads a video | Short-lived S3 presigned `PUT` to a backend-selected key | File bytes go directly to storage; the backend controls the target |
-| Student downloads a rarely requested private export | S3 presigned `GET` | Direct access may be sufficient without configuring CDN delivery |
-| Many authorized students watch the same lesson | CloudFront signed URL with private S3 behind OAC | Viewer checks can coexist with reuse of cached content |
-| A player fetches many protected video segments | CloudFront signed cookies, if the client supports them | One policy can cover a set of files without adding signing parameters to every URL |
-
-Signed cookies carry the authorization in HTTP cookies rather than URL parameters. CloudFront still validates the signature and policy before serving content. They are useful for a group of related resources; cookie delivery and browser/client support must fit the application.
-
-For large uploads, S3 **multipart upload** divides one object into separately uploaded parts. Each `UploadPart` request identifies the upload and part number, so a delegated design can presign those requests individually. Initiation and completion remain separate operations. A single ordinary `PutObject` URL does not establish that multipart workflow.
-
-## When a valid-looking URL fails
-
-Use the rejecting service and its error message to guide diagnosis. The same HTTP status can have different causes; HTTP 403 from CloudFront can reflect either viewer authorization failure or denial by the S3 origin.
-
-Two header names help explain the partial-download error below. `Range` requests part of a file. `If-Range` makes that partial response conditional on the file still matching a supplied version identifier or modification date.
-
-| Symptom | Check |
+| To stop access early | What else is affected |
 |---|---|
-| S3: `SignatureDoesNotMatch` | Compare the actual method, endpoint, object path, query string, and signed headers with the request that was signed. Also check clock drift and proxies that modify requests. |
-| S3: `ExpiredToken`, even before the URL's requested expiry | The underlying signing credentials have expired. Refresh the credentials and generate a new URL; extending the old URL's requested lifetime does not repair it. |
-| S3: HTTP 403 with `AccessDenied` | Check the signing principal's current permission for the object and action, plus any explicit deny in applicable policies. |
-| S3: `AccessDenied` with `HeadersNotSigned: if-range` | If `Range` is signed and the client sends `If-Range`, S3 requires `If-Range` to be signed too. Generate a new URL with that header and its value included in signing. Do not merely edit `X-Amz-SignedHeaders` in an existing URL. |
-| CloudFront: HTTP 403 after query parameters were appended to a signed URL | Include the intended content query parameters before signing, then generate a new signed URL. |
-| CloudFront: HTTP 403 on a protected viewer request | Check the matching cache behavior, trusted public key, signature, resource match, and policy time/IP conditions. |
-| CloudFront: HTTP 403 traced to S3 during an origin fetch | Check OAC configuration and the S3 origin's permissions. A valid viewer signature cannot repair origin access. |
-| A browser upload fails while a command-line request works | **Cross-Origin Resource Sharing (CORS)** rules for the website's origin, method, and request headers |
+| Revoke the S3 signing credentials or remove the required permission | Other requests relying on those credentials or permissions |
+| Remove the old public key from CloudFront’s trusted keys for the path | All links and cookies relying on that key once the change takes effect |
 
-CORS governs cross-origin browser access; it does not grant S3 permissions. A permissive CORS rule cannot replace authorization, and an authorized request can still encounter a browser CORS failure.
+Signing new links with a different key leaves old ones usable while the old key remains trusted. Removing S3 origin access alone can block a fetch but still leave cached copies available to authorized viewers.
+
+## 7. Diagnosing failed requests
+
+An HTTP `403 Forbidden` from CloudFront can come from the viewer check or the origin. Check which service denied the request before changing permissions.
+
+| Symptom | What to check |
+|---|---|
+| S3 `SignatureDoesNotMatch` | Compare method, host, path, query and signed headers. Check the signer’s clock and whether a proxy changed the request. |
+| S3 `ExpiredToken` | Refresh the signing credentials and issue a new URL. |
+| S3 `AccessDenied` | Check the role’s permissions on that key and any explicit denial in a policy. |
+| CloudFront rejects the viewer | Check the first matching behavior, trusted key, policy conditions and URL. Include content query parameters **before** signing. |
+| CloudFront gets a denial from S3 | Check the object path, OAC and the bucket policy for this distribution. |
+
+If `curl` works but a browser upload fails, inspect the **preflight** request the browser sends before `PUT`. The bucket’s **Cross-Origin Resource Sharing (CORS)** rules must allow the website’s origin, the method and the requested headers. S3 still checks authorization separately.
 
 ## Check your understanding
 
-Try answering each question before expanding its answer. Explain the cause of each result, not just which service or error name applies.
-
-1. Who creates and who validates the client's signature for an S3 presigned URL versus a CloudFront signed URL?
+1. Why should the backend look up the file for a lesson instead of signing a path Maya sends?
 
    <details>
    <summary>Answer</summary>
 
-   The backend signs the S3 request with AWS credentials, and S3 validates it. For CloudFront, the backend signs a policy with a private key, and CloudFront validates it with the corresponding trusted public key.
+   It can verify her enrollment for that lesson and limit the link to the corresponding object.
 
    </details>
 
-2. Why must the backend check the user's entitlement before issuing either kind of URL?
+2. A read-only role signs a `PUT`. When does it fail?
 
    <details>
    <summary>Answer</summary>
 
-   The receiving service verifies delegated permission; it does not independently check the website's purchase records or login entitlement. An unchecked signing endpoint could issue access to someone who should not receive it.
+   Signing can succeed locally. S3 checks write permission when the upload arrives.
 
    </details>
 
-3. Can an S3 presigned `PUT` URL also authorize a `GET` of the same object? Why?
+3. The first upload timed out and the retry returns `412`. What might have happened?
 
    <details>
    <summary>Answer</summary>
 
-   No. The HTTP method participates in the S3 signature. Changing `PUT` to `GET` changes the request being verified.
+   S3 may have stored the first upload. The signed `If-None-Match: *` prevents replacing it. Check the object.
 
    </details>
 
-4. Why does replacing an S3 hostname with a CloudFront hostname fail to convert the URL?
+4. Why can a private bucket still serve a video to everyone through CloudFront?
 
    <details>
    <summary>Answer</summary>
 
-   The S3 presigner includes the host in the signed request, and CloudFront expects a different signature format and trust model. A hostname replacement supplies neither a valid new S3 signature nor a CloudFront policy signature.
+   OAC authenticates CloudFront to S3. The matching behavior must also restrict viewers.
 
    </details>
 
-5. What does OAC authorize, and why does enabling it alone not restrict CloudFront viewers?
+5. Maya starts downloading at 12:04. Her link expires at 12:05. Why might seeking at 12:06 fail even if the video is cached?
 
    <details>
    <summary>Answer</summary>
 
-   OAC authenticates CloudFront's requests to the origin, where the bucket policy grants the relevant access. Viewer restrictions belong to the CloudFront cache behavior; origin access alone does not require a viewer to present a signed URL.
+   The existing transfer can continue. A new range request must pass the time check before CloudFront looks in the cache.
 
    </details>
 
-6. Why can't S3's current permission checks protect a CloudFront request served entirely from a fresh edge cache entry?
+6. Maya cancels. Why might a friend still be able to use her link?
 
    <details>
    <summary>Answer</summary>
 
-   S3 receives no request on that cache hit, so it has no opportunity to evaluate the viewer's request. CloudFront must enforce viewer authorization before serving cached bytes.
+   CloudFront checks the signed policy without consulting the enrollment database. The link can still be valid.
 
    </details>
 
-7. A URL expires at 12:05, but the file remains cached and fresh until 13:00. What happens to a request with that URL at 12:06?
+7. An upload works from the terminal but the browser blocks it before sending `PUT`. Where would you look first?
 
    <details>
    <summary>Answer</summary>
 
-   CloudFront rejects the expired URL. The cached file's freshness does not extend the URL's permission. A newly authorized URL could still use that cached file.
+   Check the CORS preflight against the allowed website origin, method and headers.
 
    </details>
-
-8. A download begins at 12:04 and the URL expires at 12:05. Can the download finish? What if it needs a new range request at 12:06?
-
-   <details>
-   <summary>Answer</summary>
-
-   The existing download can finish after expiry. A new range request at 12:06 needs fresh authorization because expiry is checked per HTTP request.
-
-   </details>
-
-9. A backend requests a one-hour S3 URL using credentials that expire in twenty minutes. How long can those credentials support the URL?
-
-   <details>
-   <summary>Answer</summary>
-
-   At most twenty minutes, and applicable policies or revocation can stop access sooner. The requested URL lifetime does not extend the signing credentials.
-
-   </details>
-
-10. Does logging out of the course website revoke an already issued URL in the basic designs here? What remains unchanged?
-
-    <details>
-    <summary>Answer</summary>
-
-    No. Logout alone does not change the URL's signature, expiry, or service-side authorization. A short lifetime plus entitlement checks before renewal limits continued use.
-
-    </details>
-
-11. Does assigning a fresh S3 object key make an upload URL single-use? What can a repeated `PUT` do?
-
-    <details>
-    <summary>Answer</summary>
-
-    No. A fresh key avoids accidentally targeting another upload, but repeated valid `PUT` requests can replace the current object at that same key.
-
-    </details>
-
-12. Does a signed `Content-Type: video/mp4` prove that the uploaded bytes form a valid video?
-
-    <details>
-    <summary>Answer</summary>
-
-    No. The signature constrains the header value, not the file's validity as a video. Application validation must inspect the upload separately.
-
-    </details>
-
-13. Why does starting to sign new CloudFront URLs with a new key not automatically revoke old URLs?
-
-    <details>
-    <summary>Answer</summary>
-
-    The old public key may still be trusted. Removing its relevant trust after deployment affects the URLs relying on it; using a new key for new signatures leaves that old trust unchanged.
-
-    </details>
-
-14. When would signed cookies be more convenient than a signed URL for every file?
-
-    <details>
-    <summary>Answer</summary>
-
-    When an authorized client needs many related files, such as video segments, and can send the cookies. A policy can cover that set without adding signing parameters to each URL.
-
-    </details>
-
-15. Does one ordinary S3 `PutObject` presigned URL establish a multipart upload workflow?
-
-    <details>
-    <summary>Answer</summary>
-
-    No. Multipart upload needs separate initiation, part-upload, and completion operations. Presigned `UploadPart` requests must identify the upload and part number.
-
-    </details>
-
-16. What is the difference between S3's `SignatureDoesNotMatch`, `ExpiredToken`, and `AccessDenied` with `HeadersNotSigned: if-range`?
-
-    <details>
-    <summary>Answer</summary>
-
-    `SignatureDoesNotMatch` means the signature does not match the request being checked; compare signed inputs, clocks, and request modification. `ExpiredToken` points to expired signing credentials. `HeadersNotSigned: if-range` means a present `If-Range` also needed signing because `Range` was signed; generate a new URL with the required header included.
-
-    </details>
-
-17. CloudFront returns HTTP 403 after the application appends a query parameter to a signed URL. What must change, and why is HTTP 403 alone insufficient to diagnose every CloudFront failure?
-
-    <details>
-    <summary>Answer</summary>
-
-    Include the intended query parameter before generating the signature. HTTP 403 identifies a denial, but the cause could instead be viewer configuration, policy validity, or S3 origin access; inspect the error and failing layer.
-
-    </details>
-
-18. Can a CloudFront custom policy using `IpAddress` be used on a distribution with IPv6 enabled?
-
-    <details>
-    <summary>Answer</summary>
-
-    No. AWS instructs you not to enable IPv6 for that distribution. The condition supports IPv4; separate distributions can accommodate other content that needs IPv6.
-
-    </details>
 
 # Sources
 
-The example URLs and timestamps are illustrative.
-
-- [AWS Prescriptive Guidance — purpose, request-time authorization, and avoiding application byte relays](https://docs.aws.amazon.com/prescriptive-guidance/latest/presigned-url-best-practices/overview.html)
-- [Amazon S3 — presigned URL permissions, expiration, and signature-age restrictions](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html)
-- [Amazon S3 — error codes and HTTP response statuses](https://docs.aws.amazon.com/AmazonS3/latest/developerguide/ErrorResponses.html)
-- [Amazon S3 — SigV4 query parameters, signed headers, and unsigned payloads](https://docs.aws.amazon.com/AmazonS3/latest/developerguide/sigv4-query-string-auth.html)
-- [AWS SDK for JavaScript — constructing presigned S3 URLs](https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/javascript_s3_code_examples.html)
-- [Amazon S3 — presigned uploads and replacement of existing objects](https://docs.aws.amazon.com/AmazonS3/latest/userguide/PresignedUrlUploadObject.html)
-- [Amazon CloudFront — signed URL validation, cache processing, and request-time expiry](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-signed-urls.html)
-- [Amazon CloudFront — HTTP 403 from viewer restrictions or an S3 origin](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/http-403-permission-denied.html)
-- [Amazon CloudFront — public/private keys, trusted key groups, cache behaviors, and rotation](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-trusted-signers.html)
-- [Amazon CloudFront — canned policies and URL fields](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-creating-signed-url-canned-policy.html)
-- [Amazon CloudFront — custom policy conditions, resource wildcards, and IPv4 restrictions](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-creating-signed-url-custom-policy.html)
-- [Amazon CloudFront — OAC and policies for private S3 origins](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)
-- [Amazon CloudFront — HTTP methods and multipart uploads through S3 origins](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/RequestAndResponseBehaviorS3Origin.html)
-- [Amazon CloudFront — cache expiration, response headers, and early eviction](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html)
-- [Amazon CloudFront — content query parameters and removal of signing parameters](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/QueryStringParameters.html)
-- [AWS Prescriptive Guidance — reuse, bearer access, and revocation effects](https://docs.aws.amazon.com/prescriptive-guidance/latest/presigned-url-best-practices/faq.html)
-- [AWS Prescriptive Guidance — HTTPS and redacting signatures from logs](https://docs.aws.amazon.com/prescriptive-guidance/latest/presigned-url-best-practices/logging-interactions.html)
-- [Amazon CloudFront — signed cookies for multiple restricted resources](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-signed-cookies.html)
-- [Amazon S3 — multipart upload structure](https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html)
-- [Amazon S3 — UploadPart request scope](https://docs.aws.amazon.com/AmazonS3/latest/API/API_UploadPart.html)
-- [Amazon S3 — browser CORS and its relationship to access policies](https://docs.aws.amazon.com/AmazonS3/latest/userguide/cors.html)
-- [HTTP Semantics, RFC 9110 — If-Range and conditional partial responses](https://httpwg.org/specs/rfc9110.html#field.if-range)
+- [AWS — How presigned requests delegate access](https://docs.aws.amazon.com/prescriptive-guidance/latest/presigned-url-best-practices/overview.html)
+- [Amazon S3 — Buckets and object keys](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html)
+- [Amazon S3 — Presigned URLs, permissions, expiration, auditing and errors](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html)
+- [Amazon S3 — SigV4 query parameters and signed headers](https://docs.aws.amazon.com/AmazonS3/latest/developerguide/sigv4-query-string-auth.html)
+- [AWS SDK for Python — Generating a presigned URL with SigV4](https://docs.aws.amazon.com/boto3/latest/reference/services/s3/client/generate_presigned_url.html)
+- [AWS SDK for Python — PutObject parameters](https://docs.aws.amazon.com/boto3/latest/reference/services/s3/client/put_object.html)
+- [curl — Sending a file with PUT](https://curl.se/docs/manpage.html)
+- [Amazon S3 — Preventing overwrites with conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html)
+- [AWS — Choosing upload keys and limiting permissions](https://aws.amazon.com/blogs/compute/securing-amazon-s3-presigned-urls-for-serverless-applications/)
+- [OWASP — File type and content validation](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)
+- [Amazon S3 — Multipart uploads](https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html)
+- [Amazon CloudFront — Edge locations, distributions and origins](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html)
+- [Amazon CloudFront — HTTP methods for S3 origins](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/RequestAndResponseBehaviorS3Origin.html)
+- [Amazon CloudFront — Cache behavior precedence](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/DownloadDistValuesCacheBehavior.html)
+- [Amazon CloudFront — Signed URL checks and request expiration](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-signed-urls.html)
+- [Amazon CloudFront — Canned policies](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-creating-signed-url-canned-policy.html)
+- [Amazon CloudFront — Custom policies](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-creating-signed-url-custom-policy.html)
+- [Amazon CloudFront — Signed cookies](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-signed-cookies.html)
+- [Amazon CloudFront — Protecting private S3 origins with OAC](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)
+- [Amazon CloudFront — Cache keys](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/understanding-the-cache-key.html)
+- [Amazon CloudFront — Query parameters and cache variants](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/QueryStringParameters.html)
+- [Amazon CloudFront — Cache expiration and eviction](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html)
+- [AWS — Reuse and revocation of presigned requests](https://docs.aws.amazon.com/prescriptive-guidance/latest/presigned-url-best-practices/faq.html)
+- [AWS — Protecting signatures in logs](https://docs.aws.amazon.com/prescriptive-guidance/latest/presigned-url-best-practices/logging-interactions.html)
+- [Amazon CloudFront — Trusted keys and key rotation](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-trusted-signers.html)
+- [Amazon CloudFront — HTTP 403 errors](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/http-403-permission-denied.html)
+- [Amazon S3 — Browser preflight requests and CORS](https://docs.aws.amazon.com/AmazonS3/latest/userguide/cors.html)
