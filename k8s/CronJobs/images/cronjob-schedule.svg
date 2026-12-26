@@ -1,43 +1,155 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="465" viewBox="0 0 960 465" role="img" aria-labelledby="title desc">
-<title id="title">A CronJob creates a new Job for each scheduled run</title><desc id="desc">Daily schedule at 02:00 UTC. The CronJob creates a separate Job on each day, and each Job creates a Pod that runs a finite task.</desc>
-<!-- Shared typography and palette match the neighboring Kubernetes cards. -->
-<defs><style>text { font-family: Arial, Helvetica, sans-serif; fill: #18324b; } .title { font-size: 28px; font-weight: 700; } .heading { font-size: 21px; font-weight: 700; } .body { font-size: 18px; } .small { font-size: 16px; fill: #52677b; } .connector { fill: none; stroke: #52677b; stroke-width: 2.5; stroke-linejoin: round; }</style></defs>
-<rect width="960" height="465" fill="#fff"/>
-<!-- Title and introduction establish the reading direction. -->
-<text x="32" y="43" class="title" text-anchor="start">A CronJob creates a new Job for each scheduled run</text>
-<text x="32" y="77" class="small" text-anchor="start">Example: schedule &quot;0 2 * * *&quot; with timeZone &quot;Etc/UTC&quot;</text>
-<!-- schedule: keep labels inset from its border. -->
-<rect id="schedule" x="32" y="152" width="244" height="156" rx="12" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.5"/>
-<text x="154.0" y="185" class="heading" text-anchor="middle">CronJob</text>
-<text x="154.0" y="215" class="body" text-anchor="middle">Recurring schedule</text>
-<text x="154.0" y="240" class="body" text-anchor="middle">Job template</text>
-<!-- job-day-one: keep labels inset from its border. -->
-<rect id="job-day-one" x="357" y="111" width="249" height="111" rx="12" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.5"/>
-<text x="481.5" y="144" class="heading" text-anchor="middle">Day 1: Job</text>
-<text x="481.5" y="174" class="body" text-anchor="middle">Created for 02:00</text>
-<!-- pod-day-one: keep labels inset from its border. -->
-<rect id="pod-day-one" x="679" y="111" width="249" height="111" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.5"/>
-<text x="803.5" y="144" class="heading" text-anchor="middle">Pod</text>
-<text x="803.5" y="174" class="body" text-anchor="middle">Runs task, then exits</text>
-<!-- job-day-two: keep labels inset from its border. -->
-<rect id="job-day-two" x="357" y="264" width="249" height="111" rx="12" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.5"/>
-<text x="481.5" y="297" class="heading" text-anchor="middle">Day 2: new Job</text>
-<text x="481.5" y="327" class="body" text-anchor="middle">Created for 02:00</text>
-<!-- pod-day-two: keep labels inset from its border. -->
-<rect id="pod-day-two" x="679" y="264" width="249" height="111" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.5"/>
-<text x="803.5" y="297" class="heading" text-anchor="middle">New Pod</text>
-<text x="803.5" y="327" class="body" text-anchor="middle">Runs task, then exits</text>
-<!-- Separate schedule branches avoid the labels and share no arrowheads. -->
-<path id="first-schedule-shaft" class="connector" data-connector="true" d="M 276 197 H 316 V 166 H 349"/>
-<polygon id="first-schedule-head" points="357,166 347,161 347,171" fill="#52677b"/>
-<path id="next-schedule-shaft" class="connector" data-connector="true" d="M 276 264 H 316 V 319 H 349"/>
-<polygon id="next-schedule-head" points="357,319 347,314 347,324" fill="#52677b"/>
-<!-- Shaft ends under the head base; the tip meets the target boundary. -->
-<path id="job-one-creates-shaft" class="connector" data-connector="true" d="M 606 166 H 671"/>
-<polygon id="job-one-creates-head" points="679,166 669,161 669,171" fill="#52677b"/>
-<!-- Shaft ends under the head base; the tip meets the target boundary. -->
-<path id="job-two-creates-shaft" class="connector" data-connector="true" d="M 606 319 H 671"/>
-<polygon id="job-two-creates-head" points="679,319 669,314 669,324" fill="#52677b"/>
-<text x="480" y="417" class="body" text-anchor="middle">CronJob schedules Jobs; each Job manages its own task Pods.</text>
-<text x="480" y="448" class="small" text-anchor="middle">Runs can be missed or duplicated, so tasks must tolerate repetition.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1250" viewBox="0 0 1500 1250" role="img" aria-labelledby="title desc">
+  <title id="title">Where a CronJob lives in a Kubernetes cluster</title>
+  <desc id="desc">In the control plane, the CronJob controller reads the daily-greeting schedule and creates a separate Job for Monday and Tuesday at 02:00 UTC. The Job controller creates one Pod for each Job in this example. The scheduler assigns Monday's Pod to worker node A and Tuesday's Pod to worker node B. The CronJob, both Jobs and both Pods belong to the default namespace. Each container prints a greeting and exits.</desc>
+
+  <!-- Folded sheets are stored records. The blue node boundaries contain the task Pods. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #18324b; }
+      .title { font-size: 56px; font-weight: 700; }
+      .section { font-size: 42px; font-weight: 700; }
+      .heading { font-size: 38px; font-weight: 700; }
+      .body { font-size: 33px; }
+      .caption { font-size: 32px; fill: #425870; }
+      .name { font-family: Menlo, Consolas, monospace; font-size: 34px; font-weight: 700; }
+      .field { font-family: Menlo, Consolas, monospace; font-size: 31px; }
+      .outcome { font-size: 30px; font-weight: 700; fill: #106545; }
+      .purple { fill: #54418e; }
+      .white { fill: #ffffff; }
+      .record { fill: #ffffff; stroke: #8066ae; stroke-width: 3; stroke-linejoin: round; }
+      .fold { fill: #ded6f6; stroke: #8066ae; stroke-width: 3; stroke-linejoin: round; }
+      .worker { fill: #edf5ff; stroke: #8daed9; stroke-width: 3; }
+      .connector { fill: none; stroke: #6554a4; stroke-width: 5; stroke-linejoin: round; }
+    </style>
+    <!-- The same worker and result symbols appear under each day's Job. -->
+    <symbol id="worker-icon" viewBox="0 0 56 50">
+      <g fill="#ffffff" stroke="#35639f" stroke-width="3.5">
+        <rect x="2" y="3" width="52" height="18" rx="4"/>
+        <rect x="2" y="29" width="52" height="18" rx="4"/>
+      </g>
+      <g fill="#35639f">
+        <circle cx="13" cy="12" r="4"/>
+        <circle cx="13" cy="38" r="4"/>
+      </g>
+    </symbol>
+    <symbol id="success-icon" viewBox="0 0 40 40">
+      <circle cx="20" cy="20" r="19" fill="#187552"/>
+      <path d="M10 20 L17 27 L30 13" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </defs>
+
+  <!-- The time of a run and the placement of a Pod are separate decisions. -->
+  <rect id="canvas" width="1500" height="1250" fill="#ffffff"/>
+  <text x="48" y="77" class="title">Where a CronJob lives in a Kubernetes cluster</text>
+  <text x="50" y="132" class="body">The CronJob defines when to create a Job. The scheduler decides where each Pod runs.</text>
+
+  <!-- Both days share one schedule and the same control-plane components. -->
+  <rect id="control-plane" x="48" y="168" width="1404" height="654" rx="26" fill="#f4f1fc" stroke="#b19fd9" stroke-width="3"/>
+  <text x="84" y="226" class="section purple">Control plane</text>
+  <text x="1416" y="223" class="caption" text-anchor="end">The API server stores the CronJob and its Jobs in etcd.</text>
+
+  <!-- The persistent CronJob supplies the schedule and a template for future Jobs. -->
+  <g id="cronjob-record">
+    <path class="record" d="M102 253 H658 L706 301 V419 Q706 437 688 437 H102 Q84 437 84 419 V271 Q84 253 102 253 Z"/>
+    <path class="fold" d="M658 253 V289 Q658 301 670 301 H706 Z"/>
+    <text x="118" y="307" class="heading">CronJob</text>
+    <text x="300" y="307" class="name purple">daily-greeting</text>
+    <text x="118" y="360" class="caption">Namespace</text>
+    <text x="337" y="360" class="field">default</text>
+    <text x="118" y="409" class="caption">Schedule</text>
+    <text x="337" y="409" class="body">Daily at 02:00 UTC</text>
+  </g>
+  <g id="cronjob-controller">
+    <rect x="794" y="253" width="622" height="184" rx="18" fill="#ffffff" stroke="#a894d1" stroke-width="3"/>
+    <text x="828" y="307" class="heading">CronJob controller</text>
+    <text x="828" y="360" class="body">Checks the schedule.</text>
+    <text x="828" y="409" class="body">Creates Jobs from the template.</text>
+  </g>
+  <!-- The shafts join under the triangle bases. Tips meet the outside of each record's stroke. -->
+  <path id="schedule-shaft" class="connector" d="M707.5 345 H774"/>
+  <polygon id="schedule-head" points="792.5,345 769,332 769,358" fill="#6554a4"/>
+  <g id="scheduled-runs">
+    <path id="tuesday-job-shaft" class="connector" d="M1105 438.5 V485"/>
+    <path id="monday-job-shaft" class="connector" d="M1105 464 H395 V485"/>
+    <polygon id="monday-job-head" points="395,502.5 383,481 407,481" fill="#6554a4"/>
+    <polygon id="tuesday-job-head" points="1105,502.5 1093,481 1117,481" fill="#6554a4"/>
+  </g>
+
+  <!-- The daily Job names are also prefixes of the corresponding Pod names below. -->
+  <g id="monday-job">
+    <path class="record" d="M102 504 H666 L706 544 V604 Q706 622 688 622 H102 Q84 622 84 604 V522 Q84 504 102 504 Z"/>
+    <path class="fold" d="M666 504 V534 Q666 544 676 544 H706 Z"/>
+    <text x="118" y="553" class="heading">Monday’s Job</text>
+    <text x="636" y="551" class="caption" text-anchor="end">02:00 UTC</text>
+    <text x="118" y="597" class="field purple">daily-greeting-29681400</text>
+  </g>
+  <g id="tuesday-job">
+    <path class="record" d="M812 504 H1376 L1416 544 V604 Q1416 622 1398 622 H812 Q794 622 794 604 V522 Q794 504 812 504 Z"/>
+    <path class="fold" d="M1376 504 V534 Q1376 544 1386 544 H1416 Z"/>
+    <text x="828" y="553" class="heading">Tuesday’s Job</text>
+    <text x="1346" y="551" class="caption" text-anchor="end">02:00 UTC</text>
+    <text x="828" y="597" class="field purple">daily-greeting-29682840</text>
+  </g>
+
+  <!-- Both Job records are handled by the same Job controller. Only Pods get assigned to nodes. -->
+  <path id="monday-controller-shaft" class="connector" d="M395 623.5 V646"/>
+  <polygon id="monday-controller-head" points="395,662.5 384,642 406,642" fill="#6554a4"/>
+  <path id="tuesday-controller-shaft" class="connector" d="M1105 623.5 V646"/>
+  <polygon id="tuesday-controller-head" points="1105,662.5 1094,642 1116,642" fill="#6554a4"/>
+  <g id="job-controller">
+    <rect x="84" y="664" width="1332" height="128" rx="16" fill="#ffffff" stroke="#a894d1" stroke-width="3"/>
+    <text x="118" y="708" class="heading">Job controller</text>
+    <line x1="410" y1="678" x2="410" y2="715" stroke="#bdaee5" stroke-width="3"/>
+    <text x="449" y="707" class="body">Creates one Pod for each Job in this example.</text>
+  </g>
+  <g id="scheduler">
+    <path d="M82.5 728 H1417.5 V776 Q1417.5 793.5 1400 793.5 H100 Q82.5 793.5 82.5 776 Z" fill="#604d99"/>
+    <text x="118" y="773" class="heading white">Scheduler</text>
+    <line x1="410" y1="742" x2="410" y2="780" stroke="#c9beea" stroke-width="3"/>
+    <text x="449" y="772" class="body white">Assigns each Pod to a worker node.</text>
+  </g>
+
+  <!-- The placement shafts cross the control-plane border and stop at the two example nodes. -->
+  <g id="pod-placements">
+    <path id="monday-placement-shaft" class="connector" d="M188 793.5 V887"/>
+    <polygon id="monday-placement-head" points="188,906.5 175,882 201,882" fill="#6554a4"/>
+    <text x="220" y="876" class="body purple">Monday’s Pod</text>
+    <path id="tuesday-placement-shaft" class="connector" d="M914 793.5 V887"/>
+    <polygon id="tuesday-placement-head" points="914,906.5 901,882 927,882" fill="#6554a4"/>
+    <text x="946" y="876" class="body purple">Tuesday’s Pod</text>
+  </g>
+
+  <!-- The namespace labels sit inside their Pods, outside the worker headings. -->
+  <g id="worker-node-a">
+    <rect class="worker" x="48" y="908" width="678" height="302" rx="24"/>
+    <use href="#worker-icon" x="84" y="929" width="56" height="50"/>
+    <text x="166" y="968" class="heading">Worker node A</text>
+    <g id="monday-pod">
+      <rect x="84" y="997" width="606" height="183" rx="18" fill="#ffffff" stroke="#93b4dc" stroke-width="3"/>
+      <text x="114" y="1044" class="heading">Pod</text>
+      <text x="336" y="1042" class="caption">Namespace</text>
+      <text x="658" y="1042" class="field" text-anchor="end">default</text>
+      <text x="114" y="1090" class="field">daily-greeting-29681400-k7m2p</text>
+      <rect x="109" y="1110" width="556" height="53" rx="11" fill="#dcf6e9"/>
+      <use href="#success-icon" x="124" y="1117" width="40" height="40"/>
+      <text x="181" y="1148" class="outcome">Printed a greeting and exited</text>
+    </g>
+  </g>
+
+  <!-- Tuesday uses a different Job and Pod. The node choice is independent of Monday's. -->
+  <g id="worker-node-b">
+    <rect class="worker" x="774" y="908" width="678" height="302" rx="24"/>
+    <use href="#worker-icon" x="810" y="929" width="56" height="50"/>
+    <text x="892" y="968" class="heading">Worker node B</text>
+    <g id="tuesday-pod">
+      <rect x="810" y="997" width="606" height="183" rx="18" fill="#ffffff" stroke="#93b4dc" stroke-width="3"/>
+      <text x="840" y="1044" class="heading">Pod</text>
+      <text x="1062" y="1042" class="caption">Namespace</text>
+      <text x="1384" y="1042" class="field" text-anchor="end">default</text>
+      <text x="840" y="1090" class="field">daily-greeting-29682840-r8x4t</text>
+      <rect x="835" y="1110" width="556" height="53" rx="11" fill="#dcf6e9"/>
+      <use href="#success-icon" x="850" y="1117" width="40" height="40"/>
+      <text x="907" y="1148" class="outcome">Printed a greeting and exited</text>
+    </g>
+  </g>
 </svg>

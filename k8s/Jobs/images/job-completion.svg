@@ -1,32 +1,142 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="370" viewBox="0 0 960 370" role="img" aria-labelledby="title desc">
-<title id="title">A Job counts successful completions</title><desc id="desc">Example with one required successful Pod and restartPolicy Never: the first Pod fails, the Job creates a replacement, and the replacement succeeds.</desc>
-<!-- Shared typography and palette match the neighboring Kubernetes cards. -->
-<defs><style>text { font-family: Arial, Helvetica, sans-serif; fill: #18324b; } .title { font-size: 28px; font-weight: 700; } .heading { font-size: 21px; font-weight: 700; } .body { font-size: 18px; } .small { font-size: 16px; fill: #52677b; } .connector { fill: none; stroke: #52677b; stroke-width: 2.5; stroke-linejoin: round; }</style></defs>
-<rect width="960" height="370" fill="#fff"/>
-<!-- Title and introduction establish the reading direction. -->
-<text x="32" y="43" class="title" text-anchor="start">A Job counts successful completions</text>
-<text x="32" y="77" class="small" text-anchor="start">Example: completions: 1, parallelism: 1, restartPolicy: Never</text>
-<!-- attempt-one: keep labels inset from its border. -->
-<rect id="attempt-one" x="32" y="112" width="254" height="145" rx="12" fill="#fff7ed" stroke="#e4b78a" stroke-width="1.5"/>
-<text x="159.0" y="145" class="heading" text-anchor="middle">Pod attempt 1</text>
-<text x="159.0" y="175" class="body" text-anchor="middle">Task fails</text>
-<text x="159.0" y="200" class="body" text-anchor="middle">0 successful completions</text>
-<!-- job-retry: keep labels inset from its border. -->
-<rect id="job-retry" x="353" y="112" width="254" height="145" rx="12" fill="#eff6ff" stroke="#93b4e9" stroke-width="1.5"/>
-<text x="480.0" y="145" class="heading" text-anchor="middle">Job retries</text>
-<text x="480.0" y="175" class="body" text-anchor="middle">Within retry / time limits</text>
-<text x="480.0" y="200" class="body" text-anchor="middle">Creates a new Pod</text>
-<!-- attempt-two: keep labels inset from its border. -->
-<rect id="attempt-two" x="674" y="112" width="254" height="145" rx="12" fill="#f0fdf4" stroke="#86b89a" stroke-width="1.5"/>
-<text x="801.0" y="145" class="heading" text-anchor="middle">Pod attempt 2</text>
-<text x="801.0" y="175" class="body" text-anchor="middle">Task succeeds</text>
-<text x="801.0" y="200" class="body" text-anchor="middle">1 successful completion</text>
-<!-- Shaft ends under the head base; the tip meets the target boundary. -->
-<path id="failure-shaft" class="connector" data-connector="true" d="M 286 185 H 345"/>
-<polygon id="failure-head" points="353,185 343,180 343,190" fill="#52677b"/>
-<!-- Shaft ends under the head base; the tip meets the target boundary. -->
-<path id="replacement-shaft" class="connector" data-connector="true" d="M 607 185 H 666"/>
-<polygon id="replacement-head" points="674,185 664,180 664,190" fill="#52677b"/>
-<text x="480" y="303" class="body" text-anchor="middle">Target reached: the Job completes and stops creating work.</text>
-<text x="480" y="338" class="body" text-anchor="middle">Retries can repeat side effects; make the task safe to repeat.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1250" viewBox="0 0 1500 1250" role="img" aria-labelledby="title desc">
+  <title id="title">Where a Job lives in a Kubernetes cluster</title>
+  <desc id="desc">The API server stores the greeting Job in etcd. The Job controller in the control plane creates Pods in the same default namespace as the Job. The scheduler assigns each Pod to a worker node. The first Pod fails on node A. A new Pod succeeds on node B. That one success completes the Job.</desc>
+
+  <!-- Purple identifies the control plane, blue the machines. Each outcome has a symbol and text. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #18324b; }
+      .title { font-size: 56px; font-weight: 700; }
+      .section { font-size: 42px; font-weight: 700; }
+      .heading { font-size: 38px; font-weight: 700; }
+      .body { font-size: 33px; }
+      .caption { font-size: 32px; fill: #425870; }
+      .name { font-family: Menlo, Consolas, monospace; font-size: 35px; font-weight: 700; }
+      .field { font-family: Menlo, Consolas, monospace; font-size: 32px; }
+      .label { font-size: 31px; font-weight: 700; }
+      .purple { fill: #54418e; }
+      .white { fill: #ffffff; }
+      .failure { fill: #983e11; }
+      .success { fill: #106545; }
+      .worker { fill: #edf5ff; stroke: #8daed9; stroke-width: 3; }
+      .connector { fill: none; stroke: #6554a4; stroke-width: 5; }
+    </style>
+    <!-- The paired server bays mark a worker node, separate from the Pod inside it. -->
+    <symbol id="worker-icon" viewBox="0 0 56 50">
+      <g fill="#ffffff" stroke="#35639f" stroke-width="3.5">
+        <rect x="2" y="3" width="52" height="18" rx="4"/>
+        <rect x="2" y="29" width="52" height="18" rx="4"/>
+      </g>
+      <g fill="#35639f">
+        <circle cx="13" cy="12" r="4"/>
+        <circle cx="13" cy="38" r="4"/>
+      </g>
+    </symbol>
+  </defs>
+
+  <!-- Read the shared Job first, then compare successive attempts from left to right. -->
+  <rect id="canvas" width="1500" height="1250" fill="#ffffff"/>
+  <text x="48" y="77" class="title">Where a Job lives in a Kubernetes cluster</text>
+  <text x="50" y="135" class="body">The Job describes the task. Its Pods run the code on worker nodes.</text>
+
+  <!-- The control plane holds the record and the components that act on it. -->
+  <rect id="control-plane" x="48" y="177" width="1404" height="449" rx="26" fill="#f4f1fc" stroke="#b19fd9" stroke-width="3"/>
+  <text x="84" y="239" class="section purple">Control plane</text>
+  <text x="1416" y="236" class="caption" text-anchor="end">The API server stores the Job record in etcd.</text>
+
+  <!-- Folded corner distinguishes the Job record from a running component. -->
+  <g id="job-record">
+    <path d="M102 269 H590 L640 319 V459 Q640 477 622 477 H102 Q84 477 84 459 V287 Q84 269 102 269 Z"
+          fill="#ffffff" stroke="#8066ae" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M590 269 V306 Q590 319 603 319 H640 Z" fill="#ded6f6" stroke="#8066ae" stroke-width="3" stroke-linejoin="round"/>
+    <text x="118" y="329" class="heading">Job</text>
+    <text x="211" y="329" class="name purple">greeting</text>
+    <text x="118" y="388" class="caption">Namespace</text>
+    <text x="337" y="388" class="field">default</text>
+    <text x="118" y="441" class="caption">Goal</text>
+    <text x="337" y="441" class="body">1 successful Pod</text>
+  </g>
+
+  <!-- The controller reads the specification and writes progress through the API. -->
+  <g id="job-controller">
+    <rect x="860" y="269" width="556" height="208" rx="18" fill="#ffffff" stroke="#a894d1" stroke-width="3"/>
+    <text x="894" y="329" class="heading">Job controller</text>
+    <text x="894" y="388" class="body">Creates Pods from the Job spec.</text>
+    <text x="894" y="441" class="body">Counts successful Pods.</text>
+  </g>
+  <!-- The shaft ends sit beneath the head bases. Tips meet the outer edges of the strokes. -->
+  <g id="job-data" text-anchor="middle">
+    <text x="750" y="321" class="label purple">Job spec</text>
+    <path id="spec-shaft" class="connector" d="M641.5 344 H840"/>
+    <polygon id="spec-head" points="858.5,344 835,331 835,357" fill="#6554a4"/>
+    <text x="750" y="404" class="label purple">Job status</text>
+    <path id="status-shaft" class="connector" d="M858.5 427 H660"/>
+    <polygon id="status-head" points="641.5,427 665,414 665,440" fill="#6554a4"/>
+  </g>
+
+  <!-- The scheduler assigns each new Pod independently. The arrows below represent placement. -->
+  <g id="scheduler">
+    <rect x="84" y="506" width="1332" height="88" rx="16" fill="#604d99"/>
+    <text x="125" y="563" class="heading white">Scheduler</text>
+    <line x1="355" y1="526" x2="355" y2="574" stroke="#c9beea" stroke-width="3"/>
+    <text x="397" y="562" class="body white">Chooses a worker node for each new Pod.</text>
+  </g>
+
+  <!-- Only the shafts cross the control-plane border. No path joins the two machines. -->
+  <g id="pod-placements">
+    <path id="first-placement-shaft" class="connector" d="M188 594 V706"/>
+    <polygon id="first-placement-head" points="188,726.5 174,701 202,701" fill="#6554a4"/>
+    <text x="220" y="688" class="body purple">First attempt</text>
+    <path id="retry-placement-shaft" class="connector" d="M866 594 V706"/>
+    <polygon id="retry-placement-head" points="866,726.5 852,701 880,701" fill="#6554a4"/>
+    <text x="898" y="688" class="body purple">Retry with a new Pod</text>
+  </g>
+
+  <!-- Namespace belongs to the Pod. The enclosing node is shared cluster infrastructure. -->
+  <g id="worker-node-a">
+    <rect class="worker" x="48" y="728" width="678" height="350" rx="24"/>
+    <use href="#worker-icon" x="84" y="754" width="56" height="50"/>
+    <text x="166" y="793" class="heading">Worker node A</text>
+    <g id="first-pod">
+      <rect x="84" y="828" width="606" height="215" rx="18" fill="#ffffff" stroke="#93b4dc" stroke-width="3"/>
+      <text x="118" y="885" class="heading">Pod</text>
+      <text x="214" y="885" class="name">greeting-k7m2p</text>
+      <text x="118" y="938" class="caption">Namespace</text>
+      <text x="337" y="938" class="field">default</text>
+      <rect id="failed-container" x="109" y="962" width="556" height="61" rx="11" fill="#ffeddf"/>
+      <circle cx="146" cy="992.5" r="19" fill="#b24b17"/>
+      <path d="M139 985.5 L153 999.5 M153 985.5 L139 999.5" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+      <text x="185" y="1004" class="label failure">Container failed</text>
+    </g>
+  </g>
+
+  <!-- The replacement has a new name but the same namespace and owning Job. -->
+  <g id="worker-node-b">
+    <rect class="worker" x="774" y="728" width="678" height="350" rx="24"/>
+    <use href="#worker-icon" x="810" y="754" width="56" height="50"/>
+    <text x="892" y="793" class="heading">Worker node B</text>
+    <g id="replacement-pod">
+      <rect x="810" y="828" width="606" height="215" rx="18" fill="#ffffff" stroke="#93b4dc" stroke-width="3"/>
+      <text x="844" y="885" class="heading">Pod</text>
+      <text x="940" y="885" class="name">greeting-r8x4t</text>
+      <text x="844" y="938" class="caption">Namespace</text>
+      <text x="1063" y="938" class="field">default</text>
+      <rect id="successful-container" x="835" y="962" width="556" height="61" rx="11" fill="#dcf6e9"/>
+      <circle cx="872" cy="992.5" r="19" fill="#187552"/>
+      <path d="M862 992 L869 999 L882 985" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="911" y="1004" class="label success">Container succeeded</text>
+    </g>
+  </g>
+
+  <!-- The counts refer to the one Job, outside both worker-node boundaries. -->
+  <g id="job-progress">
+    <rect x="48" y="1110" width="1404" height="100" rx="18" fill="#f2f6fa"/>
+    <text x="86" y="1173" class="heading">Job progress</text>
+    <text x="405" y="1173" class="heading failure">0/1</text>
+    <text x="492" y="1172" class="body">after failure</text>
+    <path id="progress-shaft" class="connector" d="M740 1160 H842"/>
+    <polygon id="progress-head" points="862,1160 837,1146 837,1174" fill="#6554a4"/>
+    <text x="933" y="1173" class="heading success">1/1</text>
+    <text x="1020" y="1172" class="body">Job complete</text>
+  </g>
 </svg>
