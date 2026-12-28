@@ -2,55 +2,105 @@
 
 <sub>[Back to Computer Science](../Readme.md#content)</sub>
 
-**Encoding** changes how data is represented so it can be stored or transmitted; decoding needs no secret.
+**Encoding** changes how data is represented for storage or transmission. **Encryption** keeps the contents private. Anyone can decode Base64, but decryption requires the right key.
 
-**Encryption** protects confidentiality: recovering the original data requires the correct decryption key.
+Mia emails Leo the meeting location, `Room 7`. Can someone who copies the email read the room number? Would Leo notice if someone changed it to `Room 8`?
 
-A **digital signature** lets a recipient check who signed data and whether it changed; signing alone does not hide the data.
+1. [What Base64 changes](#1-what-base64-changes)
+2. [Who can read the message](#2-who-can-read-the-message)
+3. [What a signature verifies](#3-what-a-signature-verifies)
 
-Read each row from left to right. Decoding recovers the original bytes without a key; decryption needs a key; signature verification returns a pass/fail result.
+## 1. What Base64 changes
+
+How can a mail app send a photo through a system that only accepts text? **Base64** represents any sequence of bytes as printable characters.
+
+Each full group of three bytes becomes four characters. In Mia's six-byte message, `Roo` becomes `Um9v` and `m 7` becomes `bSA3`. Put them together and you get `Um9vbSA3`.
+
+Anyone can reverse the conversion in Python.
+
+```python
+from base64 import b64decode
+
+data = b64decode("Um9vbSA3")
+print(data.decode())  # Room 7
+```
+
+`b64decode` recovers the bytes. Then `data.decode()` reads them as text. For a photo, you'd give the recovered bytes to an image viewer instead.
+
+## 2. Who can read the message
+
+Mia wants the location to stay private even if someone copies the email. That's **confidentiality**. An encryption algorithm uses a **key** to turn the original data (**plaintext**) into encrypted bytes (**ciphertext**).
+
+- With **symmetric encryption**, Mia encrypts and Leo decrypts with the same secret key. They need a safe way to share it.
+- With **asymmetric encryption**, Leo shares a **public key** and keeps a matching **private key** secret. Mia checks that the public key belongs to Leo and uses it to encrypt. Leo decrypts with his private key.
+
+**Hybrid encryption** combines the two. Mia's app encrypts the message with a fresh symmetric key and protects that key with Leo's public key. Leo's private key recovers the symmetric key, which decrypts the message.
+
+### Can a message be both encoded and encrypted?
+
+Yes. Mia's app can Base64-encode the ciphertext for email. Read down each column. On the left, decoding gives you the bytes of `Room 7`. On the right, the same operation gives you ciphertext.
+
+![base64-and-ciphertext.svg](images/base64-and-ciphertext.svg)
+
+## 3. What a signature verifies
+
+Anyone can encrypt a message with Leo's public key. How can Leo check that Mia signed this one?
+
+Mia signs `Room 7` with her private signing key using an algorithm such as Ed25519. The result is a **digital signature**, a separate value tied to those exact bytes.
+
+Leo checks the message and signature with **Mia's public key**. A certificate from a trusted authority can help him confirm that the key belongs to Mia.
+
+If someone changes `Room 7` to `Room 8`, the original signature fails verification. Signing alone leaves the room number visible. Mia can also encrypt the signed message to keep it private.
+
+Compare the results on the right of each row. Decoding and decryption recover data. Signature verification returns **valid** or **invalid**.
 
 ![encoded-encrypted-signed.svg](images/encoded-encrypted-signed.svg)
 
-## Why doesn't Base64 protect secrets?
+## Check your understanding
 
-**Base64** represents bytes using a fixed alphabet of printable characters. Its rules are public and reversible, with no secret key. For example, `secret` becomes `c2VjcmV0`; anyone who obtains that value can decode it:
+1. A password appears in a log as Base64. Who can recover it?
 
-```python
-import base64
+   <details>
+   <summary>Answer</summary>
 
-print(base64.b64decode("c2VjcmV0").decode("utf-8"))  # secret
-```
+   Anyone who can read the log. The decoding rules are public.
 
-An unfamiliar-looking string is not evidence of secrecy. Base64 is useful for carrying binary data through text-based formats, but it adds no confidentiality.
+   </details>
 
-## What changes with encryption?
+2. Leo decodes an attachment and gets unreadable bytes. Does that prove it was encrypted?
 
-Encryption turns **plaintext** (the original data) into **ciphertext** (encrypted data), using a cryptographic key. Secure encryption makes recovering plaintext without the correct decryption key computationally infeasible.
+   <details>
+   <summary>Answer</summary>
 
-- **Symmetric encryption:** the same secret key encrypts and decrypts.
-- **Asymmetric encryption:** the recipient has a mathematically related **public/private key pair**. The public key can be shared; the private key stays secret. A sender encrypts with the **recipient's public key**; the recipient decrypts with their **private key**. The sender must check that the public key really belongs to the recipient.
+   No. An ordinary photo can also look like nonsense when read as text.
 
-A common **hybrid** design uses asymmetric encryption to protect a symmetric key, then uses that symmetric key to encrypt the actual data.
+   </details>
 
-Ciphertext can also be Base64-encoded for transport: decoding removes that representation layer, but the result is still encrypted.
+3. Whose public key does Mia use to encrypt? Whose does Leo use to verify?
 
-## How do digital signatures fit in?
+   <details>
+   <summary>Answer</summary>
 
-Signing uses the message and the **signer's private key** to produce a signature. Verification checks the message and signature using the **signer's public key**. Changing the message makes the original signature fail verification. Signing is a separate operation, not "encryption with the private key."
+   Mia encrypts with Leo's public key. Leo verifies with Mia's.
 
-To identify the signer, you must also trust that the public key belongs to them, for example through a checked certificate. A valid signature does not make the message confidential or its claims true.
+   </details>
 
-Existing signature algorithms include **RSA (Rivest–Shamir–Adleman)** signatures, **ECDSA (Elliptic Curve Digital Signature Algorithm)**, and **Ed25519**, a member of the **EdDSA (Edwards Curve Digital Signature Algorithm)** family.
+4. Mia's signature on `Room 7` is valid. Does that mean the room is booked?
 
-For example, a signed file can remain readable while its signature lets you check its source and detect changes. Encrypt it as well when its contents must stay private.
+   <details>
+   <summary>Answer</summary>
+
+   No. Leo can check that Mia signed those words. She could still have made a mistake.
+
+   </details>
 
 # Sources
 
-- [RFC 4648 — Base64 representation, decoding, and lack of confidentiality (§§1, 4, 12)](https://www.rfc-editor.org/rfc/rfc4648.html)
-- [NIST — Encryption, plaintext, ciphertext, and keys](https://csrc.nist.gov/glossary/term/encryption)
-- [NIST — Symmetric keys for encryption and decryption](https://csrc.nist.gov/glossary/term/symmetric_key)
-- [RFC 8017 — Recipient public/private keys, hybrid encryption, and separate encryption/signature schemes (§§7–8)](https://www.rfc-editor.org/rfc/rfc8017.html)
-- [NIST — Digital signatures: origin authentication, integrity, and non-repudiation](https://csrc.nist.gov/glossary/term/digital_signature)
-- [FIPS 186-5 — Signature generation, verification, identity assurances, RSA, ECDSA, and EdDSA (§§3, 5–7)](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.186-5.pdf)
-- [RFC 8032 — EdDSA and Ed25519 signing and verification (§§3, 5.1)](https://www.rfc-editor.org/rfc/rfc8032.html)
+- [RFC 4648, §§4, 8 and 12 — Base64, hexadecimal notation and confidentiality](https://www.rfc-editor.org/rfc/rfc4648.html)
+- [Python standard library — Base64 decoding](https://docs.python.org/3/library/base64.html) and [interpreting bytes as text](https://docs.python.org/3/library/stdtypes.html#bytes.decode)
+- [NIST glossary — Encryption](https://csrc.nist.gov/glossary/term/encryption) and [symmetric keys](https://csrc.nist.gov/glossary/term/symmetric_key)
+- [Google Tink — Hybrid encryption and sender authentication](https://developers.google.com/tink/hybrid)
+- [RFC 8551, §§3.3 and 3.7 — Base64 in encrypted email and combining signatures with encryption](https://www.rfc-editor.org/rfc/rfc8551.html#section-3.3)
+- [FIPS 186-5, §3 — Signing, verification and how a public key identifies a signer](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.186-5.pdf)
+- [NIST glossary — What a digital signature protects](https://csrc.nist.gov/glossary/term/digital_signature)
+- [RFC 8032, §5.1 — Ed25519 signing and verification](https://www.rfc-editor.org/rfc/rfc8032.html#section-5.1)

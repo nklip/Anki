@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000" viewBox="0 0 1200 1000"
+  role="img" aria-labelledby="title desc">
+  <title id="title">Base64 decoding reveals the bytes that were encoded</title>
+  <desc id="desc">Read down each column. On the left, anyone can decode Um9vbSA3 and read Room 7.
+    On the right, the sender encrypted Room 7 before encoding it. Anyone can decode 6V0m2SnT,
+    but the result is ciphertext. Recovering Room 7 requires the decryption key.
+    Only the message field is shown.</desc>
+
+  <!-- The two columns share type sizes and align corresponding values on the same baselines. -->
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #172b3a }
+      .title { font-size: 49px; font-weight: 700 }
+      .intro { font-size: 30px; fill: #365366 }
+      .heading { font-size: 35px; font-weight: 700; text-anchor: middle }
+      .label { font-size: 28px; text-anchor: middle; fill: #365366 }
+      .value { font-family: Menlo, Consolas, monospace; font-size: 42px; text-anchor: middle }
+      .bytes { font-family: Menlo, Consolas, monospace; font-size: 36px; text-anchor: middle }
+      .action { font-size: 29px; font-weight: 700 }
+      .result { font-size: 29px; font-weight: 700; text-anchor: middle }
+      .flow { fill: none; stroke: #176c92; stroke-width: 5 }
+      .head { fill: #176c92 }
+      .note { font-size: 28px; fill: #365366 }
+    </style>
+  </defs>
+
+  <!-- The message field is independent of the other fields used for decryption. -->
+  <rect id="background" width="1200" height="1000" fill="#fff"/>
+  <text class="title" x="36" y="67">What does Base64 decoding reveal?</text>
+  <text class="intro" x="38" y="117">Read down each column to compare two ways of sending Room 7.</text>
+
+  <!-- Plaintext path. Each shaft ends three units inside its arrowhead's base. -->
+  <g id="encoded-only">
+    <rect x="36" y="155" width="550" height="724" rx="22" fill="#eff9fc" stroke="#9ccfdf" stroke-width="2"/>
+    <text class="heading" x="311" y="215" fill="#075f75">Encoded only</text>
+    <rect x="69" y="245" width="484" height="122" rx="14" fill="#fff" stroke="#9ccfdf" stroke-width="2"/>
+    <text class="label" x="311" y="287">Base64 text</text>
+    <text class="value" x="311" y="342">Um9vbSA3</text>
+    <path id="decode-plain-shaft" class="flow" data-connector="true" d="M125 379V434"/>
+    <polygon class="head" points="110,431 140,431 125,454"/>
+    <text class="action" x="164" y="426">Decode without a key</text>
+
+    <rect x="69" y="466" width="484" height="122" rx="14" fill="#fff" stroke="#9ccfdf" stroke-width="2"/>
+    <text class="label" x="311" y="509">Plaintext bytes</text>
+    <text class="bytes" x="311" y="561">52 6F 6F 6D 20 37</text>
+    <path id="read-plain-shaft" class="flow" data-connector="true" d="M125 600V655"/>
+    <polygon class="head" points="110,652 140,652 125,675"/>
+    <text class="action" x="164" y="647">Read as text</text>
+
+    <rect x="69" y="687" width="484" height="157" rx="14" fill="#d6f1f5" stroke="#80bfcd" stroke-width="2"/>
+    <text class="value" x="311" y="754">Room 7</text>
+    <text class="result" x="311" y="806">Anyone can read it.</text>
+  </g>
+
+  <!-- Encrypted path. This six-byte AES-GCM ciphertext excludes the nonce and authentication tag. -->
+  <g id="encrypted-then-encoded">
+    <rect x="614" y="155" width="550" height="724" rx="22" fill="#f1f5fb" stroke="#b1c4df" stroke-width="2"/>
+    <text class="heading" x="889" y="215" fill="#294d7d">Encrypted, then encoded</text>
+    <rect x="647" y="245" width="484" height="122" rx="14" fill="#fff" stroke="#b1c4df" stroke-width="2"/>
+    <text class="label" x="889" y="287">Base64 text</text>
+    <text class="value" x="889" y="342">6V0m2SnT</text>
+    <path id="decode-cipher-shaft" class="flow" data-connector="true" d="M703 379V434"/>
+    <polygon class="head" points="688,431 718,431 703,454"/>
+    <text class="action" x="742" y="426">Decode without a key</text>
+
+    <rect x="647" y="466" width="484" height="122" rx="14" fill="#fff" stroke="#b1c4df" stroke-width="2"/>
+    <text class="label" x="889" y="509">Ciphertext bytes</text>
+    <text class="bytes" x="889" y="561">E9 5D 26 D9 29 D3</text>
+    <path id="decrypt-shaft" class="flow" data-connector="true" d="M703 600V655"/>
+    <polygon class="head" points="688,652 718,652 703,675"/>
+    <text class="action" x="742" y="647">Decrypt with the key</text>
+
+    <rect x="647" y="687" width="484" height="157" rx="14" fill="#dde8f8" stroke="#9bb4d9" stroke-width="2"/>
+    <text class="value" x="889" y="754">Room 7</text>
+    <text class="result" x="889" y="806">Only key holders can read it.</text>
+  </g>
+
+  <!-- Reading guide for the byte values and the scope of the example. -->
+  <text class="note" x="38" y="928">In the middle row, each pair of hexadecimal digits represents one byte.</text>
+  <text class="note" x="38" y="970">Both columns show just the message field of the email.</text>
+</svg>
